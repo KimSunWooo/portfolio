@@ -20,7 +20,14 @@ export default function AdminAiChatPage() {
     const question = draft.trim();
     if (!question || pending) return;
 
-    const next: AiChatMessage[] = [...messages.slice(-9), { role: "user", content: question }];
+    const history: AiChatMessage[] = [];
+    let remaining = 12000 - question.length;
+    for (const message of [...messages].reverse()) {
+      if (history.length >= 9 || message.content.length > remaining) break;
+      history.unshift(message);
+      remaining -= message.content.length;
+    }
+    const next: AiChatMessage[] = [...history, { role: "user", content: question }];
     setMessages((current) => [...current, { role: "user", content: question }]);
     setDraft("");
     setError("");
