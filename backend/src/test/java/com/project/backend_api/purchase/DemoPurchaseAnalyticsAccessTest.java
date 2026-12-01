@@ -96,6 +96,9 @@ class DemoPurchaseAnalyticsAccessTest {
         mockMvc.perform(post("/api/admin/products")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + demo))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/purchase-analytics/rebuild-demo-dates")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + demo))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -120,6 +123,11 @@ class DemoPurchaseAnalyticsAccessTest {
 
     @TestConfiguration
     static class StubAnalytics {
+        @Bean
+        DemoPurchaseDateService demoPurchaseDateService() {
+            return new DemoPurchaseDateService(null);
+        }
+
         @Bean
         AtomicReference<String> lastRecordSource() {
             return new AtomicReference<>();
