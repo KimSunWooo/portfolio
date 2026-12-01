@@ -65,9 +65,10 @@ test("admin purchase analytics reads database aggregates", async ({ page }) => {
     };
     expect(body.dataBasis).toBe("DATABASE");
     expect(shopSummary).not.toBeNull();
-    expect(body.summary.orderCount).toBe(shopSummary!.orderCount);
-    expect(body.summary.quantity).toBe(shopSummary!.quantity);
-    expect(body.summary.salesAmount).toBe(shopSummary!.salesAmount);
+    expect(body.summary.orderCount).toBeGreaterThanOrEqual(shopSummary!.orderCount);
+    expect(body.summary.quantity).toBeGreaterThanOrEqual(shopSummary!.quantity);
+    expect(body.summary.salesAmount).toBeGreaterThanOrEqual(shopSummary!.salesAmount);
+    await expect(page.getByTestId("purchase-applied-range")).toContainText("기본값 최근 365일, 월별");
     await expect(page.getByRole("heading", { name: "구매 분석", exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "기간별 상품 판매금액 추이" })).toBeVisible();
     await expect(page.getByRole("region", { name: "상품분류별 상품 판매금액 비교" })).toBeVisible();
@@ -133,4 +134,28 @@ test("non-admin cannot open purchase analytics", async ({ page }) => {
     await expect(page).not.toHaveURL(/\/admin\/purchases/, { timeout: 15_000 });
     await expect(page.getByRole("heading", { name: "구매 분석", exact: true })).toHaveCount(0);
   });
+});
+
+test("admin can review a DEMO replenishment scenario and export a draft", async ({ page }) => {
+  const admin = verifyAdmin();
+  await login(page, admin.email, admin.password);
+  const recommendations = page.waitForResponse((response) =>
+    response.url().includes("/api/admin/order-recommendations?") && response.ok());
+  await page.goto("/admin/order");
+  const body = await (await recommendations).json() as {
+    products: { id: number; name: string; soldQuantity: number; systemStock: number;
+      seededSoldQuantity: number; scenarioStock: number }[];
+  };
+  const item = body.products.find((product) => product.soldQuantity > 0);
+  expect(item).toBeDefined();
+  expect(item!.scenarioStock).toBe(Math.max(0, item!.systemStock - item!.seededSoldQuantity));
+  await expect(page.getByRole("heading", { name: "추가 발주량 제안" })).toBeVisible();
+  await page.getByRole("spinbutton", { name: `${item!.name} 검토 재고` }).fill("0");
+  await page.getByRole("checkbox", { name: `${item!.name} 초안에 추가` }).check();
+  await page.getByRole("button", { name: "선택한 품목으로 초안 저장" }).click();
+  const draftPanel = page.locator("section").filter({ has: page.getByRole("heading", { name: "발주 초안 검토" }) });
+  await expect(draftPanel.locator("li")).toContainText(item!.name);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "초안 CSV 내려받기" }).click();
+  expect((await download).suggestedFilename()).toBe("order-draft.csv");
 });

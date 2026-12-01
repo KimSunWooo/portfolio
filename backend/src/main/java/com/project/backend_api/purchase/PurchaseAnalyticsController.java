@@ -88,6 +88,6 @@ public class PurchaseAnalyticsController {
 
     @PostMapping("/rebuild-demo-dates")
     public DemoPurchaseDateService.RebuildResult rebuildDemoDates() {
-        return demoPurchaseDateService.rebuildCurrentMonth();
+        return demoPurchaseDateService.rebuildLastYear();
     }
 }

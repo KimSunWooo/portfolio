@@ -20,9 +20,9 @@ export default function AdminPurchasesPage() {
     setMessage("");
     try {
       const result = await rebuildDemoPurchaseDates();
-      setMessage(result.totalDemoOrders === 0 ? "변경할 DEMO 구매 데이터가 없습니다."
-        : result.alreadyCurrentMonth ? `${result.month} 데이터가 이미 구성되어 있습니다. 변경 사항이 없습니다.`
-        : `${result.month}로 DEMO 구매 ${result.updatedOrders}건의 날짜를 변경했습니다.`);
+      setMessage(result.eligibleOrders === 0 ? "재분배할 시연용 구매 데이터가 없습니다."
+        : result.alreadyDistributed ? `${result.from} ~ ${result.to} 기간에 이미 분배되어 있습니다. 변경 사항이 없습니다.`
+        : `${result.from} ~ ${result.to} 기간에 시연용 구매 ${result.updatedOrders}건을 분배했습니다.`);
       setReloadKey((current) => current + 1);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "구매데이터 재구축에 실패했습니다.");
@@ -39,7 +39,7 @@ export default function AdminPurchasesPage() {
             className="border border-black px-4 py-2 text-xs hover:bg-black hover:text-white disabled:opacity-50">
             {working ? "재구축 중..." : "구매데이터 재구축"}
           </button>
-          <p className="text-xs text-[#666]">기존 DEMO 구매일만 이번 달로 이동합니다. 구매 건수와 상품 수량은 유지됩니다.</p>
+          <p className="text-xs text-[#666]">기존 시연용 구매일만 최근 365일에 분배합니다. 실제 사용자 DEMO 주문, LIVE 구매, 상품 수량과 재고는 유지합니다.</p>
           {message && <p role="status" className="w-full text-xs text-[#333]">{message}</p>}
         </div>
       )}
