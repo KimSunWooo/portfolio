@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import sys
+from hashlib import sha256
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -38,6 +39,8 @@ def inspect_obj(name: str, container: dict) -> dict:
 
 
 def render_format(fmt: str, name: str, container: dict) -> str:
+    if fmt == "{{.Id}} {{.Name}} {{.State.Status}} {{.Image}} {{.Config.Image}}":
+        return f"{name} /{name} {container['status']} {image_id(container['image'])} {container['image']}"
     obj = inspect_obj(name, container)
     if fmt == "{{.State.Running}}":
         return "true" if obj["State"]["Running"] else "false"
@@ -62,18 +65,25 @@ def cmd_inspect(argv: list[str]) -> None:
     if rest and rest[0] == "-f":
         fmt = rest[1]
         rest = rest[2:]
-    if len(rest) != 1:
+    if not rest:
         fail("inspect name")
-    name = rest[0]
     state = mockstate.load()
-    container = state["containers"].get(name)
-    if container is None:
-        fail(f"No such container: {name}")
+    found = []
+    for name in rest:
+        container = state["containers"].get(name)
+        if container is None:
+            fail(f"No such container: {name}")
+        found.append((name, container))
     if fmt:
-        print(render_format(fmt, name, container))
+        for name, container in found:
+            print(render_format(fmt, name, container))
     else:
         import json
-        print(json.dumps([inspect_obj(name, container)]))
+        print(json.dumps([inspect_obj(name, container) for name, container in found]))
+
+
+def image_id(ref: str) -> str:
+    return "sha256:" + sha256(ref.encode()).hexdigest()
 
 
 def cmd_pull(image: str) -> None:
@@ -81,6 +91,7 @@ def cmd_pull(image: str) -> None:
         fail(f"pull failed {image}")
     state = mockstate.load()
     state.setdefault("pulled", []).append(image)
+    state.setdefault("images", {}).setdefault(image, {})
     mockstate.save(state)
 
 
@@ -178,6 +189,7 @@ def cmd_run(argv: list[str]) -> None:
     image_env = ((state.get("images") or {}).get(spec["image"]) or {}).get("env") or []
     spec["env"] = merge_env(list(image_env), spec["env"])
     state["containers"][spec["name"]] = spec
+    state.setdefault("images", {}).setdefault(spec["image"], {})
     mockstate.save(state)
     print(spec["name"])
 
@@ -216,6 +228,31 @@ def cmd_connect(network: str, name: str) -> None:
     mockstate.save(state)
 
 
+def cmd_container_remove(name: str) -> None:
+    state = mockstate.load()
+    container = state["containers"].get(name)
+    if not container or container["status"] != "exited":
+        fail(f"refusing to remove container {name}")
+    del state["containers"][name]
+    mockstate.save(state)
+
+
+def cmd_image_list(repository: str) -> None:
+    for ref in mockstate.load().get("images", {}):
+        if ref.rsplit(":", 1)[0] == repository:
+            print(ref, image_id(ref))
+
+
+def cmd_image_remove(ref: str) -> None:
+    if mockstate.fail_stage() == "cleanup":
+        fail(f"could not remove {ref}")
+    state = mockstate.load()
+    if any(container["image"] == ref for container in state["containers"].values()):
+        fail(f"container still references {ref}")
+    del state["images"][ref]
+    mockstate.save(state)
+
+
 def main() -> None:
     argv = sys.argv[1:]
     mockstate.log(sys.argv)
@@ -237,6 +274,14 @@ def main() -> None:
             fail("network missing")
     elif argv[0] == "network" and argv[1] == "connect":
         cmd_connect(argv[2], argv[3])
+    elif argv[:2] == ["container", "ls"]:
+        print("\n".join(mockstate.load()["containers"]))
+    elif argv[:2] == ["container", "rm"] and len(argv) == 3:
+        cmd_container_remove(argv[2])
+    elif argv[:2] == ["image", "ls"]:
+        cmd_image_list(argv[-1])
+    elif argv[:3] == ["image", "rm", "--no-prune"] and len(argv) == 4:
+        cmd_image_remove(argv[3])
     elif argv[0] in {"inspect", "container"}:
         cmd_inspect(argv)
     elif argv[0] == "logs":

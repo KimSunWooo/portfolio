@@ -377,6 +377,78 @@ case_unused_retired() {
   assert_no_rm
 }
 
+seed_retention_images() {
+  python3 - "$MOCK_STATE/state.json" <<'PY'
+import json, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+state = json.loads(p.read_text())
+containers = state["containers"]
+for name, image in (("portfolio-backend-green", "backend"), ("portfolio-frontend", "frontend")):
+    containers[name]["image"] = f"example/portfolio-{image}:" + "a" * 40
+containers["portfolio-backend-blue-retired-20260101000000"] = dict(
+    containers["portfolio-backend-green"], status="exited", image="example/portfolio-backend:latest"
+)
+containers["unrelated-worker"] = dict(
+    containers["portfolio-backend-green"], ports={}, image="example/portfolio-backend:" + "e" * 40
+)
+containers["unrelated-stopped"] = dict(
+    containers["portfolio-frontend"], status="exited", image="example/portfolio-frontend:" + "f" * 40
+)
+state["images"] = {c["image"]: {} for c in containers.values()}
+state["images"]["example/portfolio-frontend:" + "d" * 40] = {}
+state["images"]["example/other-app:" + "d" * 40] = {}
+p.write_text(json.dumps(state))
+PY
+}
+
+deploy_release() {
+  local character="$1" sha
+  printf -v sha '%040s' ''
+  sha="${sha// /$character}"
+  "$ROOT/deploy.sh" --backend-image "example/portfolio-backend:$sha" --frontend-image "example/portfolio-frontend:$sha"
+}
+
+case_release_retention() {
+  setup aligned 0
+  seed_retention_images
+  deploy_release b >"$WORK/first.out" 2>&1
+  state_py '"example/portfolio-backend:"+"a"*40 in state["images"] and "example/portfolio-frontend:"+"a"*40 in state["images"]'
+  state_py '"example/portfolio-frontend:"+"d"*40 not in state["images"] and "example/other-app:"+"d"*40 in state["images"]'
+
+  : >"$MOCK_STATE/commands.log"
+  deploy_release b >"$WORK/same-version.out" 2>&1
+  state_py '"example/portfolio-backend:"+"a"*40 in state["images"] and "example/portfolio-frontend:"+"a"*40 in state["images"]'
+  assert_no_rm
+
+  export FAIL_STAGE=backend_health
+  if deploy_release c >"$WORK/failed.out" 2>&1; then return 1; fi
+  state_py 'state["containers"]["portfolio-backend-green"]["image"].endswith("b"*40)'
+  state_py 'has_name("portfolio-backend-blue-failed-", "exited")'
+  assert_no_rm
+  unset FAIL_STAGE
+
+  deploy_release c >"$WORK/next.out" 2>&1
+  state_py '"example/portfolio-backend:"+"a"*40 not in state["images"] and "example/portfolio-frontend:"+"a"*40 not in state["images"]'
+  state_py '"example/portfolio-backend:"+"b"*40 in state["images"] and "example/portfolio-frontend:"+"b"*40 in state["images"]'
+  state_py 'state["containers"]["portfolio-backend-blue"]["image"].endswith("c"*40) and state["containers"]["portfolio-backend-green"]["image"].endswith("b"*40)'
+  state_py 'has_name("portfolio-frontend-previous-", "exited") and state["containers"]["portfolio-frontend"]["image"].endswith("c"*40)'
+  state_py '"example/portfolio-backend:latest" in state["images"] and "unrelated-worker" in state["containers"] and "unrelated-stopped" in state["containers"]'
+  state_py '"example/portfolio-backend:"+"e"*40 in state["images"] and "example/portfolio-frontend:"+"f"*40 in state["images"]'
+  grep -q '^active_backend=portfolio-backend-green$' "$(find "$BACKUP_DIR" -name recovery-state | sort | tail -1)"
+}
+
+case_cleanup_failure() {
+  setup aligned 0
+  seed_retention_images
+  export FAIL_STAGE=cleanup
+  deploy_release b >"$WORK/cleanup.out" 2>&1
+  grep -q '배포는 성공했습니다. 일부 이전 이미지 정리를 완료하지 못했습니다.' "$WORK/cleanup.out"
+  state_py 'state["nginx_port"]=="8081" and state["containers"]["portfolio-backend-blue"]["status"]=="running"'
+  state_py 'state["containers"]["portfolio-backend-green"]["status"]=="exited"'
+  ! grep -q 'rollback from phase' "$WORK/cleanup.out"
+}
+
 case_bad_port() {
   setup aligned 0
   printf 'set $service_url http://127.0.0.1:8080;\n' >"$SERVICE_URL_INC"
@@ -792,7 +864,7 @@ static_checks() {
   bash -n "$ROOT/ops/nginx/recover-service.sh"
   bash -n "$ROOT/ops/lib/slots.sh"
   bash -n "$ROOT/ops/tests/run-deploy-checks.sh"
-  python3 -m py_compile "$ROOT/ops/lib/frontend_run.py" "$ROOT/ops/nginx/rewrite_api_proxy.py" "$ROOT/ops/tests/mockstate.py"
+  python3 -m py_compile "$ROOT/ops/lib/frontend_run.py" "$ROOT/ops/lib/retire_releases.py" "$ROOT/ops/nginx/rewrite_api_proxy.py" "$ROOT/ops/tests/mockstate.py"
   python3 "$ROOT/ops/lib/frontend_run.py" --self-test
   python3 "$ROOT/ops/nginx/rewrite_api_proxy.py" --self-test
   python3 - "$ROOT" <<'PY'
@@ -849,6 +921,8 @@ run_case after-stop case_after_stop
 run_case rollback-preserves case_rollback_preserves
 run_case in-use-not-deleted case_in_use_not_deleted
 run_case unused-retired case_unused_retired
+run_case release-retention case_release_retention
+run_case cleanup-failure case_cleanup_failure
 run_case bad-port case_bad_port
 run_case unaligned-nginx case_unaligned
 run_case reject-latest case_reject_latest
