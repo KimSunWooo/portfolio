@@ -29,7 +29,7 @@ function daysAgo(days: number): string {
 
 type Mode = "summary" | "full";
 
-export default function PurchaseAnalyticsPanel({ mode }: { mode: Mode }) {
+export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: Mode; reloadKey?: number }) {
   const formId = useId();
   const [from, setFrom] = useState(daysAgo(29));
   const [to, setTo] = useState(seoulToday());
@@ -115,7 +115,7 @@ export default function PurchaseAnalyticsPanel({ mode }: { mode: Mode }) {
     return () => {
       cancelled = true;
     };
-  }, [filterKey, from, to, grain, metric, topN, recordSource, products, categories, ageBands]);
+  }, [filterKey, from, to, grain, metric, topN, recordSource, products, categories, ageBands, reloadKey]);
 
   const resetFilters = () => {
     setFrom(daysAgo(29));

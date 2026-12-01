@@ -113,6 +113,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link href="/admin/purchases" className={`transition hover:text-white ${isActive("/admin/purchases") ? "text-white font-bold" : ""}`}>
               PURCHASES
             </Link>
+            {isFullAdmin && (
+              <Link href="/admin/order" className={`transition hover:text-white ${isActive("/admin/order") ? "text-white font-bold" : ""}`}>
+                ORDER
+              </Link>
+            )}
           </nav>
 
           <div className="ml-auto flex shrink-0 items-center gap-4 text-[9px] tracking-[0.14em] md:gap-6 md:text-[10px]">

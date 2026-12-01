@@ -37,6 +37,10 @@ public class AdminAiChatController {
     ) {
     }
 
-    public record ChatResponse(String answer, String model, String responseId, int inputTokens, int outputTokens) {
+    public record ChatResponse(String answer, String model, String responseId, int inputTokens, int outputTokens,
+                               List<ChatSource> sources) {
+    }
+
+    public record ChatSource(Integer id, String title, String url) {
     }
 }
