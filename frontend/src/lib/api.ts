@@ -1425,6 +1425,36 @@ export async function fetchPurchaseAnalyticsFilters(): Promise<PurchaseAnalytics
   return response.json();
 }
 
+export interface DemoDateRebuildResult {
+  month: string;
+  totalDemoOrders: number;
+  updatedOrders: number;
+  alreadyCurrentMonth: boolean;
+}
+
+export async function rebuildDemoPurchaseDates(): Promise<DemoDateRebuildResult> {
+  const response = await authSend("/api/admin/purchase-analytics/rebuild-demo-dates", "POST");
+  return response.json();
+}
+
+export interface OrderRecommendations {
+  source: "LIVE" | "DEMO";
+  from: string;
+  until: string;
+  lookbackDays: number;
+  leadDays: number;
+  safetyDays: number;
+  note: string;
+  products: { id: number; name: string; systemStock: number; soldQuantity: number; provisionalQuantity: number | null }[];
+}
+
+export async function fetchOrderRecommendations(source: "LIVE" | "DEMO", lookbackDays: number,
+  leadDays: number, safetyDays: number): Promise<OrderRecommendations> {
+  const params = new URLSearchParams({ source, lookbackDays: String(lookbackDays), leadDays: String(leadDays), safetyDays: String(safetyDays) });
+  const response = await authSend(`/api/admin/order-recommendations?${params}`, "GET");
+  return response.json();
+}
+
 /* =========================================================================
  * 10. 관리자 AI 채팅 (Responses API)
  * ========================================================================= */
