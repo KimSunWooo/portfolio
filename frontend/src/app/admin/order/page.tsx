@@ -53,8 +53,11 @@ export default function AdminOrderPage() {
             && "quantity" in row && typeof row.quantity === "number" && Number.isFinite(row.quantity)
             && row.quantity > 0 && "source" in row && (row.source === "DEMO" || row.source === "LIVE")
             && "rationale" in row && typeof row.rationale === "string");
-          setDraft(valid);
-          if ("savedAt" in parsed && typeof parsed.savedAt === "string") setDraftSavedAt(parsed.savedAt);
+          const savedAt = "savedAt" in parsed && typeof parsed.savedAt === "string" ? parsed.savedAt : "";
+          queueMicrotask(() => {
+            setDraft(valid);
+            setDraftSavedAt(savedAt);
+          });
         }
       }
     } catch { /* A disabled storage or an old draft does not block recommendations. */ }
