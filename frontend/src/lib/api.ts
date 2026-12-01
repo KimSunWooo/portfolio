@@ -1426,10 +1426,12 @@ export async function fetchPurchaseAnalyticsFilters(): Promise<PurchaseAnalytics
 }
 
 export interface DemoDateRebuildResult {
-  month: string;
+  from: string;
+  to: string;
   totalDemoOrders: number;
+  eligibleOrders: number;
   updatedOrders: number;
-  alreadyCurrentMonth: boolean;
+  alreadyDistributed: boolean;
 }
 
 export async function rebuildDemoPurchaseDates(): Promise<DemoDateRebuildResult> {
@@ -1445,7 +1447,7 @@ export interface OrderRecommendations {
   leadDays: number;
   safetyDays: number;
   note: string;
-  products: { id: number; name: string; systemStock: number; soldQuantity: number; provisionalQuantity: number | null }[];
+  products: { id: number; name: string; systemStock: number; seededSoldQuantity: number; scenarioStock: number; soldQuantity: number; provisionalQuantity: number | null }[];
 }
 
 export async function fetchOrderRecommendations(source: "LIVE" | "DEMO", lookbackDays: number,

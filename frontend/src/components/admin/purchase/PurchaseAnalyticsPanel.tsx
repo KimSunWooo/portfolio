@@ -31,9 +31,9 @@ type Mode = "summary" | "full";
 
 export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: Mode; reloadKey?: number }) {
   const formId = useId();
-  const [from, setFrom] = useState(daysAgo(29));
+  const [from, setFrom] = useState(mode === "full" ? daysAgo(364) : daysAgo(29));
   const [to, setTo] = useState(seoulToday());
-  const [grain, setGrain] = useState("DAY");
+  const [grain, setGrain] = useState(mode === "full" ? "MONTH" : "DAY");
   const [metric, setMetric] = useState("SALES_AMOUNT");
   const [topN, setTopN] = useState(5);
   const [recordSource, setRecordSource] = useState("ALL");
@@ -118,9 +118,9 @@ export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: 
   }, [filterKey, from, to, grain, metric, topN, recordSource, products, categories, ageBands, reloadKey]);
 
   const resetFilters = () => {
-    setFrom(daysAgo(29));
+    setFrom(mode === "full" ? daysAgo(364) : daysAgo(29));
     setTo(seoulToday());
-    setGrain("DAY");
+    setGrain(mode === "full" ? "MONTH" : "DAY");
     setMetric("SALES_AMOUNT");
     setTopN(5);
     setRecordSource("ALL");
@@ -134,8 +134,8 @@ export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: 
   };
 
   const summary = data?.summary;
-  const defaultRangeLabel = `${daysAgo(29)} ~ ${seoulToday()}`;
-  const isDefaultRange = from === daysAgo(29) && to === seoulToday();
+  const defaultRangeLabel = `${mode === "full" ? daysAgo(364) : daysAgo(29)} ~ ${seoulToday()}`;
+  const isDefaultRange = from === (mode === "full" ? daysAgo(364) : daysAgo(29)) && to === seoulToday();
 
   return (
     <div className="space-y-6">
@@ -156,7 +156,7 @@ export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: 
             data-testid="purchase-applied-range"
           >
             적용 기간: {from} ~ {to} (Asia/Seoul)
-            {isDefaultRange ? " · 기본값 최근 30일" : " · 사용자 선택 기간"}
+            {isDefaultRange ? (mode === "full" ? " · 기본값 최근 365일, 월별" : " · 기본값 최근 30일") : " · 사용자 선택 기간"}
           </p>
         </div>
         {mode === "summary" ? (
@@ -255,7 +255,7 @@ export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: 
         <fieldset className="text-[11px] tracking-[0.12em] text-[#666]">
           <legend>빠른 기간</legend>
           <div className="mt-1 flex flex-wrap gap-2">
-            {[7, 30, 90].map((days) => (
+            {[7, 30, 90, 365].map((days) => (
               <button
                 key={days}
                 type="button"
@@ -359,7 +359,7 @@ export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: 
       {!loading && !error && data && summary && summary.orderCount === 0 && (
         <p role="status" className="border border-black/10 bg-white px-3 py-4 text-sm text-[#666]">
           선택한 조건({from} ~ {to})에 구매기록이 없습니다. 시작일·종료일이나 「최근 7/30/90일」로
-          기간을 바꿔 다시 조회하세요. 시연 DEMO 시드는 여러 월에 걸쳐 있으며, 기본 최근 30일에
+          기간을 바꿔 다시 조회하세요. 시연 DEMO 시드는 여러 월에 걸쳐 있으며, 선택한 기간에
           포함되지 않은 달은 이 화면에서 자동으로 기간을 넓히지 않습니다.
           {isDefaultRange ? ` (기본 기간 예: ${defaultRangeLabel})` : ""}
         </p>
