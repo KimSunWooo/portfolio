@@ -1,8 +1,13 @@
 package com.project.backend_api.purchase;
 
+import com.project.backend_api.controller.AdminAiChatController;
+import com.project.backend_api.controller.AdminAiChatController.ChatMessage;
+import com.project.backend_api.controller.AdminAiChatController.ChatResponse;
 import com.project.backend_api.security.JwtAuthenticationFilter;
 import com.project.backend_api.security.JwtTokenProvider;
 import com.project.backend_api.security.SecurityConfig;
+import com.project.backend_api.service.AdminAiChatService;
+import com.project.backend_api.service.AdminAiConversationStore;
 import com.project.backend_api.support.SimpleCacheTestConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +19,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,6 +33,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -34,6 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(
         controllers = {
+                AdminAiChatController.class,
                 PurchaseAnalyticsController.class,
                 DemoPurchaseAnalyticsAccessTest.ProbeController.class
         },
@@ -48,6 +56,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         JwtAuthenticationFilter.class,
         JwtTokenProvider.class,
         SimpleCacheTestConfiguration.class,
+        AdminAiConversationStore.class,
         DemoPurchaseAnalyticsAccessTest.StubAnalytics.class,
         DemoPurchaseAnalyticsAccessTest.ProbeController.class,
         PurchaseAnalyticsQueryParser.class
@@ -121,8 +130,49 @@ class DemoPurchaseAnalyticsAccessTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void adminCanRestoreAndDeleteOnlyTheirOwnAiChat() throws Exception {
+        String chat = "/api/admin/ai-chat";
+        String first = "Bearer " + jwtTokenProvider.createAccessToken("first@example.com", "ROLE_ADMIN");
+        String second = "Bearer " + jwtTokenProvider.createAccessToken("second@example.com", "ROLE_ADMIN");
+        String demo = "Bearer " + jwtTokenProvider.createAccessToken("demo@example.com", "ROLE_DEMO");
+
+        mockMvc.perform(post(chat).header(HttpHeaders.AUTHORIZATION, first)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"messages":[{"role":"user","content":"재고 현황"}],"remember":true}
+                                """))
+                .andExpect(status().isOk());
+        mockMvc.perform(get(chat).header(HttpHeaders.AUTHORIZATION, first))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.messages[0].content").value("재고 현황"))
+                .andExpect(jsonPath("$.messages[1].content").value("확인했습니다."));
+        mockMvc.perform(get(chat).header(HttpHeaders.AUTHORIZATION, second))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.messages").isEmpty());
+        mockMvc.perform(get(chat).header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete(chat).header(HttpHeaders.AUTHORIZATION, demo))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete(chat).header(HttpHeaders.AUTHORIZATION, first))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get(chat).header(HttpHeaders.AUTHORIZATION, first))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.messages").isEmpty());
+    }
+
     @TestConfiguration
     static class StubAnalytics {
+        @Bean
+        AdminAiChatService adminAiChatService() {
+            return new AdminAiChatService("", "test", null, null) {
+                @Override
+                public ChatResponse chat(List<ChatMessage> messages) {
+                    return new ChatResponse("확인했습니다.", "test", "test-response", 1, 2, List.of(), List.of());
+                }
+            };
+        }
+
         @Bean
         DemoPurchaseDateService demoPurchaseDateService() {
             return new DemoPurchaseDateService(null);

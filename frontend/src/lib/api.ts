@@ -1425,12 +1425,46 @@ export async function fetchPurchaseAnalyticsFilters(): Promise<PurchaseAnalytics
   return response.json();
 }
 
+export type PurchaseOrderDetail = {
+  orderKey: string;
+  purchasedAt: string;
+  recordSource: string;
+  lineCount: number;
+  quantity: number;
+  salesAmount: number;
+  products: string;
+};
+
+export type PurchaseOrderDetails = {
+  from: string;
+  to: string;
+  recordSource: string;
+  total: number;
+  page: number;
+  size: number;
+  rows: PurchaseOrderDetail[];
+};
+
+export async function fetchPurchaseOrderDetails(params: {
+  from: string; to: string; recordSource: string; page: number;
+  products?: string[]; categories?: string[]; ageBands?: string[];
+}): Promise<PurchaseOrderDetails> {
+  const query = new URLSearchParams({ from: params.from, to: params.to,
+    recordSource: params.recordSource, page: String(params.page), size: "10" });
+  for (const product of params.products ?? []) query.append("product", product);
+  for (const category of params.categories ?? []) query.append("category", category);
+  for (const age of params.ageBands ?? []) query.append("ageBand", age);
+  const response = await authSend(`/api/admin/purchase-analytics/orders?${query}`, "GET");
+  return response.json();
+}
+
 export interface DemoDateRebuildResult {
   from: string;
   to: string;
   totalDemoOrders: number;
   eligibleOrders: number;
   updatedOrders: number;
+  updatedStocks: number;
   alreadyDistributed: boolean;
 }
 
@@ -1447,7 +1481,7 @@ export interface OrderRecommendations {
   leadDays: number;
   safetyDays: number;
   note: string;
-  products: { id: number; name: string; systemStock: number; seededSoldQuantity: number; scenarioStock: number; soldQuantity: number; provisionalQuantity: number | null }[];
+  products: { id: number; name: string; systemStock: number; soldQuantity: number; provisionalQuantity: number | null }[];
 }
 
 export async function fetchOrderRecommendations(source: "LIVE" | "DEMO", lookbackDays: number,
@@ -1472,9 +1506,24 @@ export interface AiChatResponse {
   inputTokens: number;
   outputTokens: number;
   sources: { id: number; title: string; url: string }[];
+  codeSources: { path: string; url: string }[];
 }
 
-export async function sendAdminAiChat(messages: AiChatMessage[]): Promise<AiChatResponse> {
-  const response = await authSend("/api/admin/ai-chat", "POST", JSON.stringify({ messages }));
+export interface AiChatHistory {
+  messages: AiChatMessage[];
+  lastCall: AiChatResponse | null;
+}
+
+export async function fetchAdminAiChatHistory(): Promise<AiChatHistory> {
+  const response = await authSend("/api/admin/ai-chat", "GET");
+  return response.json();
+}
+
+export async function clearAdminAiChatHistory(): Promise<void> {
+  await authSend("/api/admin/ai-chat", "DELETE");
+}
+
+export async function sendAdminAiChat(messages: AiChatMessage[], remember = false): Promise<AiChatResponse> {
+  const response = await authSend("/api/admin/ai-chat", "POST", JSON.stringify({ messages, remember }));
   return response.json();
 }

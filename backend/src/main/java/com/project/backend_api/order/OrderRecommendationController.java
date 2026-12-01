@@ -39,8 +39,7 @@ public class OrderRecommendationController {
         LocalDateTime until = today.plusDays(1).atStartOfDay();
         List<ProductDemand> products = jdbc.query("""
                 SELECT p.id, p.name, COALESCE(p.stock, 0) AS system_stock,
-                       COALESCE(s.sold_qty, 0) AS sold_qty,
-                       COALESCE(d.sold_qty, 0) AS seeded_sold_qty
+                       COALESCE(s.sold_qty, 0) AS sold_qty
                 FROM products p
                 LEFT JOIN (
                     SELECT l.product_id, SUM(l.quantity) AS sold_qty
@@ -50,31 +49,16 @@ public class OrderRecommendationController {
                       AND l.line_status = 'PAID' AND l.product_id IS NOT NULL
                     GROUP BY l.product_id
                 ) s ON s.product_id = p.id
-                LEFT JOIN (
-                    SELECT l.product_id, SUM(l.quantity) AS sold_qty
-                    FROM purchase_orders o
-                    JOIN purchase_lines l ON l.order_key = o.order_key
-                    WHERE o.record_source = 'DEMO'
-                      AND (o.seed_batch_id IS NOT NULL OR o.order_key LIKE 'demo-purchase-%')
-                      AND o.purchased_at < ? AND l.line_status = 'PAID' AND l.product_id IS NOT NULL
-                    GROUP BY l.product_id
-                ) d ON d.product_id = p.id
                 WHERE p.status = 'SALE'
                 ORDER BY sold_qty DESC, p.id
                 """, (rs, rowNum) -> {
             long sold = rs.getLong("sold_qty");
             int stock = rs.getInt("system_stock");
-            long seedSold = rs.getLong("seeded_sold_qty");
-            long scenarioStock = scenarioStock(source, stock, seedSold);
-            return new ProductDemand(rs.getInt("id"), rs.getString("name"), stock, seedSold, scenarioStock, sold,
-                    sold == 0 ? null : suggested(sold, lookbackDays, leadDays + safetyDays, scenarioStock, 0));
-        }, source, from, until, until);
+            return new ProductDemand(rs.getInt("id"), rs.getString("name"), stock, sold,
+                    sold == 0 ? null : suggested(sold, lookbackDays, leadDays + safetyDays, stock, 0));
+        }, source, from, until);
         return new RecommendationResponse(source, from.toString(), until.toString(), lookbackDays,
-                leadDays, safetyDays, "DEMO의 시연 재고는 시스템 재고에서 재고 미차감 시드 판매량을 차감한 가상값입니다. 실제 재고가 아니며 실사 수량으로 확인하세요.", products);
-    }
-
-    public static long scenarioStock(String source, long systemStock, long seededSold) {
-        return "DEMO".equals(source) ? Math.max(0, systemStock - seededSold) : systemStock;
+                leadDays, safetyDays, "DB 상품 재고 기준 잠정 제안입니다. 구매데이터 재구축은 시연 재고를 1~60으로 다시 설정합니다. 실사 수량으로 최종 확인하세요.", products);
     }
 
     public static long suggested(long sold, int lookbackDays, int coverageDays, long countedStock, long incomingStock) {
@@ -82,7 +66,7 @@ public class OrderRecommendationController {
         return Math.max(0, target - countedStock - incomingStock);
     }
 
-    public record ProductDemand(int id, String name, int systemStock, long seededSoldQuantity, long scenarioStock, long soldQuantity, Long provisionalQuantity) {
+    public record ProductDemand(int id, String name, int systemStock, long soldQuantity, Long provisionalQuantity) {
     }
 
     public record RecommendationResponse(String source, String from, String until, int lookbackDays,

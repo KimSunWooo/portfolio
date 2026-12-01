@@ -11,11 +11,4 @@ class OrderRecommendationControllerTest {
         assertEquals(7, OrderRecommendationController.suggested(30, 30, 14, 5, 2));
         assertEquals(0, OrderRecommendationController.suggested(30, 30, 14, 20, 0));
     }
-
-    @Test
-    void seededDemoSalesAffectOnlyScenarioInventory() {
-        assertEquals(25, OrderRecommendationController.scenarioStock("DEMO", 40, 15));
-        assertEquals(0, OrderRecommendationController.scenarioStock("DEMO", 10, 15));
-        assertEquals(40, OrderRecommendationController.scenarioStock("LIVE", 40, 15));
-    }
 }
