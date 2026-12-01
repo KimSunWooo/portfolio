@@ -10,6 +10,7 @@ import {
   type PurchaseAnalyticsResponse,
 } from "@/lib/api";
 import { BarChart, MetricTable } from "./PurchaseCharts";
+import PurchaseOrderDetailTable from "./PurchaseOrderDetailTable";
 
 function seoulToday(): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -162,14 +163,14 @@ export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: 
         {mode === "summary" ? (
           <Link
             href="/admin/purchases"
-            className="inline-flex border border-black px-4 py-2 text-[10px] tracking-[0.14em] transition hover:bg-black hover:text-white"
+            className="inline-flex min-h-10 items-center whitespace-nowrap border border-black px-4 py-2 text-xs transition hover:bg-black hover:text-white"
           >
             상세 분석 →
           </Link>
         ) : (
           <Link
             href="/admin/shop"
-            className="inline-flex border border-black/20 px-4 py-2 text-[10px] tracking-[0.14em] transition hover:bg-black hover:text-white"
+            className="inline-flex min-h-10 items-center whitespace-nowrap border border-black/20 px-4 py-2 text-xs transition hover:bg-black hover:text-white"
           >
             ← SHOP DASHBOARD
           </Link>
@@ -199,7 +200,7 @@ export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: 
           />
           <button
             type="button"
-            className="border border-black px-4 py-2 text-[11px] tracking-[0.1em] hover:bg-black hover:text-white"
+            className="min-h-10 whitespace-nowrap border border-black px-4 py-2 text-sm hover:bg-black hover:text-white"
             onClick={async () => {
               try {
                 const parsed = await parsePurchaseAnalyticsQuery(naturalQuery);
@@ -259,7 +260,7 @@ export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: 
               <button
                 key={days}
                 type="button"
-                className="border border-black/20 px-2 py-1 hover:bg-black hover:text-white"
+                className="min-h-9 whitespace-nowrap border border-black/20 px-3 py-1 text-xs hover:bg-black hover:text-white"
                 onClick={() => {
                   setFrom(daysAgo(days - 1));
                   setTo(seoulToday());
@@ -343,7 +344,7 @@ export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: 
           <button
             type="button"
             onClick={resetFilters}
-            className="border border-black/20 px-4 py-2 text-[10px] tracking-[0.14em] hover:bg-black hover:text-white"
+            className="min-h-10 whitespace-nowrap border border-black/20 px-4 py-2 text-sm hover:bg-black hover:text-white"
           >
             필터 초기화
           </button>
@@ -373,12 +374,9 @@ export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: 
         </div>
       )}
 
-      {data && mode === "summary" && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <BarChart title={`기간별 ${metricLabel(metric)} 추이`} items={data.trend} metric={metric} />
-          <BarChart title={`상품분류별 ${metricLabel(metric)} 비교`} items={data.categories} metric={metric} horizontal />
-        </div>
-      )}
+      {data && <PurchaseOrderDetailTable from={from} to={to} recordSource={recordSource}
+        products={products} categories={categories} ageBands={ageBands}
+        reloadKey={reloadKey} dashboard={mode === "summary"} />}
 
       {data && mode === "full" && (
         <div className="grid gap-4 lg:grid-cols-2">

@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class OrderRecommendationControllerMySqlTest {
     @Test
-    void separatesSyntheticSalesAndRealCheckoutStockWhileFilteringPaidLines() {
+    void readsDbStockAndFiltersPaidSalesBySource() {
         try (MySQLContainer mysql = new MySQLContainer("mysql:8.4")) {
             mysql.start();
             DriverManagerDataSource ds = new DriverManagerDataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword());
@@ -39,11 +39,9 @@ class OrderRecommendationControllerMySqlTest {
             var live = controller.recommendations("LIVE", 30, 7, 7).products().getFirst();
 
             assertEquals(20, demo.soldQuantity());
-            assertEquals(21, demo.seededSoldQuantity());
-            assertEquals(19, demo.scenarioStock());
             assertEquals(40, demo.systemStock());
             assertEquals(4, live.soldQuantity());
-            assertEquals(40, live.scenarioStock());
+            assertEquals(40, live.systemStock());
         }
     }
 }

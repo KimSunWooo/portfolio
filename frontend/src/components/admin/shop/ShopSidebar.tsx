@@ -63,7 +63,7 @@ export default function ShopSidebar({
                   {item.number}
                 </span>
 
-                <span className="text-[10px] tracking-[0.14em]">
+                <span className="text-xs tracking-[0.06em]">
                   {item.label}
                 </span>
 

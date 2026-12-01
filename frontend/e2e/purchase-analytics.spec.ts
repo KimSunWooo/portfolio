@@ -34,7 +34,7 @@ test("admin purchase analytics reads database aggregates", async ({ page }) => {
 
   let shopSummary: { orderCount: number; quantity: number; salesAmount: number } | null = null;
 
-  await test.step("/admin/shop DASHBOARD shows DB charts and applied range", async () => {
+  await test.step("/admin/shop DASHBOARD shows DB purchases and applied range", async () => {
     const analytics = page.waitForResponse((response) =>
       response.url().includes("/api/admin/purchase-analytics?") && response.ok());
     await page.goto("/admin/shop");
@@ -49,9 +49,9 @@ test("admin purchase analytics reads database aggregates", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "구매 요약", exact: true })).toBeVisible();
     await expect(page.getByTestId("purchase-applied-range")).toContainText("적용 기간:");
     await expect(page.getByTestId("purchase-applied-range")).toContainText("기본값 최근 30일");
-    await expect(page.getByRole("region", { name: "기간별 상품 판매금액 추이" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "상품분류별 상품 판매금액 비교" })).toBeVisible();
-    await expect(page.getByText(`${body.summary.orderCount.toLocaleString("ko-KR")}건`)).toBeVisible();
+    await expect(page.getByRole("region", { name: "상세 구매내역" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "기간별 상품 판매금액 추이" })).toHaveCount(0);
+    await expect(page.getByText(`${body.summary.orderCount.toLocaleString("ko-KR")}건`, { exact: true })).toBeVisible();
   });
 
   await test.step("detail link keeps the same filter summary", async () => {
@@ -72,6 +72,7 @@ test("admin purchase analytics reads database aggregates", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "구매 분석", exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "기간별 상품 판매금액 추이" })).toBeVisible();
     await expect(page.getByRole("region", { name: "상품분류별 상품 판매금액 비교" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "상세 구매내역" })).toBeVisible();
   });
 
   await test.step("legacy DEMO mid-October stays 2/6/72500 without the bulk batch", async () => {
@@ -143,15 +144,14 @@ test("admin can review a DEMO replenishment scenario and export a draft", async 
     response.url().includes("/api/admin/order-recommendations?") && response.ok());
   await page.goto("/admin/order");
   const body = await (await recommendations).json() as {
-    products: { id: number; name: string; soldQuantity: number; systemStock: number;
-      seededSoldQuantity: number; scenarioStock: number }[];
+    products: { id: number; name: string; soldQuantity: number; systemStock: number }[];
   };
   const item = body.products.find((product) => product.soldQuantity > 0);
   expect(item).toBeDefined();
-  expect(item!.scenarioStock).toBe(Math.max(0, item!.systemStock - item!.seededSoldQuantity));
   await expect(page.getByRole("heading", { name: "추가 발주량 제안" })).toBeVisible();
   await page.getByRole("spinbutton", { name: `${item!.name} 검토 재고` }).fill("0");
-  await page.getByRole("checkbox", { name: `${item!.name} 초안에 추가` }).check();
+  await page.getByRole("checkbox", { name: "전체선택" }).check();
+  await expect(page.getByRole("checkbox", { name: `${item!.name} 초안에 추가` })).toBeChecked();
   await page.getByRole("button", { name: "선택한 품목으로 초안 저장" }).click();
   const draftPanel = page.locator("section").filter({ has: page.getByRole("heading", { name: "발주 초안 검토" }) });
   await expect(draftPanel.locator("li")).toContainText(item!.name);

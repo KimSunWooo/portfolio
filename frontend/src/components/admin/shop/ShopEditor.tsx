@@ -19,6 +19,7 @@ import {
   type ProductImage,
 } from "@/lib/api";
 import PurchaseAnalyticsPanel from "@/components/admin/purchase/PurchaseAnalyticsPanel";
+import PurchaseOrderDetailTable from "@/components/admin/purchase/PurchaseOrderDetailTable";
 
 interface ShopEditorProps {
   selectedMenu: ShopMenu;
@@ -158,7 +159,7 @@ function ProductsEditor() {
               setEditingProduct(null);
               setIsAdding(!isAdding);
             }}
-            className="border border-black bg-black px-4 py-3 text-[10px] tracking-[0.14em] text-white transition hover:bg-transparent hover:text-black md:px-5"
+            className="inline-flex min-h-10 items-center whitespace-nowrap border border-black bg-black px-4 py-2 text-xs text-white transition hover:bg-transparent hover:text-black md:px-5"
           >
             ADD PRODUCT
           </button>
@@ -384,30 +385,16 @@ function ProductsEditor() {
 }
 
 function OrdersEditor() {
-  const mockOrders = [
-    { id: "ORD-928374", date: "2026-08-27", customer: "김관리", amount: 45000, status: "배송 준비중" },
-    { id: "ORD-128371", date: "2026-08-26", customer: "이지훈", amount: 129000, status: "결제 완료" },
-    { id: "ORD-562910", date: "2026-08-25", customer: "박서아", amount: 32000, status: "배송 완료" },
-  ];
+  const to = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const start = new Date(`${to}T00:00:00Z`);
+  start.setUTCDate(start.getUTCDate() - 364);
+  const from = start.toISOString().slice(0, 10);
 
   return (
     <div>
-      <EditorHeader label="03 · ORDERS" title="Orders" description="고객의 주문 내역과 주문 상태를 관리합니다. (현재 가짜 데이터로 노출됩니다)" />
-      <div className="mt-8 border-t border-black overflow-x-auto custom-scrollbar md:mt-10">
-        <div className="min-w-[600px]">
-          <div className="grid grid-cols-[120px_120px_1fr_120px_100px] gap-4 border-b border-black/10 py-4 text-[9px] tracking-[0.14em] text-[#777]">
-            <span>ORDER ID</span><span>DATE</span><span>CUSTOMER</span><span>TOTAL</span><span>STATUS</span>
-          </div>
-          {mockOrders.map((order) => (
-            <div key={order.id} className="grid grid-cols-[120px_120px_1fr_120px_100px] items-center gap-4 border-b border-black/10 py-4 text-[11px]">
-              <span className="font-bold">{order.id}</span>
-              <span className="text-[#777]">{order.date}</span>
-              <span>{order.customer}</span>
-              <span>₩{order.amount.toLocaleString()}</span>
-              <span className="inline-block bg-gray-100 px-2 py-1 text-center text-[9px] tracking-wider text-black">{order.status}</span>
-            </div>
-          ))}
-        </div>
+      <EditorHeader label="03 · ORDERS" title="Orders" description="결제 완료 구매 기록을 조회합니다. 최근 365일 기준입니다." />
+      <div className="mt-8 md:mt-10">
+        <PurchaseOrderDetailTable from={from} to={to} recordSource="ALL" dashboard />
       </div>
     </div>
   );
@@ -475,7 +462,7 @@ function UsersEditor() {
           <option value="BRONZE">BRONZE (10만 미만)</option>
         </select>
         <input type="text" placeholder="고객 이름으로 검색..." value={searchName} onChange={(e) => setSearchName(e.target.value)} className="h-11 flex-1 border border-black/20 px-4 text-[12px] outline-none focus:border-black" />
-        <button type="submit" className="h-11 w-full bg-black px-8 text-[10px] tracking-widest text-white hover:bg-[#333] sm:w-auto">SEARCH</button>
+        <button type="submit" className="h-11 w-full whitespace-nowrap bg-black px-8 text-xs text-white hover:bg-[#333] sm:w-auto">SEARCH</button>
       </form>
 
       <div className="mt-2">

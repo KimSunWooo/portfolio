@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } from "react";
 import Link from "next/link";
-import { sendAdminAiChat, type AiChatMessage, type AiChatResponse } from "@/lib/api";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { clearAdminAiChatHistory, fetchAdminAiChatHistory, sendAdminAiChat, type AiChatMessage, type AiChatResponse } from "@/lib/api";
 
 export default function AdminAiChatPage() {
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
@@ -10,33 +12,35 @@ export default function AdminAiChatPage() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [lastCall, setLastCall] = useState<AiChatResponse | null>(null);
+  const [loadingHistory, setLoadingHistory] = useState(true);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    void fetchAdminAiChatHistory().then((history) => {
+      if (active) { setMessages(history.messages); setLastCall(history.lastCall); }
+    }).catch((caught: unknown) => {
+      if (active) setError(caught instanceof Error ? caught.message : "대화 기록을 불러오지 못했습니다.");
+    }).finally(() => { if (active) setLoadingHistory(false); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, pending]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     const question = draft.trim();
-    if (!question || pending) return;
-
-    const history: AiChatMessage[] = [];
-    let remaining = 12000 - question.length;
-    for (const message of [...messages].reverse()) {
-      if (history.length >= 9 || message.content.length > remaining) break;
-      history.unshift(message);
-      remaining -= message.content.length;
-    }
-    const next: AiChatMessage[] = [...history, { role: "user", content: question }];
+    if (!question || pending || loadingHistory) return;
     setMessages((current) => [...current, { role: "user", content: question }]);
     setDraft("");
     setError("");
     setLastCall(null);
     setPending(true);
     try {
-      const result = await sendAdminAiChat(next);
-      setMessages((current) => [...current, { role: "assistant", content: result.answer }]);
+      const result = await sendAdminAiChat([{ role: "user", content: question }], true);
+      setMessages((current) => [...current, { role: "assistant" as const, content: result.answer }].slice(-40));
       setLastCall(result);
     } catch (caught) {
       setMessages(messages);
@@ -65,9 +69,10 @@ export default function AdminAiChatPage() {
           </div>
           <button
             type="button"
-            onClick={() => { setMessages([]); setDraft(""); setError(""); setLastCall(null); }}
-            disabled={pending || messages.length === 0}
-            className="border border-[#ccc] bg-white px-4 py-2 text-xs font-semibold hover:border-[#111] disabled:cursor-not-allowed disabled:opacity-40"
+            onClick={() => { void clearAdminAiChatHistory().then(() => { setMessages([]); setDraft(""); setError(""); setLastCall(null); })
+              .catch((caught: unknown) => setError(caught instanceof Error ? caught.message : "대화 삭제에 실패했습니다.")); }}
+            disabled={pending || loadingHistory || messages.length === 0}
+            className="whitespace-nowrap border border-[#ccc] bg-white px-4 py-2 text-xs font-semibold hover:border-[#111] disabled:cursor-not-allowed disabled:opacity-40"
           >
             대화 지우기
           </button>
@@ -78,7 +83,7 @@ export default function AdminAiChatPage() {
             <div className="flex items-center justify-between border-b border-[#eee] px-5 py-4">
               <div>
                 <p className="text-xs font-bold">관리자 테스트 대화</p>
-                <p className="mt-1 text-[11px] text-[#888]">대화 내용은 이 화면에서만 유지됩니다.</p>
+                <p className="mt-1 text-[11px] text-[#888]">서버가 재시작되기 전까지 관리자 계정별로 대화가 유지됩니다.</p>
               </div>
               <span className="rounded-full bg-[#e9f6ec] px-3 py-1 text-[10px] font-semibold text-[#286d3e]">
                 API LIVE
@@ -86,7 +91,8 @@ export default function AdminAiChatPage() {
             </div>
 
             <div className="max-h-[60vh] min-h-[360px] flex-1 space-y-5 overflow-y-auto p-4 md:p-6" role="log" aria-live="polite">
-              {messages.length === 0 && (
+              {loadingHistory && <p className="text-sm text-[#777]">이전 대화를 불러오는 중…</p>}
+              {!loadingHistory && messages.length === 0 && (
                 <div className="mx-auto max-w-md pt-16 text-center">
                   <div className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#111] text-xl text-white">✦</div>
                   <h2 className="mt-5 text-lg font-semibold">첫 질문을 보내보세요</h2>
@@ -110,7 +116,15 @@ export default function AdminAiChatPage() {
                     <p className="mb-1 text-[10px] font-bold tracking-widest opacity-60">
                       {message.role === "user" ? "YOU" : "AI"}
                     </p>
-                    <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                    {message.role === "assistant" ? (
+                      <div className="min-w-0 break-words text-sm leading-7 [&_p]:mb-3 [&_p:last-child]:mb-0 [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_h2]:my-3 [&_h2]:font-bold [&_h3]:my-2 [&_h3]:font-bold [&_blockquote]:border-l-2 [&_blockquote]:pl-3">
+                        <ReactMarkdown skipHtml disallowedElements={["img"]} remarkPlugins={[remarkGfm]} components={{
+                          pre: ({ children }) => <pre className="my-3 max-w-full overflow-x-auto rounded-lg bg-[#1b1d22] p-4 text-xs leading-6 text-[#e9edf3]">{children}</pre>,
+                          code: ({ children, className }) => <code className={className ? `${className} font-mono` : "rounded bg-black/10 px-1 py-0.5 font-mono text-[0.9em]"}>{children}</code>,
+                          a: ({ children, href }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-[#235f9a] underline">{children}</a>,
+                        }}>{message.content}</ReactMarkdown>
+                      </div>
+                    ) : <p className="whitespace-pre-wrap break-words">{message.content}</p>}
                   </div>
                 </div>
               ))}
@@ -128,13 +142,13 @@ export default function AdminAiChatPage() {
                   onKeyDown={onInputKeyDown}
                   rows={3}
                   maxLength={4000}
-                  disabled={pending}
+                  disabled={pending || loadingHistory}
                   placeholder="질문 또는 비밀정보를 제거한 장애 로그를 입력하세요. Enter 전송 · Shift+Enter 줄바꿈"
                   className="min-h-[86px] min-w-0 flex-1 resize-y border border-[#ddd] bg-white p-3 text-sm outline-none focus:border-[#111] disabled:bg-[#fafafa]"
                 />
                 <button
                   type="submit"
-                  disabled={pending || !draft.trim()}
+                  disabled={pending || loadingHistory || !draft.trim()}
                   className="shrink-0 bg-[#111] px-5 py-3 text-xs font-bold text-white hover:bg-[#333] disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {pending ? "요청 중" : "전송"}
@@ -163,13 +177,23 @@ export default function AdminAiChatPage() {
                       )) : <span className="text-[#888]">인용된 게시글 없음</span>}
                     </dd>
                   </div>
+                  <div>
+                    <dt className="text-[#888]">참고한 프로젝트 코드</dt>
+                    <dd className="mt-2 space-y-2">
+                      {lastCall.codeSources?.length > 0 ? lastCall.codeSources.map((source) => (
+                        <a key={source.path} href={source.url} target="_blank" rel="noopener noreferrer" className="block break-all text-[#235f9a] underline underline-offset-2">
+                          {source.path} ↗
+                        </a>
+                      )) : <span className="text-[#888]">검색된 코드 없음</span>}
+                    </dd>
+                  </div>
                 </dl>
               ) : <p className="mt-4 text-xs leading-5 text-[#777]">요청이 성공하면 모델과 사용량을 표시합니다.</p>}
             </div>
             <div className="border border-[#deddd7] bg-white p-5 text-xs leading-6 text-[#666]">
               <p className="mb-2 font-bold text-[#111]">현재 연결 범위</p>
-              <p>입력한 증상과 관련된 TECH 게시글을 검색해 참고 자료로 전달합니다. 답변에서 인용한 게시글은 위에서 열 수 있습니다. 운영문서 검색은 아직 연결되지 않았습니다.</p>
-              <p className="mt-3">API 사용량에 따라 비용이 발생합니다. 로그에 비밀번호, 토큰, 개인정보가 없는지 확인하세요.</p>
+              <p>TECH 기록과 구매·결제·재고·회원·게시글·프로젝트 정보를 조회 전용으로 참고합니다. 프로젝트 코드 질문은 공개 GitHub 저장소의 관련 파일을 찾아 출처를 표시합니다.</p>
+              <p className="mt-3">구매·회원 목록은 일부만 제공하며 시연 구매가 포함될 수 있습니다. 비밀번호·주민등록번호·토큰은 모델에 전달하지 않습니다. API 사용량에 따라 비용이 발생합니다.</p>
             </div>
           </aside>
         </div>
