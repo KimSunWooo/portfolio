@@ -105,6 +105,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <Link href="/admin/shop" className={`transition hover:text-white ${isActive("/admin/shop") ? "text-white font-bold" : ""}`}>
                   SHOP
                 </Link>
+                <Link href="/admin/ai-chat" className={`transition hover:text-white ${isActive("/admin/ai-chat") ? "text-white font-bold" : ""}`}>
+                  AI CHAT
+                </Link>
               </>
             )}
             <Link href="/admin/purchases" className={`transition hover:text-white ${isActive("/admin/purchases") ? "text-white font-bold" : ""}`}>

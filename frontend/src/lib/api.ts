@@ -1424,3 +1424,24 @@ export async function fetchPurchaseAnalyticsFilters(): Promise<PurchaseAnalytics
   const response = await authSend("/api/admin/purchase-analytics/filters", "GET");
   return response.json();
 }
+
+/* =========================================================================
+ * 10. 관리자 AI 채팅 (Responses API)
+ * ========================================================================= */
+export interface AiChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface AiChatResponse {
+  answer: string;
+  model: string;
+  responseId: string;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export async function sendAdminAiChat(messages: AiChatMessage[]): Promise<AiChatResponse> {
+  const response = await authSend("/api/admin/ai-chat", "POST", JSON.stringify({ messages }));
+  return response.json();
+}
