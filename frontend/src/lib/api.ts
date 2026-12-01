@@ -1439,6 +1439,7 @@ export interface AiChatResponse {
   responseId: string;
   inputTokens: number;
   outputTokens: number;
+  sources: { id: number; title: string; url: string }[];
 }
 
 export async function sendAdminAiChat(messages: AiChatMessage[]): Promise<AiChatResponse> {

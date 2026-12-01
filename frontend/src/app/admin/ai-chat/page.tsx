@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import Link from "next/link";
 import { sendAdminAiChat, type AiChatMessage, type AiChatResponse } from "@/lib/api";
 
 export default function AdminAiChatPage() {
@@ -152,12 +153,22 @@ export default function AdminAiChatPage() {
                   <div><dt className="text-[#888]">입력 토큰</dt><dd className="mt-1 font-semibold">{lastCall.inputTokens.toLocaleString()}</dd></div>
                   <div><dt className="text-[#888]">출력 토큰</dt><dd className="mt-1 font-semibold">{lastCall.outputTokens.toLocaleString()}</dd></div>
                   <div><dt className="text-[#888]">응답 ID</dt><dd className="mt-1 break-all font-mono text-[10px]">{lastCall.responseId}</dd></div>
+                  <div>
+                    <dt className="text-[#888]">답변에 인용된 TECH 기록</dt>
+                    <dd className="mt-2 space-y-2">
+                      {lastCall.sources?.length > 0 ? lastCall.sources.map((source) => (
+                        <Link key={source.id} href={source.url} className="block break-words text-[#235f9a] underline underline-offset-2 hover:text-[#123b63]">
+                          [TECH:{source.id}] {source.title} ↗
+                        </Link>
+                      )) : <span className="text-[#888]">인용된 게시글 없음</span>}
+                    </dd>
+                  </div>
                 </dl>
               ) : <p className="mt-4 text-xs leading-5 text-[#777]">요청이 성공하면 모델과 사용량을 표시합니다.</p>}
             </div>
             <div className="border border-[#deddd7] bg-white p-5 text-xs leading-6 text-[#666]">
               <p className="mb-2 font-bold text-[#111]">현재 연결 범위</p>
-              <p>지금은 입력한 내용만 모델에 전달합니다. 트러블슈팅 게시판과 운영문서 자동 검색은 아직 연결되지 않았습니다.</p>
+              <p>입력한 증상과 관련된 TECH 게시글을 검색해 참고 자료로 전달합니다. 답변에서 인용한 게시글은 위에서 열 수 있습니다. 운영문서 검색은 아직 연결되지 않았습니다.</p>
               <p className="mt-3">API 사용량에 따라 비용이 발생합니다. 로그에 비밀번호, 토큰, 개인정보가 없는지 확인하세요.</p>
             </div>
           </aside>

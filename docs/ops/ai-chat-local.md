@@ -7,7 +7,7 @@
 기존 저장소의 변경 사항을 먼저 확인합니다. 변경 사항이 있다면 커밋하거나 따로 보관한 뒤 병합합니다.
 
 ```bash
-cd ~/workspace/portfolio
+cd ~/DevSpace/portfolio
 git status --short
 git fetch origin
 git switch main
@@ -19,13 +19,11 @@ git merge --no-ff --no-edit origin/feat/admin-ai-chat
 
 ## 한 번에 실행
 
-키는 Git에 저장하지 않습니다. 이미 .env에 키가 있으면 입력 단계는 생략해도 됩니다. 기존 백엔드용 .env를 프런트 컨테이너로 전달하지 않습니다.
+키는 Git에 저장하지 않습니다. 저장소 루트의 .env에 OPENAI_API_KEY를 설정합니다. 기존 백엔드용 .env를 프런트 컨테이너로 전달하지 않습니다.
 
 ```bash
-cd ~/workspace/portfolio
-read -rsp 'OpenAI API key: ' OPENAI_API_KEY
-printf '\n'
-export OPENAI_API_KEY
+cd ~/DevSpace/portfolio
+unset OPENAI_API_KEY # 이전 터미널 환경변수가 .env의 키를 덮지 않도록
 docker compose -f compose.ai-local.yml up --build
 ```
 
@@ -38,3 +36,9 @@ docker compose -f compose.ai-local.yml down
 ```
 
 DB 연결 오류가 나면 운영 서버의 DB 연결 상태와 별도로 로컬 Docker에서 RDS에 접근할 수 있는지 확인해야 합니다.
+
+## TECH 게시글 근거 확인
+
+관리자 AI 채팅은 마지막 질문을 사용해 기존 TECH 게시글을 읽기 전용으로 검색합니다. 관련 글이 있으면 최대 3건의 제목, 상태, 오류, 상황, 해결 과정을 길이 제한 후 OpenAI에 전달합니다. 답변이 `[TECH:게시글번호]`를 인용한 경우 오른쪽 패널에 실제 게시글 링크가 표시됩니다. 관련 글이 없으면 기존 채팅처럼 질문만 전달합니다. 운영문서 검색은 아직 연결되지 않았습니다.
+
+예시 질문: `로그인 후 장바구니가 403 오류를 반환합니다. 원인 후보와 확인할 명령어는?` 답변의 출처 링크가 실제 TECH 글을 가리키는지 확인하고, 관계없는 질문에는 출처가 나타나지 않는지 확인합니다. 키, 세션 쿠키, 비밀번호 등은 입력 전에 제거하세요. 백엔드가 일반적인 키와 토큰 형태를 추가로 가리지만 모든 비밀정보를 탐지할 수는 없습니다.
