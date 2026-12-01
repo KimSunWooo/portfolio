@@ -13,12 +13,13 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
 @Service
 public class DemoPurchaseDateService {
+    private static final int WINDOW_DAYS = 365;
     private final JdbcTemplate jdbc;
     private final Clock clock;
 
@@ -32,19 +33,30 @@ public class DemoPurchaseDateService {
         this.clock = clock;
     }
 
+    /**
+     * Redistribute only synthetic DEMO purchases over the last 365 Seoul calendar days.
+     * The stable order key selects a day and hour, so another click on the same day is a no-op.
+     * User-confirmed DEMO orders have already deducted stock and retain their original dates.
+     */
     @Transactional
-    public RebuildResult rebuildCurrentMonth() {
+    public RebuildResult rebuildLastYear() {
         LocalDate today = LocalDate.now(clock);
-        LocalDateTime start = YearMonth.from(today).atDay(1).atStartOfDay();
-        LocalDateTime end = start.plusMonths(1);
+        LocalDate from = today.minusDays(WINDOW_DAYS - 1L);
         int total = jdbc.queryForObject("SELECT COUNT(*) FROM purchase_orders WHERE record_source = 'DEMO'", Integer.class);
-        List<PurchaseDate> old = jdbc.query("""
+        List<PurchaseDate> seeds = jdbc.query("""
                 SELECT order_key, purchased_at FROM purchase_orders
-                WHERE record_source = 'DEMO' AND (purchased_at < ? OR purchased_at >= ?)
+                WHERE record_source = 'DEMO'
+                  AND (seed_batch_id IS NOT NULL OR order_key LIKE 'demo-purchase-%')
                 ORDER BY order_key FOR UPDATE
-                """, (rs, rowNum) -> new PurchaseDate(rs.getString(1), rs.getTimestamp(2).toLocalDateTime()), start, end);
-        if (old.isEmpty()) {
-            return new RebuildResult(YearMonth.from(today).toString(), total, 0, total > 0);
+                """, (rs, rowNum) -> new PurchaseDate(rs.getString(1), rs.getTimestamp(2).toLocalDateTime()));
+        List<PurchaseDate> changed = new ArrayList<>();
+        for (PurchaseDate seed : seeds) {
+            if (!seed.purchasedAt().equals(distributedAt(seed.orderKey(), today))) {
+                changed.add(seed);
+            }
+        }
+        if (changed.isEmpty()) {
+            return new RebuildResult(from.toString(), today.toString(), total, seeds.size(), 0, !seeds.isEmpty());
         }
         int[] updated = jdbc.batchUpdate("""
                 UPDATE purchase_orders SET purchased_at = ?
@@ -52,31 +64,41 @@ public class DemoPurchaseDateService {
                 """, new BatchPreparedStatementSetter() {
             @Override
             public void setValues(PreparedStatement ps, int index) throws SQLException {
-                PurchaseDate row = old.get(index);
-                ps.setTimestamp(1, Timestamp.valueOf(shift(row, today)));
-                ps.setString(2, row.key());
+                PurchaseDate seed = changed.get(index);
+                ps.setTimestamp(1, Timestamp.valueOf(distributedAt(seed.orderKey(), today)));
+                ps.setString(2, seed.orderKey());
             }
 
             @Override
             public int getBatchSize() {
-                return old.size();
+                return changed.size();
             }
         });
-        return new RebuildResult(YearMonth.from(today).toString(), total,
+        return new RebuildResult(from.toString(), today.toString(), total, seeds.size(),
                 Arrays.stream(updated).map(count -> count == Statement.SUCCESS_NO_INFO ? 1 : count).sum(), false);
     }
 
-    static LocalDateTime shift(PurchaseDate row, LocalDate today) {
-        int day = 1 + Math.floorMod(row.key().hashCode(), today.getDayOfMonth());
-        int hour = Math.floorMod((row.key() + ":hour").hashCode(), 24);
-        LocalDateTime previous = row.purchasedAt();
-        return LocalDateTime.of(today.getYear(), today.getMonthValue(), day, hour,
-                previous.getMinute(), previous.getSecond(), previous.getNano());
+    static LocalDateTime distributedAt(String orderKey, LocalDate today) {
+        int offset = Math.floorMod(mixedHash(orderKey), WINDOW_DAYS);
+        LocalDate day = today.minusDays(WINDOW_DAYS - 1L - offset);
+        // Today's orders must not be assigned a future time. Midnight is valid for any click time.
+        int hour = day.equals(today) ? 0 : Math.floorMod(mixedHash(orderKey + ":hour"), 24);
+        return day.atTime(hour, 0);
     }
 
-    record PurchaseDate(String key, LocalDateTime purchasedAt) {
+    private static int mixedHash(String value) {
+        int hash = value.hashCode();
+        hash ^= hash >>> 16;
+        hash *= 0x7feb352d;
+        hash ^= hash >>> 15;
+        hash *= 0x846ca68b;
+        return hash ^ (hash >>> 16);
     }
 
-    public record RebuildResult(String month, int totalDemoOrders, int updatedOrders, boolean alreadyCurrentMonth) {
+    record PurchaseDate(String orderKey, LocalDateTime purchasedAt) {
+    }
+
+    public record RebuildResult(String from, String to, int totalDemoOrders, int eligibleOrders,
+                                int updatedOrders, boolean alreadyDistributed) {
     }
 }
