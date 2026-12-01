@@ -195,10 +195,10 @@ export default async function Home() {
 
   return (
     <div className={`${shell.page} [--portfolio-surface:#f4f1ef]`}>
-      <Header />
+      <Header contentClassName={shell.headerContent} />
 
-      <main className="overflow-x-hidden pt-[76px] max-sm:pt-[62px]">
-        <section id="about" className={`${ribbonStyles.hero} ${shell.section} border-b border-black/10`}>
+      <main className="overflow-x-hidden">
+        <section id="about" className={`${ribbonStyles.hero} border-b border-black/10`}>
           <svg
             className={ribbonStyles.ribbon}
             viewBox="0 0 1440 320"
@@ -211,31 +211,23 @@ export default async function Home() {
           </svg>
 
           <div className={`${shell.inset} ${ribbonStyles.inner}`}>
-            <div className={ribbonStyles.heroGrid}>
+            <div className={`${ribbonStyles.heroGrid} ${profileImageUrl ? ribbonStyles.withPortrait : ""}`}>
               <div className={ribbonStyles.heroCopy}>
-                <div className={ribbonStyles.roleBlock}>
-                  <p className={ribbonStyles.role}>
-                    {(profile.jobTitle || "Backend / Full-stack Developer").toUpperCase()}
-                  </p>
-                  <div className={ribbonStyles.accentRule} aria-hidden="true" />
-                </div>
-                <h1 className={`${ribbonStyles.name} mt-6`}>{displayName}</h1>
+                <p className={ribbonStyles.role}>
+                  {(profile.jobTitle || "Backend / Full-stack Developer").toUpperCase()}
+                </p>
+                <h1 className={ribbonStyles.name}>{displayName}</h1>
                 {englishName ? <p className={ribbonStyles.english}>{englishName}</p> : null}
-                <div className="mt-8 border-t border-[#242225]/15 pt-5">
-                  <p className={`${ribbonStyles.copy} whitespace-pre-wrap`}>{profile.shortIntro}</p>
-                </div>
-                {profileImageUrl ? (
-                  <div className={`${ribbonStyles.profileSlot} md:hidden`}>
-                    <div className={ribbonStyles.profileFrame}>
-                      <img src={profileImageUrl} alt={profile.name ?? "Profile"} />
-                    </div>
+                {profile.shortIntro?.trim() ? (
+                  <div className={ribbonStyles.copy}>
+                    <MarkdownContent content={profile.shortIntro} />
                   </div>
                 ) : null}
               </div>
 
               {profileImageUrl ? (
-                <div className={`${ribbonStyles.profileFrame} max-md:hidden`}>
-                  <img src={profileImageUrl} alt={profile.name ?? "Profile"} />
+                <div className={ribbonStyles.profileFrame}>
+                  <img src={profileImageUrl} alt={`${displayName} 프로필 사진`} width={280} height={373} />
                 </div>
               ) : null}
             </div>
@@ -483,18 +475,16 @@ export default async function Home() {
           </div>
         </section>
 
-        <section id="contact" className={`${shell.sectionCompact} pb-[4.5rem]`}>
-          <div className={`${shell.inset} border-t border-black pt-7`}>
+        <section id="contact" className="border-t border-black/20 py-10 md:py-14">
+          <div className={shell.inset}>
             <p className={shell.kicker}>CONTACT</p>
-            <div className="mt-8 flex items-end justify-between gap-10 max-md:flex-col max-md:items-start">
-              <h2 className={`${shell.sectionTitle} !max-w-none text-[clamp(36px,6vw,72px)] leading-[1.05]`}>
-                LET&apos;S
-                <br />
-                WORK TOGETHER.
+            <div className="flex flex-wrap items-center gap-x-16 gap-y-5">
+              <h2 className={`${shell.sectionTitle} ${shell.contactTitle} max-sm:max-w-[14ch]`}>
+                LET&apos;S WORK TOGETHER.
               </h2>
-              <div className="flex flex-col items-end gap-3 max-md:items-start">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2 text-[15px] font-medium">
                 {profile.email ? (
-                  <a href={`mailto:${profile.email}`} className={`${shell.meta} border-b border-black pb-1 no-underline`}>
+                  <a href={`mailto:${profile.email}`} className="min-w-0 [overflow-wrap:anywhere] underline underline-offset-4 hover:text-[#5e5759]">
                     {profile.email}
                   </a>
                 ) : null}
@@ -503,9 +493,9 @@ export default async function Home() {
                     href={profile.githubUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className={`${shell.meta} border-b border-black pb-1 tracking-[0.08em] no-underline`}
+                    className="underline underline-offset-4 hover:text-[#5e5759]"
                   >
-                    GITHUB ↗
+                    GitHub ↗
                   </a>
                 ) : null}
               </div>
@@ -514,7 +504,7 @@ export default async function Home() {
         </section>
       </main>
 
-      <Footer />
+      <Footer home />
     </div>
   );
 }

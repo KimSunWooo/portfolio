@@ -18,7 +18,7 @@ function subscribeToNothing() {
   return () => {};
 }
 
-export default function Header() {
+export default function Header({ contentClassName = "mx-auto h-[74px] max-w-[1200px] px-5" }: { contentClassName?: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const mounted = useSyncExternalStore(subscribeToNothing, () => true, () => false);
@@ -131,7 +131,7 @@ export default function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 w-full border-b border-black/10 bg-[var(--portfolio-surface,#fff)]">
-        <div className="mx-auto flex h-[74px] max-w-[1200px] items-center justify-between px-5">
+        <div className={`flex items-center justify-between ${contentClassName}`}>
           <Link href="/" className="text-[18px] font-bold tracking-widest">
             PORTFOLIO
           </Link>

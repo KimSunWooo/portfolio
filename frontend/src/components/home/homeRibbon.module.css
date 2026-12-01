@@ -8,6 +8,7 @@
   isolation: isolate;
   overflow: hidden;
   width: 100%;
+  padding-block: clamp(2.75rem, 6vw, 5.5rem);
   background:
     linear-gradient(115deg, var(--home-warm) 0%, var(--home-warm) 46%, var(--home-rose) 100%);
   font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -16,10 +17,11 @@
 .ribbon {
   pointer-events: none;
   position: absolute;
-  inset: auto -8% 4% -8%;
-  height: min(34vw, 280px);
+  inset: auto 0 0;
+  width: 100%;
+  height: clamp(120px, 16vw, 220px);
   z-index: 0;
-  opacity: 0.9;
+  opacity: 0.48;
 }
 
 .inner {
@@ -29,29 +31,24 @@
 
 .heroGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(140px, 280px);
-  align-items: end;
+  max-width: 65rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
   gap: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.withPortrait {
+  grid-template-columns: minmax(0, 1fr) clamp(180px, 20vw, 280px);
 }
 
 .heroCopy {
   min-width: 0;
 }
 
-.roleBlock {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: stretch;
-  width: fit-content;
-  max-width: 100%;
-}
-
-.accentRule {
-  display: none;
-}
-
 .role {
   margin: 0;
+  width: fit-content;
+  max-width: 100%;
   color: var(--home-muted);
   font-size: var(--home-meta, 14px);
   letter-spacing: 0.16em;
@@ -60,7 +57,7 @@
 }
 
 .name {
-  margin: 0;
+  margin: 0.9rem 0 0;
   color: var(--home-ink);
   font-size: clamp(42px, 7vw, 88px);
   font-weight: 600;
@@ -78,13 +75,25 @@
 }
 
 .copy {
-  margin: 0;
-  max-width: 40rem;
+  margin-top: 1.5rem;
+  max-width: 41rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid rgb(36 34 37 / 18%);
   color: var(--home-muted);
-  font-size: var(--home-body, clamp(15px, 0.35vw + 14px, 18px));
+  font-size: clamp(16px, 1.1vw, 18px);
   line-height: var(--home-leading, 1.7);
   overflow-wrap: anywhere;
   word-break: keep-all;
+}
+
+.copy :global(.markdown-content) {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.copy :global(p:not(:last-child)) {
+  margin-bottom: 0.85em;
 }
 
 .profileFrame {
@@ -106,31 +115,12 @@
 }
 
 @media (max-width: 767px) {
-  .hero {
-    padding-bottom: clamp(2.5rem, 8vw, 3.5rem);
-  }
-
   .ribbon {
-    inset: auto -12% -6% -12%;
-    height: min(42vw, 180px);
-    opacity: 0.55;
+    height: min(42vw, 150px);
   }
 
-  .heroGrid {
-    grid-template-columns: 1fr;
-    align-items: start;
-    gap: 1.35rem;
-  }
-
-  .heroCopy {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-  }
-
-  .roleBlock {
-    width: fit-content;
-    max-width: 100%;
+  .withPortrait {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .role {
@@ -140,25 +130,13 @@
     word-break: keep-all;
   }
 
-  .accentRule {
-    width: 100%;
-    margin: 0;
-  }
-
   .name {
     font-size: clamp(36px, 12vw, 56px);
-  }
-
-  .profileSlot {
-    display: flex;
-    justify-content: center;
-    margin-top: 1.15rem;
-    padding-top: 1.1rem;
-    border-top: 1px solid rgba(36, 34, 37, 0.12);
   }
 
   .profileFrame {
     max-width: 156px;
     width: min(42vw, 156px);
+    justify-self: start;
   }
 }

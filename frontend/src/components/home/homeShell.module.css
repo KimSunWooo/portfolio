@@ -1,5 +1,8 @@
 .page {
   --home-gutter: clamp(16px, 2.6vw, 48px);
+  --home-content-max: 90rem;
+  --home-content-width: min(calc(100% - 2 * var(--home-gutter)), var(--home-content-max));
+  --home-header-height: 4rem;
   --home-section-title: clamp(26px, 2.6vw + 12px, 42px);
   --home-slide-title: clamp(20px, 1.4vw + 12px, 30px);
   --home-body: clamp(15px, 0.35vw + 14px, 18px);
@@ -15,9 +18,23 @@
   color: var(--home-ink);
 }
 
-.inset {
-  width: 100%;
-  padding-inline: var(--home-gutter);
+.inset,
+.headerContent {
+  width: var(--home-content-width);
+  margin-inline: auto;
+}
+
+.headerContent {
+  height: var(--home-header-height);
+}
+
+.headerContent nav {
+  font-size: 14px;
+  letter-spacing: 0.05em;
+}
+
+.page main > section[id] {
+  scroll-margin-top: var(--home-header-height);
 }
 
 .section {
@@ -47,6 +64,17 @@
   letter-spacing: -0.04em;
   overflow-wrap: anywhere;
   word-break: keep-all;
+}
+
+.contactTitle {
+  font-size: clamp(30px, 4vw, 48px);
+  line-height: 1.1;
+}
+
+@media (max-width: 767px) {
+  .page {
+    --home-header-height: 3.5rem;
+  }
 }
 
 .slideTitle {
