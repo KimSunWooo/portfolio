@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Blue/green deploy for swportfolioservices.com.
 # The frontend keeps a single host port 3000, so replacing it leaves a short gap.
-# This script does not delete .env, Redis, the database, or S3 objects, and it does not prune images.
+# After a successful version change, retire older portfolio release images.
 set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -200,6 +200,7 @@ acquire_deploy_lock
 echo "deploy: script=${ROOT} project=${PROJECT_DIR} env=${ENV_FILE} lock=${LOCK_FILE}" >&2
 for required in \
   "$ROOT/ops/lib/frontend_run.py" \
+  "$ROOT/ops/lib/retire_releases.py" \
   "$ROOT/ops/nginx/rewrite_api_proxy.py" \
   "$ROOT/ops/nginx/apply-api-upstream.sh" \
   "$ROOT/ops/nginx/recover-service.sh"
@@ -353,6 +354,10 @@ if [[ "$(readlink -f "$0" 2>/dev/null || echo "$0")" != "$(readlink -f "$PROJECT
   mkdir -p "$PROJECT_DIR/ops/lib" "$PROJECT_DIR/ops/nginx"
   cp -a "$ROOT/ops/lib/." "$PROJECT_DIR/ops/lib/"
   cp -a "$ROOT/ops/nginx/." "$PROJECT_DIR/ops/nginx/"
+fi
+if ! python3 "$ROOT/ops/lib/retire_releases.py" \
+  "$TARGET_CONTAINER" "$FRONTEND_NAME" "$OLD_BACKEND" "$FRONTEND_PREVIOUS"; then
+  echo "deploy: 배포는 성공했습니다. 일부 이전 이미지 정리를 완료하지 못했습니다." >&2
 fi
 echo "deploy: ${target_slot} 포트 ${target_port} / SSR http://${TARGET_CONTAINER}:8080" >&2
 echo "deploy: 프런트엔드 3000 교체 구간에 짧은 공백이 있습니다. 이전 백엔드 ${OLD_BACKEND}는 중지했고 삭제하지 않았습니다." >&2
