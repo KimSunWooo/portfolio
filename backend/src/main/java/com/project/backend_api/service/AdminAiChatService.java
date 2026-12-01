@@ -27,16 +27,14 @@ public class AdminAiChatService {
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
             .build();
-    private final ObjectMapper objectMapper;
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private final String apiKey;
     private final String model;
 
     public AdminAiChatService(
-            ObjectMapper objectMapper,
             @Value("${OPENAI_API_KEY:}") String apiKey,
             @Value("${OPENAI_MODEL:gpt-6-luna}") String model
     ) {
-        this.objectMapper = objectMapper;
         this.apiKey = apiKey;
         this.model = model;
     }
