@@ -8,31 +8,29 @@ export default function AdminOrderPage() {
   const [lookbackDays, setLookbackDays] = useState(30);
   const [leadDays, setLeadDays] = useState(7);
   const [safetyDays, setSafetyDays] = useState(7);
-  const [data, setData] = useState<OrderRecommendations | null>(null);
+  const filterKey = `${source}:${lookbackDays}:${leadDays}:${safetyDays}`;
+  const [snapshot, setSnapshot] = useState<{ key: string; data: OrderRecommendations | null; error: string }>({ key: "", data: null, error: "" });
   const [counted, setCounted] = useState<Record<number, number>>({});
   const [incoming, setIncoming] = useState<Record<number, number>>({});
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
-  const [aiAnswer, setAiAnswer] = useState("");
+  const [aiAnswer, setAiAnswer] = useState<{ key: string; text: string }>({ key: "", text: "" });
+  const loading = snapshot.key !== filterKey;
+  const data = loading ? null : snapshot.data;
+  const error = loading ? "" : snapshot.error;
+  const shownAiAnswer = aiAnswer.key === filterKey ? aiAnswer.text : "";
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setData(null);
-    setError("");
-    setAiAnswer("");
     void fetchOrderRecommendations(source, lookbackDays, leadDays, safetyDays)
-      .then((result) => { if (!cancelled) { setData(result); setCounted({}); setIncoming({}); } })
-      .catch((caught: unknown) => { if (!cancelled) setError(caught instanceof Error ? caught.message : "조회에 실패했습니다."); })
-      .finally(() => { if (!cancelled) setLoading(false); });
+      .then((result) => { if (!cancelled) { setSnapshot({ key: filterKey, data: result, error: "" }); setCounted({}); setIncoming({}); } })
+      .catch((caught: unknown) => { if (!cancelled) setSnapshot({ key: filterKey, data: null, error: caught instanceof Error ? caught.message : "조회에 실패했습니다." }); });
     return () => { cancelled = true; };
-  }, [source, lookbackDays, leadDays, safetyDays]);
+  }, [source, lookbackDays, leadDays, safetyDays, filterKey]);
 
   async function explain() {
     if (!data || aiBusy) return;
     setAiBusy(true);
-    setAiAnswer("");
+    setAiAnswer({ key: filterKey, text: "" });
     const rows = data.products.filter((product) => product.soldQuantity > 0).slice(0, 10).map((product) => {
       const count = counted[product.id] ?? product.systemStock;
       const arriving = incoming[product.id] ?? 0;
@@ -41,9 +39,9 @@ export default function AdminOrderPage() {
     });
     try {
       const response = await sendAdminAiChat([{ role: "user", content: `다음은 관리자 발주 검토용 계산 결과입니다. 실제 주문은 하지 않습니다. 계산된 수량을 임의로 바꾸지 말고 주요 품목과 부족 가능성을 짧게 설명하세요. 판매 출처는 ${data.source}이며 DEMO는 시연용 기록입니다. 조회 기간 ${data.from} ~ ${data.until} 미만, 발주 소요일 ${data.leadDays}일, 안전 재고일 ${data.safetyDays}일입니다. 판매 이력만으로 수요를 확정할 수 없음을 밝혀 주세요.\n${rows.join("\n")}`.slice(0, 4000) }]);
-      setAiAnswer(response.answer);
+      setAiAnswer({ key: filterKey, text: response.answer });
     } catch (caught) {
-      setAiAnswer(caught instanceof Error ? caught.message : "AI 해설에 실패했습니다.");
+      setAiAnswer({ key: filterKey, text: caught instanceof Error ? caught.message : "AI 해설에 실패했습니다." });
     } finally {
       setAiBusy(false);
     }
@@ -126,7 +124,7 @@ export default function AdminOrderPage() {
                 className="mt-4 bg-[#111] px-4 py-2 text-xs text-white disabled:opacity-40">
                 {aiBusy ? "분석 중..." : "AI 해설 보기"}
               </button>
-              {aiAnswer && <p className="mt-4 whitespace-pre-wrap text-sm leading-6">{aiAnswer}</p>}
+              {shownAiAnswer && <p className="mt-4 whitespace-pre-wrap text-sm leading-6">{shownAiAnswer}</p>}
             </div>
           </>
         )}
