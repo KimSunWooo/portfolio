@@ -84,6 +84,11 @@ class PurchaseAnalyticsAccessTest {
     @TestConfiguration
     static class StubAnalytics {
         @Bean
+        DemoPurchaseDateService demoPurchaseDateService() {
+            return new DemoPurchaseDateService(null);
+        }
+
+        @Bean
         PurchaseAnalyticsService purchaseAnalyticsService() {
             return new PurchaseAnalyticsService(null) {
                 @Override
