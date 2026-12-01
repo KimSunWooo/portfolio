@@ -60,6 +60,7 @@ public class SecurityConfig {
                 // DEMO는 구매 분석 샘플 조회만. 쓰기·회원 조회를 포함한 나머지 관리자 API는 ADMIN만.
                 .requestMatchers(HttpMethod.GET,
                         "/api/admin/purchase-analytics",
+                        "/api/admin/purchase-analytics/orders",
                         "/api/admin/purchase-analytics/filters",
                         "/api/admin/purchase-analytics/parse-query")
                     .hasAnyRole("ADMIN", "DEMO")

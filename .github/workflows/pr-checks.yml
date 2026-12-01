@@ -9,6 +9,7 @@ on:
       - "ops/**"
       - "docker-compose.yml"
       - "compose.verify.yml"
+      - "compose.ai-local.yml"
       - ".github/workflows/pr-checks.yml"
       - ".github/workflows/deploy.yml"
 
@@ -25,6 +26,11 @@ jobs:
 
       - name: 배포와 복구 검증
         run: bash ops/tests/run-deploy-checks.sh
+
+      - name: 로컬 AI Compose 설정 확인
+        run: |
+          touch .env
+          OPENAI_API_KEY=verify-placeholder docker compose -f compose.ai-local.yml config --quiet
 
   backend-tests:
     runs-on: ubuntu-24.04

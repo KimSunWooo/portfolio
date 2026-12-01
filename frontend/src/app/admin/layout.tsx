@@ -93,7 +93,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </h2>
 
         <div className="ml-4 flex flex-1 items-center gap-5 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden md:ml-8 md:gap-8">
-          <nav className="flex shrink-0 items-center gap-4 text-[9px] tracking-[0.14em] text-[#888] md:gap-6 md:text-[10px]">
+          <nav className="flex shrink-0 items-center gap-4 whitespace-nowrap text-[11px] tracking-[0.06em] text-[#aaa] md:gap-6 md:text-xs">
             {isFullAdmin && (
               <>
                 <Link href="/admin/resume" className={`transition hover:text-white ${isActive("/admin/resume") ? "text-white font-bold" : ""}`}>
@@ -105,18 +105,26 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <Link href="/admin/shop" className={`transition hover:text-white ${isActive("/admin/shop") ? "text-white font-bold" : ""}`}>
                   SHOP
                 </Link>
+                <Link href="/admin/ai-chat" className={`transition hover:text-white ${isActive("/admin/ai-chat") ? "text-white font-bold" : ""}`}>
+                  AI CHAT
+                </Link>
               </>
             )}
             <Link href="/admin/purchases" className={`transition hover:text-white ${isActive("/admin/purchases") ? "text-white font-bold" : ""}`}>
               PURCHASES
             </Link>
+            {isFullAdmin && (
+              <Link href="/admin/order" className={`transition hover:text-white ${isActive("/admin/order") ? "text-white font-bold" : ""}`}>
+                ORDER
+              </Link>
+            )}
           </nav>
 
-          <div className="ml-auto flex shrink-0 items-center gap-4 text-[9px] tracking-[0.14em] md:gap-6 md:text-[10px]">
+          <div className="ml-auto flex shrink-0 items-center gap-4 text-[11px] tracking-[0.04em] md:gap-6 md:text-xs">
             <Link href="/" className="whitespace-nowrap text-[#888] transition hover:text-white">
               VIEW SITE ↗
             </Link>
-            <button onClick={handleLogout} className="whitespace-nowrap border border-white/30 px-3 py-1.5 transition hover:bg-white hover:text-black md:px-4 md:py-2">
+            <button onClick={handleLogout} className="inline-flex min-h-9 items-center whitespace-nowrap border border-white/30 px-3 py-1.5 transition hover:bg-white hover:text-black md:px-4 md:py-2">
               LOG-OUT
             </button>
           </div>

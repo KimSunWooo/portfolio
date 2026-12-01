@@ -23,13 +23,16 @@ public class PurchaseAnalyticsController {
 
     private final PurchaseAnalyticsService purchaseAnalyticsService;
     private final PurchaseAnalyticsQueryParser queryParser;
+    private final DemoPurchaseDateService demoPurchaseDateService;
 
     public PurchaseAnalyticsController(
             PurchaseAnalyticsService purchaseAnalyticsService,
-            PurchaseAnalyticsQueryParser queryParser
+            PurchaseAnalyticsQueryParser queryParser,
+            DemoPurchaseDateService demoPurchaseDateService
     ) {
         this.purchaseAnalyticsService = purchaseAnalyticsService;
         this.queryParser = queryParser;
+        this.demoPurchaseDateService = demoPurchaseDateService;
     }
 
     @GetMapping
@@ -81,5 +84,10 @@ public class PurchaseAnalyticsController {
                 "message", parsed.message() == null ? "" : parsed.message(),
                 "filters", parsed.filters()
         );
+    }
+
+    @PostMapping("/rebuild-demo-dates")
+    public DemoPurchaseDateService.RebuildResult rebuildDemoDates() {
+        return demoPurchaseDateService.rebuildLastYear();
     }
 }

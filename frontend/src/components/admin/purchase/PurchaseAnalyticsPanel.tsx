@@ -10,6 +10,7 @@ import {
   type PurchaseAnalyticsResponse,
 } from "@/lib/api";
 import { BarChart, MetricTable } from "./PurchaseCharts";
+import PurchaseOrderDetailTable from "./PurchaseOrderDetailTable";
 
 function seoulToday(): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -29,11 +30,11 @@ function daysAgo(days: number): string {
 
 type Mode = "summary" | "full";
 
-export default function PurchaseAnalyticsPanel({ mode }: { mode: Mode }) {
+export default function PurchaseAnalyticsPanel({ mode, reloadKey = 0 }: { mode: Mode; reloadKey?: number }) {
   const formId = useId();
-  const [from, setFrom] = useState(daysAgo(29));
+  const [from, setFrom] = useState(mode === "full" ? daysAgo(364) : daysAgo(29));
   const [to, setTo] = useState(seoulToday());
-  const [grain, setGrain] = useState("DAY");
+  const [grain, setGrain] = useState(mode === "full" ? "MONTH" : "DAY");
   const [metric, setMetric] = useState("SALES_AMOUNT");
   const [topN, setTopN] = useState(5);
   const [recordSource, setRecordSource] = useState("ALL");
@@ -115,12 +116,12 @@ export default function PurchaseAnalyticsPanel({ mode }: { mode: Mode }) {
     return () => {
       cancelled = true;
     };
-  }, [filterKey, from, to, grain, metric, topN, recordSource, products, categories, ageBands]);
+  }, [filterKey, from, to, grain, metric, topN, recordSource, products, categories, ageBands, reloadKey]);
 
   const resetFilters = () => {
-    setFrom(daysAgo(29));
+    setFrom(mode === "full" ? daysAgo(364) : daysAgo(29));
     setTo(seoulToday());
-    setGrain("DAY");
+    setGrain(mode === "full" ? "MONTH" : "DAY");
     setMetric("SALES_AMOUNT");
     setTopN(5);
     setRecordSource("ALL");
@@ -134,8 +135,8 @@ export default function PurchaseAnalyticsPanel({ mode }: { mode: Mode }) {
   };
 
   const summary = data?.summary;
-  const defaultRangeLabel = `${daysAgo(29)} ~ ${seoulToday()}`;
-  const isDefaultRange = from === daysAgo(29) && to === seoulToday();
+  const defaultRangeLabel = `${mode === "full" ? daysAgo(364) : daysAgo(29)} ~ ${seoulToday()}`;
+  const isDefaultRange = from === (mode === "full" ? daysAgo(364) : daysAgo(29)) && to === seoulToday();
 
   return (
     <div className="space-y-6">
@@ -156,20 +157,20 @@ export default function PurchaseAnalyticsPanel({ mode }: { mode: Mode }) {
             data-testid="purchase-applied-range"
           >
             적용 기간: {from} ~ {to} (Asia/Seoul)
-            {isDefaultRange ? " · 기본값 최근 30일" : " · 사용자 선택 기간"}
+            {isDefaultRange ? (mode === "full" ? " · 기본값 최근 365일, 월별" : " · 기본값 최근 30일") : " · 사용자 선택 기간"}
           </p>
         </div>
         {mode === "summary" ? (
           <Link
             href="/admin/purchases"
-            className="inline-flex border border-black px-4 py-2 text-[10px] tracking-[0.14em] transition hover:bg-black hover:text-white"
+            className="inline-flex min-h-10 items-center whitespace-nowrap border border-black px-4 py-2 text-xs transition hover:bg-black hover:text-white"
           >
             상세 분석 →
           </Link>
         ) : (
           <Link
             href="/admin/shop"
-            className="inline-flex border border-black/20 px-4 py-2 text-[10px] tracking-[0.14em] transition hover:bg-black hover:text-white"
+            className="inline-flex min-h-10 items-center whitespace-nowrap border border-black/20 px-4 py-2 text-xs transition hover:bg-black hover:text-white"
           >
             ← SHOP DASHBOARD
           </Link>
@@ -199,7 +200,7 @@ export default function PurchaseAnalyticsPanel({ mode }: { mode: Mode }) {
           />
           <button
             type="button"
-            className="border border-black px-4 py-2 text-[11px] tracking-[0.1em] hover:bg-black hover:text-white"
+            className="min-h-10 whitespace-nowrap border border-black px-4 py-2 text-sm hover:bg-black hover:text-white"
             onClick={async () => {
               try {
                 const parsed = await parsePurchaseAnalyticsQuery(naturalQuery);
@@ -255,11 +256,11 @@ export default function PurchaseAnalyticsPanel({ mode }: { mode: Mode }) {
         <fieldset className="text-[11px] tracking-[0.12em] text-[#666]">
           <legend>빠른 기간</legend>
           <div className="mt-1 flex flex-wrap gap-2">
-            {[7, 30, 90].map((days) => (
+            {[7, 30, 90, 365].map((days) => (
               <button
                 key={days}
                 type="button"
-                className="border border-black/20 px-2 py-1 hover:bg-black hover:text-white"
+                className="min-h-9 whitespace-nowrap border border-black/20 px-3 py-1 text-xs hover:bg-black hover:text-white"
                 onClick={() => {
                   setFrom(daysAgo(days - 1));
                   setTo(seoulToday());
@@ -343,7 +344,7 @@ export default function PurchaseAnalyticsPanel({ mode }: { mode: Mode }) {
           <button
             type="button"
             onClick={resetFilters}
-            className="border border-black/20 px-4 py-2 text-[10px] tracking-[0.14em] hover:bg-black hover:text-white"
+            className="min-h-10 whitespace-nowrap border border-black/20 px-4 py-2 text-sm hover:bg-black hover:text-white"
           >
             필터 초기화
           </button>
@@ -359,7 +360,7 @@ export default function PurchaseAnalyticsPanel({ mode }: { mode: Mode }) {
       {!loading && !error && data && summary && summary.orderCount === 0 && (
         <p role="status" className="border border-black/10 bg-white px-3 py-4 text-sm text-[#666]">
           선택한 조건({from} ~ {to})에 구매기록이 없습니다. 시작일·종료일이나 「최근 7/30/90일」로
-          기간을 바꿔 다시 조회하세요. 시연 DEMO 시드는 여러 월에 걸쳐 있으며, 기본 최근 30일에
+          기간을 바꿔 다시 조회하세요. 시연 DEMO 시드는 여러 월에 걸쳐 있으며, 선택한 기간에
           포함되지 않은 달은 이 화면에서 자동으로 기간을 넓히지 않습니다.
           {isDefaultRange ? ` (기본 기간 예: ${defaultRangeLabel})` : ""}
         </p>
@@ -373,12 +374,9 @@ export default function PurchaseAnalyticsPanel({ mode }: { mode: Mode }) {
         </div>
       )}
 
-      {data && mode === "summary" && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <BarChart title={`기간별 ${metricLabel(metric)} 추이`} items={data.trend} metric={metric} />
-          <BarChart title={`상품분류별 ${metricLabel(metric)} 비교`} items={data.categories} metric={metric} horizontal />
-        </div>
-      )}
+      {data && <PurchaseOrderDetailTable from={from} to={to} recordSource={recordSource}
+        products={products} categories={categories} ageBands={ageBands}
+        reloadKey={reloadKey} dashboard={mode === "summary"} />}
 
       {data && mode === "full" && (
         <div className="grid gap-4 lg:grid-cols-2">

@@ -60,7 +60,7 @@ public class PurchaseAnalyticsService {
     public static final List<String> RECORD_SOURCES = List.of("ALL", "LIVE", "DEMO");
 
     private static final String BIN = " COLLATE utf8mb4_0900_bin";
-    private static final String PAID = "(l.line_status" + BIN + " = 'PAID')";
+    static final String PAID = "(l.line_status" + BIN + " = 'PAID')";
     private static final String CANCELLED = "(l.line_status" + BIN + " = 'CANCELLED')";
     private static final String REFUNDED = "(l.line_status" + BIN + " = 'REFUNDED')";
     /** Same rule as the former Java categoryLabel(): blank/NULL becomes 미분류, otherwise the stored text unchanged. */
@@ -313,7 +313,7 @@ public class PurchaseAnalyticsService {
     }
 
     /** WHERE text with {@code ?} placeholders plus its bound values (dates, source, filter values). */
-    private record Filter(String where, Object[] args) {
+    record Filter(String where, Object[] args) {
 
         static Filter of(PurchaseAnalyticsQuery query) {
             StringBuilder where = new StringBuilder("o.purchased_at >= ? AND o.purchased_at < ?");
