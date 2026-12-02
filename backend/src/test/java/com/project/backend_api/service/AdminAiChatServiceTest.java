@@ -59,7 +59,7 @@ class AdminAiChatServiceTest {
 
     @Test
     void blocksCredentialLiteralsBeforeRetrievingDataOrCallingTheModel() {
-        var chat = new AdminAiChatService("", "test", null, null);
+        var chat = new AdminAiChatService("", "test", null, null, null);
         for (String message : List.of(
                 "{\"password\": \"multiple secret words\"}",
                 "주민등록번호 900101-1234567",

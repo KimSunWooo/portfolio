@@ -63,6 +63,16 @@ jobs:
             backend/build/reports/tests/test/
           if-no-files-found: ignore
 
+  ai-chat-compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: 저장소 코드 가져오기
+        uses: actions/checkout@v5
+
+      - name: AI 대화 백엔드·Redis 재시작과 슬롯 전환 검증
+        run: python3 ops/tests/run-ai-chat-compose-checks.py
+
   frontend-checks:
     runs-on: ubuntu-24.04
     steps:
@@ -121,10 +131,15 @@ jobs:
         working-directory: frontend
         run: npx playwright install --with-deps chromium
 
+      - name: 격리 Responses API 스텁 시작
+        run: |
+          nohup python3 ops/tests/fixtures/mock-openai-responses.py > /tmp/portfolio-verify-openai.log 2>&1 &
+          echo $! > /tmp/portfolio-verify-openai.pid
+
       - name: 백엔드 verify 기동
         working-directory: backend
         run: |
-          nohup ./gradlew bootRun --args='--spring.profiles.active=verify --spring.datasource.url=jdbc:mysql://127.0.0.1:3307/portfolio_verify?serverTimezone=Asia/Seoul&characterEncoding=UTF-8 --spring.data.redis.port=6380' \
+          nohup ./gradlew bootRun --args='--spring.profiles.active=verify --spring.datasource.url=jdbc:mysql://127.0.0.1:3307/portfolio_verify?serverTimezone=Asia/Seoul&characterEncoding=UTF-8 --spring.data.redis.port=6380 --app.ai.responses-url=http://127.0.0.1:8079/v1/responses --OPENAI_API_KEY=verify-placeholder --OPENAI_MODEL=verify-model' \
             > /tmp/portfolio-verify-backend.log 2>&1 &
           echo $! > /tmp/portfolio-verify-backend.pid
 
@@ -193,6 +208,7 @@ jobs:
             "e2e/home-and-payment-fail.spec.ts",
             "e2e/demo-order.spec.ts",
             "e2e/purchase-analytics.spec.ts",
+            "e2e/admin-ai-chat.spec.ts",
             "e2e/product-network.spec.ts",
           ];
           const onDisk = readdirSync("e2e").filter((name) => name.endsWith(".spec.ts")).map((name) => `e2e/${name}`);
@@ -214,6 +230,7 @@ jobs:
           path: |
             /tmp/portfolio-verify-backend.log
             /tmp/portfolio-verify-frontend.log
+            /tmp/portfolio-verify-openai.log
             frontend/test-results/
             frontend/playwright-report/
           if-no-files-found: ignore
@@ -223,4 +240,5 @@ jobs:
         run: |
           if [ -f /tmp/portfolio-verify-frontend.pid ]; then kill "$(cat /tmp/portfolio-verify-frontend.pid)" || true; fi
           if [ -f /tmp/portfolio-verify-backend.pid ]; then kill "$(cat /tmp/portfolio-verify-backend.pid)" || true; fi
+          if [ -f /tmp/portfolio-verify-openai.pid ]; then kill "$(cat /tmp/portfolio-verify-openai.pid)" || true; fi
           docker compose -f compose.verify.yml down -v || true

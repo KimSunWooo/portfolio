@@ -25,8 +25,7 @@ import java.util.Map;
 
 @Service
 public class AdminAiChatService {
-    private static final URI RESPONSES_URL = URI.create("https://api.openai.com/v1/responses");
-    private static final int MAX_TOTAL_CHARS = 12000;
+    static final int MAX_TOTAL_CHARS = 12000;
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
             .build();
@@ -35,15 +34,18 @@ public class AdminAiChatService {
     private final AdminAiKnowledgeService knowledgeService;
     private final String apiKey;
     private final String model;
+    private final URI responsesUrl;
 
     public AdminAiChatService(
             @Value("${OPENAI_API_KEY:}") String apiKey,
             @Value("${OPENAI_MODEL:gpt-6-luna}") String model,
+            @Value("${app.ai.responses-url:https://api.openai.com/v1/responses}") URI responsesUrl,
             TechPostSearchService techPostSearchService,
             AdminAiKnowledgeService knowledgeService
     ) {
         this.apiKey = apiKey;
         this.model = model;
+        this.responsesUrl = responsesUrl;
         this.techPostSearchService = techPostSearchService;
         this.knowledgeService = knowledgeService;
     }
@@ -93,7 +95,7 @@ public class AdminAiChatService {
         );
         try {
             String body = objectMapper.writeValueAsString(payload);
-            HttpRequest request = HttpRequest.newBuilder(RESPONSES_URL)
+            HttpRequest request = HttpRequest.newBuilder(responsesUrl)
                     .timeout(Duration.ofSeconds(45))
                     .header("Content-Type", "application/json")
                     .header("Authorization", "Bearer " + apiKey)

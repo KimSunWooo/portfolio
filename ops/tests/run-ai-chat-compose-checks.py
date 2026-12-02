@@ -1,0 +1,143 @@
+"""Exercise real application containers and Redis with an isolated Responses API fixture."""
+import json
+import subprocess
+import time
+import uuid
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+ROOT = Path(__file__).resolve().parents[2]
+PROJECT = f"portfolio-ai-verify-{uuid.uuid4().hex[:8]}"
+BLUE = "http://127.0.0.1:18081"
+GREEN = "http://127.0.0.1:18082"
+CHAT = "/api/admin/ai-chat"
+ORIGIN = "http://localhost:3000"
+
+
+def compose(*args, capture=False):
+    command = ["docker", "compose", "-p", PROJECT, "-f",
+               str(ROOT / "ops/tests/fixtures/ai-verification.compose.yml"), *args]
+    return subprocess.run(command, check=True, text=True, capture_output=capture).stdout
+
+
+def request(base, path, method="GET", payload=None, token=None):
+    headers = {"Origin": ORIGIN}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
+    data = None if payload is None else json.dumps(payload).encode()
+    with urlopen(Request(base + path, data=data, headers=headers, method=method), timeout=12) as response:
+        content = response.read()
+        return json.loads(content) if content else None
+
+
+def wait_ready(base):
+    deadline = time.monotonic() + 120
+    while time.monotonic() < deadline:
+        try:
+            request(base, "/api/products/1")
+            return
+        except (URLError, TimeoutError):
+            time.sleep(2)
+    raise RuntimeError(f"Verify backend not ready at {base}")
+
+
+def ask(base, token, question, remember=True):
+    return request(base, CHAT, "POST", {"remember": remember, "messages": [
+        {"role": "user", "content": question},
+    ]}, token)
+
+
+def container(service):
+    return compose("ps", "-q", service, capture=True).strip()
+
+
+def main():
+    compose("up", "-d", "--build", "blue")
+    wait_ready(BLUE)
+    credentials = dict(line.split("=", 1) for line in compose(
+        "exec", "-T", "blue", "cat", "/app/build/verify-accounts.properties", capture=True).splitlines())
+    token = request(BLUE, "/api/users/login", "POST", {
+        "email": credentials["adminEmail"], "password": credentials["adminPassword"],
+    })["accessToken"]
+    empty = {"messages": [], "lastCall": None}
+    assert request(BLUE, CHAT, token=token) == empty
+
+    product_id = credentials["productId"]
+    first_question = f"상품 #{product_id} 재고와 최근 구매 현황"
+    first = ask(BLUE, token, first_question)
+    assert "구매·재고 근거 확인" in first["answer"]
+    assert first["model"] == "verify-model" and first["inputTokens"] == 17 and first["outputTokens"] == 8
+    expected = {"messages": [
+        {"role": "user", "content": first_question},
+        {"role": "assistant", "content": first["answer"]},
+    ], "lastCall": first}
+    assert request(BLUE, CHAT, token=token) == expected
+    print("PASS login, saved response, commerce DB context, usage metadata", flush=True)
+
+    blue_id = container("blue")
+    compose("restart", "blue")
+    wait_ready(BLUE)
+    assert container("blue") == blue_id
+    assert request(BLUE, CHAT, token=token) == expected
+    compose("up", "-d", "--no-deps", "--force-recreate", "blue")
+    wait_ready(BLUE)
+    assert container("blue") != blue_id
+    assert request(BLUE, CHAT, token=token) == expected
+    print("PASS backend restart and container recreation", flush=True)
+
+    compose("up", "-d", "--no-deps", "green")
+    wait_ready(GREEN)
+    assert request(GREEN, CHAT, token=token) == expected
+    second_question = "이전 질문을 알려 주세요."
+    second = ask(GREEN, token, second_question)
+    assert f"이전 질문: {first_question}" in second["answer"]
+    expected["messages"].extend([
+        {"role": "user", "content": second_question},
+        {"role": "assistant", "content": second["answer"]},
+    ])
+    expected["lastCall"] = second
+    assert request(BLUE, CHAT, token=token) == expected
+    compose("stop", "blue")
+    assert request(GREEN, CHAT, token=token) == expected
+    print("PASS Blue to Green continuation, Green to Blue visibility, Blue shutdown", flush=True)
+
+    redis_id = container("redis")
+    compose("restart", "redis")
+    assert container("redis") == redis_id
+    compose("up", "-d", "--wait", "--no-deps", "redis")
+    assert request(GREEN, CHAT, token=token) == expected
+    compose("up", "-d", "--wait", "--no-deps", "--force-recreate", "redis")
+    assert container("redis") != redis_id
+    assert request(GREEN, CHAT, token=token) == expected
+    print("PASS Redis restart and recreation with the same AOF volume", flush=True)
+
+    compose("up", "-d", "--no-deps", "blue")
+    wait_ready(BLUE)
+    tech = request(BLUE, "/api/admin/community/posts", "POST", {
+        "category": "TECH", "title": "FictionalQuartz 오류", "content": "격리 테스트 원인 기록",
+        "errorMessage": "FictionalQuartz", "techStack": "Java", "status": "RESOLVED",
+    }, token)
+    rag = ask(GREEN, token, "FictionalQuartz 오류를 찾아줘", remember=False)
+    assert rag["sources"][0]["id"] == tech["id"]
+    assert f"[TECH:{tech['id']}]" in rag["answer"]
+    assert request(BLUE, CHAT, token=token) == expected
+    request(GREEN, CHAT, "DELETE", token=token)
+    assert request(BLUE, CHAT, token=token) == empty
+    assert request(GREEN, CHAT, token=token) == empty
+    print("PASS TECH retrieval, stateless chat and cross-instance clear", flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        try:
+            compose("logs", "--tail", "80")
+        except subprocess.CalledProcessError:
+            pass
+        raise
+    finally:
+        compose("down", "-v", "--remove-orphans")
