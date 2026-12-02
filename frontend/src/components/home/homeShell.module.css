@@ -43,7 +43,6 @@
 }
 
 .sectionCompact {
-  width: 100%;
   padding-block: clamp(2.75rem, 5vw, 4.5rem);
 }
 

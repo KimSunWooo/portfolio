@@ -2,6 +2,15 @@
 
 PASS와 FAIL은 실행 결과다. NOT RUN은 해당 환경과 기준에서 실행하지 않은 확인 항목이다. 이 문서의 과거 CI 성공은 연결한 SHA·실행에 적용된다.
 
+## 2026-12-02 메인 Introduction 너비 수정
+
+`b5c626e` 기준 후속 수정으로 `frontend/src/components/home/homeShell.module.css`의 `.sectionCompact` 너비 덮어쓰기를 제거했다.
+
+- PASS: 공개 폴백 데이터를 사용하는 로컬 Next.js와 Chrome에서 390·1280·1920px 너비를 수정 전후 측정했다. 수정 전 introduction은 화면 전체 너비였고 수정 후 각각 358·1213.4375·1440px로 SKILLS·EXPERIENCE와 너비·좌우 위치가 일치했다. 페이지 수평 넘침 없음. `git diff --check` 통과.
+- 자료: Git 제외 경로 `tmp/작업-비교자료/2026-12-02_메인-Introduction-너비-수정전후/`에 수정 전후 스크린샷 6개·치수 JSON·비교 CSV·측정 스크립트 보관. 검증 서버 종료.
+- PASS: 커밋 전 `cd frontend && npm run lint && npm run typecheck && npm test`. lint 오류 0·기존 경고 20, Node 테스트 4개 파일 통과. `npm run build`도 성공했다. 샌드박스 컴파일 정체로 첫 빌드는 중단했고 승인된 재실행에서 프로덕션 빌드를 확인했다.
+- NOT RUN: 전체 E2E·운영 배포. 의존성 추가 없음.
+
 ## 2026-12-02 컨텍스트 점검
 
 기준은 `67df4c0` 위의 문서·Codex 설정 작업 트리다.

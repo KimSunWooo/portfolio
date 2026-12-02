@@ -13,6 +13,7 @@
 | 구매 범위가 커질 때 집계 지연 | 기간 원행을 Java로 옮겨 집계했다. 단일 CTE 집계로 바꿨다. `ab99e69` | `PurchaseAnalyticsSqlEquivalenceMySqlTest`와 [벤치마크](VERIFICATION.md#성능-측정). 좁은 조건과 전체 기간을 따로 비교한다. |
 | 결제 승인 불확실·취소 실패 뒤 재시도 | JVM 잠금과 이력만으로는 여러 인스턴스와 불확실한 외부 상태를 처리하기 어려웠다. DB 점유와 결제사 조회 복구를 추가했다. `ab99e69`, `90c040f` | `PaymentRecoveryMySqlTest`로 동시 승인, 응답 유실 및 취소 실패를 확인한다. |
 | 홈 이력·프로젝트 지연이나 한쪽 화면 누락 | 순차 조회와 실패 처리 경계를 병렬 요청·타임아웃·공개 폴백으로 바꿨다. `ab99e69` | `homeData.test.mts`, `home-and-payment-fail.spec.ts`. |
+| 메인 Introduction이 다른 섹션보다 넓게 표시 | 공통 `.inset`을 뒤의 `.sectionCompact { width: 100%; }`가 덮어썼다. `b5c626e` 기준 후속 수정으로 `homeShell.module.css`의 해당 너비 한 줄을 제거했다. | 모바일·데스크톱 너비와 수평 넘침은 [화면 검증 기록](VERIFICATION.md#2026-12-02-메인-introduction-너비-수정)을 따른다. |
 | AI Chat 기록이 백엔드 교체 후 소실 | 기존 대화가 JVM Map에 있었다. Redis 스냅샷과 임대로 저장·초기화를 전환했다. `f69ea77` | [Redis 원본](redis-conversation-store.md)의 교차 인스턴스·AOF·TTL·늦은 저장 검증. |
 | AI 구매 기간·TECH 조치·코드 출처 오류 | 기간 표시와 조회 경계가 어긋나거나 검색 근거가 잘못 사용될 수 있었다. 서울 날짜의 서버 집계와 기간 표시, 적용 조치·출처 검사를 보강했다. `8d9020f` | `AdminAiKnowledgeServiceMySqlTest`, `AdminAiChatServiceTest`, `AdminAiKnowledgeServiceTest`. 조회 범위와 모델 문구를 함께 확인한다. |
 
