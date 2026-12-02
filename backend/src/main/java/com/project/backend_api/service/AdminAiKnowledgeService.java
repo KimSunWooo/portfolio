@@ -2,21 +2,24 @@ package com.project.backend_api.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.project.backend_api.purchase.PurchaseAnalyticsService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -30,6 +33,10 @@ import java.util.regex.Pattern;
 public class AdminAiKnowledgeService {
     private static final Pattern SECRET_CODE_LINE = Pattern.compile(
             "(?i)password|passwd|secret|private.key|api.key|payment.key|authorization|bearer|주민등록|비밀번호");
+    private static final String DEMO_ORDER_SERVICE = "backend/src/main/java/com/project/backend_api/order/DemoOrderService.java";
+    private static final List<String> DEMO_CANCEL_TERMS = List.of(
+            "where id = ? and line_status = 'paid' and stock_restored = 0", "restorestock", "cancelintransaction");
+    private static final DateTimeFormatter SQL_DAY_START = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss");
     private static final String REPO = "KimSunWooo/portfolio";
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}_./-]{2,}");
     private static final Pattern PRODUCT_ID = Pattern.compile("(?:상품|제품|product)\\s*#?(\\d{1,9})", Pattern.CASE_INSENSITIVE);
@@ -48,15 +55,21 @@ public class AdminAiKnowledgeService {
     }
 
     public Knowledge search(String question) {
+        return search(question, Clock.system(PurchaseAnalyticsService.SEOUL));
+    }
+
+    Knowledge search(String question, Clock clock) {
         String q = question.toLowerCase(Locale.ROOT);
+        LocalDate today = LocalDate.now(clock.withZone(PurchaseAnalyticsService.SEOUL));
         StringBuilder facts = new StringBuilder();
         List<CodeSource> sources = new ArrayList<>();
+        PurchaseSummary purchases = null;
         if (contains(q, "구매", "판매", "주문", "매출", "purchase", "sales", "order", "운영", "현황")) {
-            appendPurchases(facts);
+            purchases = appendPurchases(facts, today);
             appendOrderLookup(question, facts);
         }
         if (contains(q, "결제", "취소", "환불", "payment", "refund")) {
-            appendPayments(facts);
+            appendPayments(facts, today);
         }
         if (contains(q, "재고", "상품", "발주", "stock", "product", "inventory", "운영", "현황")) {
             appendStock(facts);
@@ -75,20 +88,27 @@ public class AdminAiKnowledgeService {
         if (contains(q, "프로젝트", "코드", "구현", "깃허브", "github", "repository", "readme", "spring", "next", "docker", "kafka", "redis", "java", "react", "frontend", "backend", "구조", "배포", "장바구니", "로그인", "인증")) {
             appendCode(question, facts, sources);
         }
-        return new Knowledge(facts.toString(), List.copyOf(sources));
+        return new Knowledge(facts.toString(), List.copyOf(sources), purchases);
     }
 
-    private void appendPurchases(StringBuilder facts) {
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
-        var summary = jdbc.queryForMap("""
-                SELECT COUNT(DISTINCT o.order_key) AS orders, COALESCE(SUM(l.quantity),0) AS quantity,
-                       COALESCE(SUM(l.line_amount),0) AS sales
+    private PurchaseSummary appendPurchases(StringBuilder facts, LocalDate today) {
+        LocalDate from = today.minusDays(29);
+        LocalDate monthlyFrom = today.minusDays(364);
+        String start = atStartOfDay(from);
+        String end = atStartOfDay(today.plusDays(1));
+        List<PurchaseTotals> bySource = jdbc.query("""
+                SELECT o.record_source, COUNT(DISTINCT o.order_key) AS orders,
+                       COALESCE(SUM(l.quantity),0) AS quantity, COALESCE(SUM(l.line_amount),0) AS sales
                 FROM purchase_orders o JOIN purchase_lines l ON l.order_key=o.order_key
                 WHERE l.line_status='PAID' AND o.purchased_at >= ? AND o.purchased_at < ?
-                """, today.minusDays(29).atStartOfDay(), today.plusDays(1).atStartOfDay());
-        facts.append("\n<paid_purchases period='last_30_days' date_basis='Asia/Seoul'>\n")
-                .append("주문 수: ").append(summary.get("orders")).append(", 판매 수량: ").append(summary.get("quantity"))
-                .append(", 판매금액(원): ").append(summary.get("sales")).append('\n');
+                GROUP BY o.record_source
+                ORDER BY o.record_source
+                """, (rs, row) -> new PurchaseTotals(rs.getString("record_source"), rs.getLong("orders"),
+                rs.getLong("quantity"), rs.getBigDecimal("sales")), start, end);
+        var purchases = new PurchaseSummary(from, today, bySource);
+        facts.append("\n<paid_purchases period='last_30_days' date_basis='Asia/Seoul' from_inclusive='")
+                .append(from).append("' to_inclusive='").append(today).append("'>\n")
+                .append(purchases.totals()).append('\n');
         jdbc.query("""
                 SELECT o.order_key, o.purchased_at, o.record_source, SUM(l.quantity) qty, SUM(l.line_amount) amount
                 FROM purchase_orders o JOIN purchase_lines l ON l.order_key=o.order_key
@@ -98,9 +118,10 @@ public class AdminAiKnowledgeService {
                 """, (RowCallbackHandler) rs -> facts.append("주문 ").append(safe(rs.getString("order_key"), 64)).append(" / ")
                 .append(rs.getString("purchased_at")).append(" / ").append(rs.getString("record_source"))
                 .append(" / ").append(rs.getLong("qty")).append("개 / ").append(rs.getLong("amount")).append("원\n"),
-                today.minusDays(29).atStartOfDay(), today.plusDays(1).atStartOfDay());
+                start, end);
         facts.append("</paid_purchases>\n");
-        facts.append("<monthly_paid_sales period='last_365_days'>\n");
+        facts.append("<monthly_paid_sales period='last_365_days' date_basis='Asia/Seoul' from_inclusive='")
+                .append(monthlyFrom).append("' to_inclusive='").append(today).append("'>\n");
         jdbc.query("""
                 SELECT DATE_FORMAT(o.purchased_at,'%Y-%m') month, o.record_source source,
                        COUNT(DISTINCT o.order_key) orders, SUM(l.quantity) qty, SUM(l.line_amount) amount
@@ -110,8 +131,13 @@ public class AdminAiKnowledgeService {
                 """, (RowCallbackHandler) rs -> facts.append(rs.getString("month")).append(' ').append(rs.getString("source"))
                 .append(" / ").append(rs.getLong("orders")).append("건 / ").append(rs.getLong("qty"))
                 .append("개 / ").append(rs.getLong("amount")).append("원\n"),
-                today.minusDays(364).atStartOfDay(), today.plusDays(1).atStartOfDay());
+                atStartOfDay(monthlyFrom), end);
         facts.append("</monthly_paid_sales>\n");
+        return purchases;
+    }
+
+    private static String atStartOfDay(LocalDate day) {
+        return day.atStartOfDay().format(SQL_DAY_START);
     }
 
     private void appendStock(StringBuilder facts) {
@@ -133,9 +159,8 @@ public class AdminAiKnowledgeService {
         facts.append("판매 중 상품 중 재고가 낮은 순서의 일부입니다. 실사 재고나 입고 일정은 확인되지 않았습니다.\n</catalog_stock>\n");
     }
 
-    private void appendPayments(StringBuilder facts) {
+    private void appendPayments(StringBuilder facts, LocalDate today) {
         facts.append("\n<payment_receipts period='last_30_days'>\n");
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
         jdbc.query("""
                 SELECT status, COUNT(*) count, COALESCE(SUM(amount),0) amount
                 FROM payment_histories WHERE created_at >= ? AND created_at < ?
@@ -239,21 +264,17 @@ public class AdminAiKnowledgeService {
     }
 
     private void appendCode(String question, StringBuilder facts, List<CodeSource> sources) {
+        boolean demoCancel = isDemoOrderCancellation(question);
         List<String> terms = words(question);
-        List<String> paths = paths();
-        List<String> selected = paths.stream()
-                .map(path -> Map.entry(path, score(path, terms, question)))
-                .filter(entry -> entry.getValue() > 0)
-                .sorted(Comparator.<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue).reversed())
-                .limit(3).map(Map.Entry::getKey).toList();
-        if (selected.isEmpty()) selected = List.of("README.md");
+        List<String> selected = demoCancel ? List.of(DEMO_ORDER_SERVICE) : rankedPaths(paths(), terms, question);
+        if (selected.isEmpty() && question.toLowerCase(Locale.ROOT).contains("readme")) selected = List.of("README.md");
         for (String path : selected) {
             try {
                 String url = "https://raw.githubusercontent.com/" + REPO + "/" + codeRef + "/" + path;
                 HttpResponse<String> response = get(url);
                 if (response.statusCode() != 200 || response.body().length() > 300_000) continue;
-                CodeExcerpt excerpt = codeExcerpt(response.body(), terms);
-                if (excerpt.text().isBlank()) continue;
+                CodeExcerpt excerpt = demoCancel ? demoCancelExcerpt(response.body()) : codeExcerpt(response.body(), terms);
+                if (excerpt.text().isBlank() || (demoCancel && !hasDemoCancelAnchor(excerpt))) continue;
                 String link = "https://github.com/" + REPO + "/blob/" + codeRef + "/" + path
                         + "#L" + excerpt.firstLine();
                 facts.append("\n<repository_file path='").append(path).append("' url='").append(link).append("'>\n")
@@ -263,7 +284,7 @@ public class AdminAiKnowledgeService {
                 if (failure instanceof InterruptedException) { Thread.currentThread().interrupt(); break; }
             }
         }
-        if (sources.isEmpty()) facts.append("\nGitHub 소스에 연결하지 못했습니다. 저장소 내용을 확인했다고 주장하지 마세요.\n");
+        if (sources.isEmpty()) facts.append("\n관련 GitHub 코드 발췌를 확인하지 못했습니다. 확인 범위를 밝혀 주세요.\n");
     }
 
     private List<String> paths() {
@@ -299,14 +320,36 @@ public class AdminAiKnowledgeService {
                 || (path.startsWith("frontend/src/") && (lower.endsWith(".tsx") || lower.endsWith(".ts")));
     }
 
+    static CodeExcerpt demoCancelExcerpt(String source) {
+        return codeExcerpt(source, DEMO_CANCEL_TERMS);
+    }
+
+    private static boolean hasDemoCancelAnchor(CodeExcerpt excerpt) {
+        return excerpt.text().toLowerCase(Locale.ROOT).contains(DEMO_CANCEL_TERMS.getFirst());
+    }
+
+    static boolean isDemoOrderCancellation(String question) {
+        String q = question.toLowerCase(Locale.ROOT);
+        return (contains(q, "데모 주문", "demo order", "demoorder") && contains(q, "취소", "cancel"))
+                || (contains(q, "주문 취소", "order cancellation") && contains(q, "중복 복구", "재고 복구", "stock_restored"));
+    }
+
+    private static List<String> rankedPaths(List<String> paths, List<String> terms, String question) {
+        return paths.stream()
+                .map(path -> Map.entry(path, score(path, terms, question)))
+                .filter(entry -> entry.getValue() > 0)
+                .sorted(Comparator.<Map.Entry<String, Integer>>comparingInt(Map.Entry::getValue).reversed())
+                .limit(3).map(Map.Entry::getKey).toList();
+    }
+
     private static int score(String path, List<String> terms, String question) {
         String name = path.toLowerCase(Locale.ROOT);
-        int score = name.equals("readme.md") ? 1 : 0;
-        for (String term : terms) if (name.contains(term)) score += term.length() > 3 ? 5 : 2;
+        int score = 0;
+        for (String term : terms) if (term.length() >= 3 && name.contains(term)) score += term.length() > 3 ? 5 : 2;
         if (contains(question.toLowerCase(Locale.ROOT), "구매", "판매", "발주") && name.contains("purchase")) score += 8;
         if (contains(question.toLowerCase(Locale.ROOT), "재고", "상품") && name.contains("product")) score += 8;
         if (contains(question.toLowerCase(Locale.ROOT), "회원", "사용자") && name.contains("user")) score += 8;
-        if (contains(question.toLowerCase(Locale.ROOT), "채팅", "ai", "llm") && name.contains("aichat")) score += 8;
+        if ((question.contains("채팅") || terms.contains("ai") || terms.contains("llm")) && name.contains("aichat")) score += 8;
         if (question.contains("장바구니") && name.contains("cart")) score += 8;
         if (contains(question.toLowerCase(Locale.ROOT), "로그인", "인증") && (name.contains("auth") || name.contains("login") || name.contains("jwt"))) score += 8;
         if (question.contains("배포") && (name.contains("deploy") || name.contains("compose"))) score += 8;
@@ -371,5 +414,28 @@ public class AdminAiKnowledgeService {
     record CodeExcerpt(String text, int firstLine) { }
 
     public record CodeSource(String path, String url) { }
-    public record Knowledge(String context, List<CodeSource> sources) { }
+    record PurchaseTotals(String source, long orders, long quantity, BigDecimal sales) {
+        String describe() {
+            return "주문 수: " + orders + ", 판매 수량: " + quantity + ", 판매금액(원): " + sales;
+        }
+    }
+
+    record PurchaseSummary(LocalDate from, LocalDate to, List<PurchaseTotals> bySource) {
+        String period() {
+            return from + " ~ " + to + " (Asia/Seoul)";
+        }
+
+        String totals() {
+            var total = new PurchaseTotals("ALL", bySource.stream().mapToLong(PurchaseTotals::orders).sum(),
+                    bySource.stream().mapToLong(PurchaseTotals::quantity).sum(),
+                    bySource.stream().map(PurchaseTotals::sales).reduce(BigDecimal.ZERO, BigDecimal::add));
+            StringBuilder summary = new StringBuilder(total.describe());
+            for (PurchaseTotals source : bySource) {
+                summary.append("\n- ").append(source.source()).append(" / ").append(source.describe());
+            }
+            return summary.toString();
+        }
+    }
+
+    public record Knowledge(String context, List<CodeSource> sources, PurchaseSummary purchases) { }
 }

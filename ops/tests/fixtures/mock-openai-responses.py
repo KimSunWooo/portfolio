@@ -22,6 +22,14 @@ class ResponsesHandler(BaseHTTPRequestHandler):
             answer += " | 이전 질문: " + messages[-3]["content"].splitlines()[0]
         if "<paid_purchases " in question and "Verify Shade" in question:
             answer += " | 구매·재고 근거 확인"
+        if question.startswith("최근 30일 구매 집계 기간 검증"):
+            answer = "모델이 잘못 표시한 기간 2020-01-01 ~ 2020-01-30"
+        if question.startswith("FictionalQuartz 오류"):
+            if "guestCart" in question and "silentRefresh" in question and "검토만 한 전역 변경" not in question:
+                answer += " | 실제 적용 구간 확인"
+        if question.startswith("데모 주문 동시 취소 시 재고 중복 복구"):
+            if "DemoOrderService.java" in question and "stock_restored = 0" in question:
+                answer += " | 취소 처리 코드 근거 확인"
         citation = re.search(r"\[TECH:\d+\]", question)
         if citation:
             answer += " " + citation.group()
