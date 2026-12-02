@@ -19,12 +19,13 @@ export default function CommunityWriteForm() {
   // 폼 상태들
   const [category, setCategory] = useState<CommunityCategory | "TECH">("TECH");
   const [title, setTitle] = useState("");
+  const [publishedDate, setPublishedDate] = useState("");
   const [author] = useState("ADMIN");
   const [isPinned, setIsPinned] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const [occurrenceDate, setOccurrenceDate] = useState(new Date().toISOString().split("T")[0]);
+  const [occurrenceDate, setOccurrenceDate] = useState("");
   const [severity, setSeverity] = useState("HIGH");
   const [status, setStatus] = useState("RESOLVED"); 
   const [techStack, setTechStack] = useState("");
@@ -57,10 +58,11 @@ export default function CommunityWriteForm() {
         content: content.trim(), // '상세 내용 및 해결 과정' 순수 텍스트만 전송
         author: author.trim() || "ADMIN",
         isPinned,
+        publishedDate: publishedDate || undefined,
       };
 
       if (category === "TECH") {
-        postData.occurrenceDate = occurrenceDate;
+        postData.occurrenceDate = occurrenceDate || undefined;
         postData.status = status;
         postData.severity = severity;
         postData.techStack = techStack;
@@ -122,10 +124,25 @@ export default function CommunityWriteForm() {
             />
           </div>
 
+          <div className="grid grid-cols-[140px_1fr] items-center border-b border-black/10 py-5 max-sm:grid-cols-1 max-sm:gap-3">
+            <label htmlFor="publishedDate" className="text-[10px] tracking-[0.08em] text-[#777]">게시 날짜</label>
+            <div>
+              <input
+                type="date"
+                id="publishedDate"
+                value={publishedDate}
+                onChange={(e) => setPublishedDate(e.target.value)}
+                aria-describedby="publishedDateHint"
+                className="h-11 w-full max-w-[200px] border border-black/20 bg-white px-3 text-[12px] outline-none focus:border-black"
+              />
+              <p id="publishedDateHint" className="mt-2 text-[11px] text-[#777]">비워 두면 등록한 날짜를 사용합니다.</p>
+            </div>
+          </div>
+
           {category === "TECH" && (
             <>
               <div className="grid grid-cols-[140px_1fr] items-center border-b border-black/10 py-5 max-sm:grid-cols-1 max-sm:gap-3">
-                <label htmlFor="occurrenceDate" className="text-[10px] tracking-[0.08em] text-[#777]">DATE</label>
+                <label htmlFor="occurrenceDate" className="text-[10px] tracking-[0.08em] text-[#777]">발생 일자</label>
                 <input
                   type="date"
                   id="occurrenceDate"

@@ -60,7 +60,10 @@ export default function CommunityBoard() {
     };
   }, [category]);
 
-  const postCount = useMemo(() => posts.length, [posts]);
+  const displayPosts = useMemo(
+    () => [...posts].sort((a, b) => Number(!!b.isPinned) - Number(!!a.isPinned)),
+    [posts],
+  );
 
   const handleDelete = async (e: React.MouseEvent, id: number) => {
     e.preventDefault();
@@ -103,7 +106,7 @@ export default function CommunityBoard() {
           </div>
 
           <div className="flex items-center gap-5">
-            <span className="text-[9px] text-[#777]">{postCount} POSTS</span>
+            <span className="text-[9px] text-[#777]">{posts.length} POSTS</span>
             {isAdmin && (
               <Link
                 href="/community/write"
@@ -136,13 +139,15 @@ export default function CommunityBoard() {
           <div className="py-16 text-center text-[11px] tracking-[0.08em] text-[#999]">NO POSTS</div>
         )}
 
-        {!loading && !error && posts.map((post) => (
+        {!loading && !error && displayPosts.map((post) => (
           <Link
             key={post.id}
             href={`/community/${post.id}`}
             className={`grid items-center border-b border-[#e9e9e9] py-[22px] text-[#111] no-underline transition-opacity hover:opacity-50 max-md:grid-cols-[56px_82px_1fr_92px] max-md:[&>*:nth-last-child(2)]:hidden max-sm:block max-sm:py-5 relative ${isAdmin ? 'grid-cols-[76px_100px_1fr_110px_70px_60px]' : 'grid-cols-[76px_100px_1fr_110px_70px]'}`}
           >
-            <span className="text-[10px] text-[#888] max-sm:hidden">{post.id}</span>
+            <span className="text-[10px] text-[#888] max-sm:hidden">
+              {post.isPinned ? "–" : (post.displayNumber ?? post.id)}
+            </span>
             <span className="text-[9px] tracking-[0.06em] text-[#888] max-sm:mb-2 max-sm:block">
               {post.isPinned ? "[PIN] " : ""}{post.category}
             </span>

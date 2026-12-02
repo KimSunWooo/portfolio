@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
@@ -25,19 +26,18 @@ public class CommunityService {
 
     @Transactional(readOnly = true)
     public List<CommunityPostListResponse> getPosts(String category) {
-        List<CommunityPost> posts;
+        CommunityCategory requested = category == null || category.isBlank() ? null : parseCategory(category);
+        List<CommunityPost> posts = communityPostRepository.findAllByOrderByCreatedAtDescIdDesc();
 
-        if (category == null || category.isBlank()) {
-            posts = communityPostRepository.findAllByOrderByIsPinnedDescCreatedAtDesc();
-        } else {
-            CommunityCategory parsedCategory = parseCategory(category);
-            posts = communityPostRepository
-                    .findByCategoryOrderByIsPinnedDescCreatedAtDesc(parsedCategory);
+        int nextNumber = (int) posts.stream().filter(post -> !Boolean.TRUE.equals(post.getIsPinned())).count();
+        List<CommunityPostListResponse> result = new ArrayList<>();
+        for (CommunityPost post : posts) {
+            Integer number = Boolean.TRUE.equals(post.getIsPinned()) ? null : nextNumber--;
+            if (requested == null || post.getCategory() == requested) {
+                result.add(CommunityPostListResponse.from(post, number));
+            }
         }
-
-        return posts.stream()
-                .map(CommunityPostListResponse::from)
-                .toList();
+        return result;
     }
 
     @Transactional
@@ -83,6 +83,7 @@ public class CommunityService {
             );
         }
 
+        post.changePublicationDate(request.publishedDate());
         CommunityPost saved = communityPostRepository.save(post);
         return CommunityPostDetailResponse.from(saved);
     }
@@ -112,6 +113,7 @@ public class CommunityService {
                 request.situation()
         );
 
+        post.changePublicationDate(request.publishedDate());
         return CommunityPostDetailResponse.from(post);
     }
 

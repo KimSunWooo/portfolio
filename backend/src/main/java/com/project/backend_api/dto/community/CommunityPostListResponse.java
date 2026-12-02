@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 
 public record CommunityPostListResponse(
         Integer id,
+        Integer displayNumber,
         String category,
         String title,
         String author,
@@ -13,9 +14,10 @@ public record CommunityPostListResponse(
         Boolean isPinned,
         LocalDateTime createdAt
 ) {
-    public static CommunityPostListResponse from(CommunityPost post) {
+    public static CommunityPostListResponse from(CommunityPost post, Integer displayNumber) {
         return new CommunityPostListResponse(
                 post.getId(),
+                displayNumber,
                 post.getCategory() == null ? null : post.getCategory().name(),
                 post.getTitle(),
                 post.getAuthor(),

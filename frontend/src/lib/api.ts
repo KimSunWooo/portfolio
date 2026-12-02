@@ -1271,7 +1271,8 @@ export async function parsePurchaseAnalyticsQuery(text: string): Promise<{
 export type CommunityCategory = "NOTICE" | "FAQ" | "EVENT" | "QNA" | "TECH"; // TECH(트러블슈팅) 추가
 
 export interface CommunityPostListItem { 
-  id: number; 
+  id: number;
+  displayNumber?: number | null;
   title: string; 
   category: CommunityCategory; 
   createdAt: string; 
@@ -1298,6 +1299,7 @@ export interface CommunityPostCreatePayload {
   content: string;
   author?: string;
   isPinned?: boolean;
+  publishedDate?: string;
   occurrenceDate?: string;
   status?: string;
   severity?: string;
