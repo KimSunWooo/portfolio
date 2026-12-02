@@ -28,6 +28,9 @@ REQUIRED=(
   "$PREFIX.purchase.PurchaseAnalyticsSqlMySqlTest"
   "$PREFIX.purchase.PurchaseAnalyticsSqlEquivalenceMySqlTest"
   # login / session recovery
+  "$PREFIX.service.AdminAiConversationStoreTest"
+  "$PREFIX.service.AdminAiConversationRedisTest"
+
   "$PREFIX.security.RefreshSessionRedisTest"
   "$PREFIX.security.SessionLifecycleMySqlTest"
   # structured operation log

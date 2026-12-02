@@ -83,7 +83,7 @@ export default function AdminAiChatPage() {
             <div className="flex items-center justify-between border-b border-[#eee] px-5 py-4">
               <div>
                 <p className="text-xs font-bold">관리자 테스트 대화</p>
-                <p className="mt-1 text-[11px] text-[#888]">서버가 재시작되기 전까지 관리자 계정별로 대화가 유지됩니다.</p>
+                <p className="mt-1 text-[11px] text-[#888]">최근 대화는 관리자 계정별로 일정 기간 보관됩니다.</p>
               </div>
               <span className="rounded-full bg-[#e9f6ec] px-3 py-1 text-[10px] font-semibold text-[#286d3e]">
                 API LIVE

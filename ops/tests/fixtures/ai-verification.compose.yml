@@ -1,0 +1,60 @@
+# Disposable stack. No .env, production database, or production Redis volume.
+x-backend: &backend
+  image: portfolio-backend:ai-verify
+  build:
+    context: ../../../backend
+  entrypoint: ["java", "-jar", "/app/app.jar"]
+  command:
+    - --spring.profiles.active=verify
+    - --spring.datasource.url=jdbc:mysql://mysql:3306/portfolio_verify?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    - --spring.data.redis.host=redis
+    - --spring.data.redis.port=6379
+    - --app.ai.responses-url=http://mock-openai:8079/v1/responses
+  environment:
+    OPENAI_API_KEY: verify-placeholder
+    OPENAI_MODEL: verify-model
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    mock-openai:
+      condition: service_started
+
+services:
+  blue:
+    <<: *backend
+    ports: ["127.0.0.1:18081:8080"]
+  green:
+    <<: *backend
+    ports: ["127.0.0.1:18082:8080"]
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: verify-db
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: portfolio_verify
+    tmpfs: [/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysql", "--protocol=TCP", "-h", "127.0.0.1", "-uroot", "-pverify-db", "-e", "SELECT 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "PING"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+  mock-openai:
+    image: python:3.12-alpine
+    volumes:
+      - ./mock-openai-responses.py:/fixture.py:ro
+    command: ["python", "/fixture.py", "--bind", "0.0.0.0"]
+
+volumes:
+  redis-data:
