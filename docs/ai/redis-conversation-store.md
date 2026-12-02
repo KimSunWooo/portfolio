@@ -45,12 +45,12 @@ Redis 응답이 타임아웃되면 서버가 명령을 적용했는지 즉시 �
 | 페이지 새로고침 | 동일 백엔드에서 복원 확인 | Playwright에서 복원 확인 |
 | 이동 후 재접속·별도 브라우저 | 같은 JVM에서 두 시나리오 모두 확인 | Playwright에서 두 시나리오 모두 확인 |
 | 백엔드 재시작 | 격리 HTTP 재현에서 JVM 교체 후 기록 소실 | 격리 HTTP 재현에서 JVM 교체 후 기록 유지 |
-| 컨테이너 재생성 | 새 JVM에서 초기화. Docker 재현 `NOT TESTED` | JVM 교체에서 확인. Docker 재현은 아래 참조 |
+| 컨테이너 재생성 | 새 JVM에서 초기화. 기존 Docker 이미지 재생성은 `NOT TESTED` | 격리 Compose에서 새 백엔드 컨테이너 ID로 교체한 뒤 기록과 마지막 응답 복원 확인 |
 | 다중 인스턴스 | 격리 HTTP 재현에서 교차 조회 시 빈 기록 | 두 백엔드 JVM에서 조회, 후속 질문, 역방향 조회 확인 |
 | 초기화와 지연 응답 | 프로세스별 기록 삭제. 별도 JVM의 상태를 함께 삭제할 수 없음 | 실제 Redis에서 삭제 후 예전 응답과 예전 소유자의 해제를 차단 |
 | 동일 계정 동시 요청 | 한 JVM에서는 직렬 대기. 다른 JVM의 요청은 독립 실행 | 실제 Redis에서 후속 요청 `409`, 후속 모델 호출 없음 확인 |
 | TTL | 시간 만료 없음 | 실제 Redis에서 저장 시 갱신, 조회·실패 시 미갱신, 만료 후 빈 응답 확인 |
-| Redis 자체 재시작·재생성 | 대화가 Redis를 사용하지 않음 | 동일 AOF 파일을 사용하는 격리 재기동 및 Docker 결과 참조 |
+| Redis 자체 재시작·재생성 | 대화가 Redis를 사용하지 않음 | Redis 프로세스 재기동과 같은 AOF 볼륨을 연결한 컨테이너 재생성에서 보존 확인 |
 
 ## 실행 방법과 확인 결과
 
@@ -72,7 +72,10 @@ python3 ops/tests/run-ai-chat-compose-checks.py
 - 프런트엔드 lint는 오류 0건과 기존 경고 20건, 타입 검사, Node 테스트 20건, 프로덕션 빌드는 통과했다. Playwright에서 기준 구현과 개선 구현 각각의 관리자 로그인, 새로고침, 관리자 화면 이동, 독립 브라우저 세션, 초기화를 확인했다.
 - 배포 스크립트 격리 테스트는 통과했다. 이 검증은 Docker/Nginx 명령을 대체해 배포 및 복구 분기를 확인한다.
 - 이 검증 환경에서는 리포지토리의 운영 DB 접속 설정과 운영 API를 사용하지 않았다. 격리 HTTP 검증에는 H2, 로컬 Redis, Responses API 스텁을 사용했다. Redis 7.4.11 프로세스를 새로 시작해 같은 AOF 디렉터리에서 앱이 생성한 대화와 응답 메타데이터를 다시 읽었다.
-- Docker가 없는 환경에서 Docker 기반 Testcontainers, 실제 컨테이너 재시작·재생성, 운영 Nginx 전환과 운영 Redis 마운트 실측은 `NOT TESTED`로 둔다. Compose 검증 스크립트는 격리 MySQL, Redis AOF 볼륨, 두 앱 슬롯 및 API 스텁을 사용한다.
+- [GitHub Actions 격리 Compose](https://github.com/KimSunWooo/portfolio/actions/runs/46792214027/job/143157347131)에서 MySQL 구매·재고 근거, 백엔드 컨테이너 재시작·재생성, Blue에서 Green으로 대화를 이어간 뒤 Blue에서 갱신 확인 및 Blue 종료, 동일 AOF 볼륨을 사용하는 Redis 컨테이너 재시작·재생성, 교차 인스턴스 초기화가 통과했다.
+- [GitHub Actions 백엔드 전체 테스트](https://github.com/KimSunWooo/portfolio/actions/runs/46792214027/job/143157347214)가 통과했다. Redis Testcontainers 대화 통합 8건, Refresh 회전·폐기와 세션 수명 통합 9건, 상품 캐시 단위·프록시·MySQL 통합 10건, 결제 복구 MySQL 통합 13건을 포함한다. 구매 분석과 기존 주문 회귀도 같은 테스트 실행에서 검증했다.
+- [GitHub Actions 브라우저 검증](https://github.com/KimSunWooo/portfolio/actions/runs/46792214027/job/143157347247)에서 관리자 AI Chat과 기존 브라우저 회귀 테스트 등 11건이 통과했다.
+- 운영 Nginx 실제 전환, 운영 Redis 마운트와 영속성 실측, 기존 버전 Docker 이미지 재생성은 `NOT TESTED`로 둔다.
 - 격리 DB에 TECH 기록을 만들고, 기존 검색과 Responses API 스텁을 거쳐 인용과 출처를 반환하는 것을 확인했다. 라이브 공개 GitHub 소스 검색에서 출처 링크 반환도 확인했다. 실제 OpenAI API 요청과 실결제는 `NOT TESTED`다.
 
 후속 측정은 Redis AOF 볼륨과 백업 상태 점검, 그리고 `409`와 `503` 발생률 및 임대 설정의 검토다.
