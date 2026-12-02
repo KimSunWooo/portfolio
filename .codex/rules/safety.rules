@@ -1,0 +1,57 @@
+# 강제 초기화 제한
+prefix_rule(
+    pattern = ["git", "reset", "--hard"],
+    decision = "forbidden"
+)
+
+# 강제 push 제한
+prefix_rule(
+    pattern = ["git", "push", "--force"],
+    decision = "forbidden"
+)
+
+prefix_rule(
+    pattern = ["git", "push", "-f"],
+    decision = "forbidden"
+)
+
+# Git 원격 반영 승인
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt"
+)
+
+# SSH 서버 접속 승인
+prefix_rule(
+    pattern = ["ssh"],
+    decision = "prompt"
+)
+
+# Docker 전체 리소스 정리 제한
+prefix_rule(
+    pattern = ["docker", "system", "prune"],
+    decision = "forbidden"
+)
+
+# Docker 볼륨 삭제 제한
+prefix_rule(
+    pattern = ["docker", "volume", "rm"],
+    decision = "forbidden"
+)
+
+# 컨테이너 종료 승인
+prefix_rule(
+    pattern = ["docker", "compose", "down"],
+    decision = "prompt"
+)
+
+# 배포 스크립트 실행 승인
+prefix_rule(
+    pattern = ["bash", "deploy.sh"],
+    decision = "prompt"
+)
+
+prefix_rule(
+    pattern = ["./deploy.sh"],
+    decision = "prompt"
+)

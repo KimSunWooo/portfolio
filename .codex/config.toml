@@ -1,0 +1,14 @@
+# 일반 개발 환경 설정
+model_reasoning_effort = "medium"
+
+# 프로젝트 내부 파일 수정 허용
+sandbox_mode = "workspace-write"
+
+# 샌드박스 외 작업은 사용자에게 승인 요청
+approval_policy = "on-request"
+
+# 승인 판단은 사용자가 직접 수행
+approvals_reviewer = "user"
+
+[sandbox_workspace_write]
+network_access = false
