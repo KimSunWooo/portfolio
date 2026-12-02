@@ -6,6 +6,9 @@ description: README, 기술 문서, 프로젝트 로드맵,
 
 # Documentation Workflow
 
+- PROJECT_CONTEXT의 문서 안내를 따라 갱신할 원본을 찾는다.
+- 주요 기술 결정에는 근거와 적용 범위를 남기고 DECISIONS에서 연결한다.
+- CURRENT_STATE에는 현재 상태를 남기고 이력·검증 상세는 해당 원본으로 연결한다.
 - 실제 소스코드와 Git 이력을 확인한다.
 - 문서와 구현 간 불일치를 확인한다.
 - 검증되지 않은 성능 수치를 작성하지 않는다.

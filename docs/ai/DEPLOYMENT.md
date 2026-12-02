@@ -1,0 +1,28 @@
+# 배포와 복구
+
+## 경로와 환경
+
+- [deploy.yml](../../.github/workflows/deploy.yml)은 main push·수동 실행에서 검증 후 같은 커밋 SHA로 백엔드·프런트 이미지를 만들어 배포한다. 스크립트와 관련 운영 파일을 EC2에 전달한다.
+- [deploy.sh](../../deploy.sh)와 [슬롯 함수](../../ops/lib/slots.sh)는 Nginx 설정에서 활성 포트 8081/8082를 확인하고 반대 백엔드를 기동한다. API 준비 검사를 통과한 뒤 프런트를 교체해 SSR 내부 주소와 준비 상태를 확인하고, Nginx upstream 전환 후 공개 홈·상품 API를 점검한다. 프런트 단일 컨테이너 교체에는 짧은 중단이 가능하다.
+- 운영 이미지는 [백엔드 Dockerfile](../../backend/Dockerfile)의 prod 프로파일을 사용한다. MySQL/RDS와 Redis 연결의 현재 운영 값 및 마이그레이션 이력은 배포 전에 별도로 확인한다. [루트 Compose](../../docker-compose.yml), [격리 검증 Compose](../../compose.verify.yml), [AI 로컬 Compose](../../compose.ai-local.yml)는 목적이 다르다. AI 로컬 Compose는 기존 DB에 연결하므로 격리 검증은 별도 verify 구성에서 수행한다.
+- 두 슬롯의 Redis 호스트·포트·DB가 같으면 대화 복구용 키를 공유한다. 루트 Compose의 AOF 설정과 현재 운영 Redis 마운트·보존은 각각 확인한다. [대화 저장 설계](redis-conversation-store.md)
+
+## 배포 전후 확인
+
+1. 대상 SHA 및 브랜치, 백엔드·프런트 이미지의 동일 SHA 태그, 검증·빌드 결과, DB 마이그레이션 호환성, 이전 이미지·복구 manifest를 확인한다.
+2. 승인된 범위에서 `deploy.sh --backend-image <이미지:SHA> --frontend-image <이미지:SHA>`를 실행한다.
+3. 실제 SHA와 활성 슬롯, Nginx와 HTTPS, 프런트 SSR, 공개 및 승인된 주요 API의 상태와 오류 로그를 확인한다. 기록에는 환경과 결과만 남긴다.
+
+## 실패 경계
+
+- 준비 검사 실패는 새 백엔드를 중지하고 로그 조사용으로 보존한다. 전환 이후 실패는 이전 백엔드·프런트·Nginx 상태를 백업과 manifest로 복구한다. 복구 실패 시 조사 자료를 보존한다.
+- [recover-service.sh](../../ops/nginx/recover-service.sh)는 `--backup <디렉터리>`로 계획을 확인한다. 실제 복구는 승인 후 `--apply`를 사용한다. 공개 서비스가 정상 응답하면 기본적으로 적용을 거부한다.
+- 앱 롤백은 Flyway 변경을 되돌리지 않는다. 실행 중단이나 호스트 재기동은 스크립트 복구 트랩 밖의 조건이다. 오래된 SHA 이미지 정리는 공개 검사 성공 뒤에 진행하고 현재·직전 버전을 보존한다.
+
+## 확인 기록
+
+| 근거 | 확인 범위 |
+| --- | --- |
+| [2026-10-13 장애 분석](../incidents/2026-10-13-backend-readiness.md) | 당시 기동 실패, 롤백 후 공개 응답과 최초 Flyway 도입 조건. |
+| [Actions run 40907382291](https://github.com/KimSunWooo/portfolio/actions/runs/40907382291), `83eaae3` | README가 연결한 과거 배포다. GitHub 조회에서 검증·빌드·배포 5개 job 성공을 확인했다. |
+| [VERIFICATION](VERIFICATION.md) | 이번 배포·복구 모의 회귀 PASS. 운영 배포·서버 접속·서비스 헬스체크는 NOT RUN이며 현재 배포 SHA·슬롯은 미확인이다. |

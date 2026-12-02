@@ -1,4 +1,4 @@
-# 일반 개발 환경 설정
+# 기본 추론 수준. 업무별 모델과 추론 수준은 scripts/codex/run.sh에서 선택한다.
 model_reasoning_effort = "medium"
 
 # 프로젝트 내부 파일 수정 허용

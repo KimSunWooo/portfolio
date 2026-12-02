@@ -1,0 +1,32 @@
+# 아키텍처와 실행 경로
+
+기준 소스는 `67df4c0`이다. 표의 Java 경로는 [backend/src/main/java/com/project/backend_api](../../backend/src/main/java/com/project/backend_api), 화면 경로는 [frontend/src](../../frontend/src) 기준이다. 테스트 근거는 [VERIFICATION](VERIFICATION.md)에 있다.
+
+## 서비스와 데이터
+
+- Spring Boot 4.1.0 / Java 21, Spring Security, JPA와 JDBC를 사용한다. Next.js 16.3.0 App Router, React 19.2.8, TypeScript, Zustand는 화면·SSR·공유 상태를 담당한다. 선언 버전은 [build.gradle](../../backend/build.gradle)과 [package.json](../../frontend/package.json)에 있다.
+- 브라우저는 Nginx를 통해 Next.js와 `/api`에 접근한다. Next.js SSR은 컨테이너 내부 `INTERNAL_API_URL`을 사용한다. MySQL은 영속 데이터, Redis는 Refresh 세션·상품 목록 캐시·AI 대화, S3는 미디어 저장에 쓰인다. 배포 경계는 [DEPLOYMENT](DEPLOYMENT.md)에 있다.
+
+| 기능 | 실행 경로와 정합성 경계 |
+| --- | --- |
+| JWT와 Refresh | `frontend/src/lib/api.ts`, `store/useAuthStore.ts`, `security/JwtTokenProvider.java`, `security/RefreshSessionService.java`, `service/UserService.java`. Access는 프런트 메모리와 30분 유효 기간을 사용한다. HttpOnly Refresh 쿠키는 요청 출처 검사, DB `session_epoch`와 Redis 회전·10초 유예를 거친다. 프런트는 갱신 요청을 합치고 로그아웃 이전 세대 응답을 폐기한다. |
+| 비회원·회원 장바구니 | `store/useCartStore.ts`, `controller/CartController.java`, `service/CartService.java`. 비회원 상태는 브라우저에 저장된다. 요청 키가 있는 병합은 정규화 본문 해시, 사용자·작업·키 UNIQUE 제약과 장바구니 변경을 같은 트랜잭션으로 처리한다. 다른 본문에 같은 키는 409, 합산 상한 위반은 롤백한다. |
+| 데모 주문과 재고 | `order/DemoOrderController.java`, `order/DemoOrderService.java`. 확정은 요청 키와 조건부 상품·색상 재고 차감, DEMO 구매 기록을 처리한다. 취소는 주문 소유권을 확인하고 주문·라인 잠금과 조건부 상태 전이로 재고를 한 번 복구한다. |
+| 100원 테스트 결제 | `controller/PaymentController.java`, `service/PaymentService.java`, `service/JdbcPaymentClaimStore.java`. Toss 승인·자동 취소와 DB 클레임을 사용한다. 불확실 상태는 결제사 조회로 복구한다. 데모 주문 및 구매 분석과 별도 경로다. |
+| 상품 목록과 캐시 | `service/ProductService.java`, `service/ProductListCache.java`, `service/GenerationBoundCache.java`. 목록은 카테고리·검색 기준 Redis 캐시(10분)를 사용한다. 상품 수정·데모 주문 커밋 이후 무효화한다. 늦은 캐시 쓰기를 막는 `service/ProductListCacheGeneration.java`의 세대는 JVM 내부 AtomicLong 범위다. 관리자 상품 조회는 페이지 기준 색상을 일괄 조회한다. |
+| Flyway | [SQL V1, V5–V11](../../backend/src/main/resources/db/migration)과 [Java V2–V4](../../backend/src/main/java/db/migration). prod·verify는 baseline 0과 JPA validate를 사용한다. V1 병합 키, V2 색상, V3 세션 세대, V4 빈 DB 초기 스키마, V5–V7 분석·시드·메시징, V8 시연 역할, V9 데모 주문, V10 프로젝트 이력, V11 결제 클레임을 관리한다. |
+| CMS와 커뮤니티 | `app/admin/{resume,projects,shop}/page.tsx`, `controller/{Resume,Project,Product,Community}Controller.java`. Spring Security에서 관리 작업을 제한한다. 프로젝트 설명 이력과 복원은 `service/ProjectService.java` 및 V10에 있다. 커뮤니티는 게시 시각 역순과 고정 노출, 표시번호와 상세 ID 분리를 사용한다. |
+| 구매 분석과 발주 검토 | `purchase/PurchaseAnalyticsService.java`, `purchase/PurchaseAnalyticsController.java`, `purchase/PurchaseOrderDetailController.java`, `order/OrderRecommendationController.java`, `app/admin/{purchases,order}/page.tsx`. MySQL CTE 한 문장으로 최대 366일을 집계하고 선택지 조회는 읽기 전용 REPEATABLE READ 트랜잭션으로 묶는다. ROLE_DEMO는 DEMO 집계로 제한한다. 발주 검토와 브라우저 초안은 주문 생성과 분리되어 있다. |
+
+## 관리자 AI
+
+| 단계 | 구현 |
+| --- | --- |
+| 진입 | `app/admin/ai-chat/page.tsx`, `controller/AdminAiChatController.java`. `security/SecurityConfig.java`에서 관리자 권한을 요구한다. 저장형 POST·GET·DELETE는 JWT 주체를 DB의 관리자 역할과 추가 대조한다. ORDER의 `remember:false`는 비저장 경로다. |
+| 자연어 오류 질의 | `service/TechPostSearchService.java`가 질문 토큰으로 MySQL TECH 게시물의 제목·오류·상황·기술·본문에 가중치를 부여해 최대 3건을 선택한다. `service/AdminAiChatService.java`가 선택된 기록을 모델 입력에 넣고 유효한 TECH 인용을 응답 출처로 반환한다. |
+| 운영 조회·코드 검색 | `service/AdminAiKnowledgeService.java`가 키워드로 서버의 정해진 읽기 조회를 선택한다. 구매·재고·회원·커뮤니티·포트폴리오 근거와 GitHub 트리·허용 파일 조각을 가져온다. 최근 30일 집계는 서울 날짜를 쓴다. GitHub 검색의 `AI_CODE_GITHUB_REF` 기본값은 main이며 지정한 ref에 따라 작업 트리와 출처가 달라질 수 있다. |
+| 모델 호출 | `AdminAiChatService`가 Responses API 입력을 구성하고 민감 문자열 필터, 요청 타임아웃, 출력 한도, 모델·토큰 메타데이터를 처리한다. 현재 payload에서 모델용 tools 등록 및 function-call 실행 루프가 확인되지 않는다. 구매 분석 자연어 필터는 `purchase/PurchaseAnalyticsQueryParser.java`에서 정규식과 키워드로 변환한다. |
+| 대화 복구 | `service/AdminAiConversationStore.java`가 내부 관리자 ID 기준 Redis JSON 스냅샷과 Lua 임대로 읽기·저장·초기화를 처리한다. 기본 TTL 7일, 임대 120초, 최대 20턴을 저장하고 모델 입력은 별도 상한을 적용한다. 중복 진행과 지연 저장은 409, 저장소 오류는 503 경로가 있다. [Redis 설계·검증 원본](redis-conversation-store.md) |
+| Vector DB | 빌드 의존성과 현재 검색 구현에서 임베딩 생성·색인, 벡터 저장소, 유사도 검색 경로가 확인되지 않는다. 현재 근거 검색은 TECH 키워드, DB 정형 조회, GitHub 파일 검색이다. |
+
+메시징은 기본 비활성 옵션이다. 비밀번호 변경 RabbitMQ Outbox는 변경과 같은 DB 트랜잭션에 기록하며, Kafka 상품 상세 조회 이벤트는 구매 집계 경로와 별개다. 적용과 장애 경계는 [구현·설명 대조의 메시징 절](../implementation-scope.md#메시징)을 참조한다.

@@ -4,15 +4,15 @@ prefix_rule(
     decision = "forbidden"
 )
 
-# 강제 push 제한
+# 자주 쓰는 강제 push 플래그 제한
 prefix_rule(
-    pattern = ["git", "push", "--force"],
+    pattern = ["git", "push", ["--force", "-f", "--force-with-lease"]],
     decision = "forbidden"
 )
 
 prefix_rule(
-    pattern = ["git", "push", "-f"],
-    decision = "forbidden"
+    pattern = ["git", ["commit", "merge"]],
+    decision = "prompt"
 )
 
 # Git 원격 반영 승인

@@ -1,5 +1,6 @@
 name = "security_reviewer"
 description = "웹 서비스 및 AI Assistant 보안 검토"
+model = "gpt-6.2-astra"
 model_reasoning_effort = "high"
 
 developer_instructions = """

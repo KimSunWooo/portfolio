@@ -10,7 +10,7 @@
 - Next.js / React / TypeScript / Zustand
 - MySQL / Redis / Flyway
 - Docker / Nginx / AWS EC2
-- OpenAI API / RAG / Tool Calling
+- OpenAI Responses API / 서버 주도 근거 검색
 
 실제 의존성 버전과 구현 상태는
 현재 소스코드를 기준으로 판단한다.
@@ -27,13 +27,24 @@
 
 ## Task Routing
 
-- 점검 업무: inspect Skill
-- 신규 기능 개발: develop Skill
-- 오류 수정: troubleshoot Skill
-- 코드 검토: review Skill
-- 테스트 및 기능 검증: verify Skill
-- 배포: deploy Skill
-- 기술 문서 관리: document Skill
+| 작업 | Skill | 먼저 확인할 문서 |
+| --- | --- | --- |
+| 점검 | inspect | [CURRENT_STATE](docs/ai/CURRENT_STATE.md), [ROADMAP](docs/ai/ROADMAP.md), [VERIFICATION](docs/ai/VERIFICATION.md) |
+| 개발 | develop | [PROJECT_CONTEXT](docs/ai/PROJECT_CONTEXT.md), [ARCHITECTURE](docs/ai/ARCHITECTURE.md), [DECISIONS](docs/ai/DECISIONS.md) |
+| 오류 수정 | troubleshoot | [TROUBLESHOOTING](docs/ai/TROUBLESHOOTING.md), [DEVELOPMENT_HISTORY](docs/ai/DEVELOPMENT_HISTORY.md) |
+| 검증 | verify | [VERIFICATION](docs/ai/VERIFICATION.md) |
+| 배포 | deploy | [DEPLOYMENT](docs/ai/DEPLOYMENT.md), [CURRENT_STATE](docs/ai/CURRENT_STATE.md) |
+| 코드 검토 | review | 변경 경로에 해당하는 [ARCHITECTURE](docs/ai/ARCHITECTURE.md), [VERIFICATION](docs/ai/VERIFICATION.md) 절 |
+| 문서 관리 | document | [PROJECT_CONTEXT](docs/ai/PROJECT_CONTEXT.md)의 문서 안내와 대상 원본 |
+
+현재 작업과 관련된 문서와 절만 읽는다. 상태가 바뀌었을 수 있으므로 기준 커밋과 현재 브랜치·작업 트리를 대조한 뒤 관련 코드, 설정 및 실제 검증 결과를 확인한다. 파일 경로는 저장소 루트 기준이다.
+
+## Codex 모델과 추론 수준
+
+- 작업 난이도에 맞는 [모델·추론 정책](docs/ai/PROJECT_CONTEXT.md#codex-모델과-추론-수준)을 참고한다. CLI에서 실제 설정을 선택하려면 `scripts/codex/run.sh`에 업무 또는 수준을 지정한다.
+- 복합 실패, 반복 오류, 근본 원인 미확인, 여러 계층 변경, 보안·데이터 손실 위험이 보이면 상향 근거를 보고한다. 상호작용 세션에서는 사용자가 모델 선택기로 변경할 수 있다.
+- 단순 업무는 단일 에이전트로 처리한다. 전문 리뷰어를 위임할 때는 복잡한 분석이나 독립 검증에 필요한 경로와 질문만 전달하고 중복 검토를 줄인다.
+- Git diff, 관련 문서·코드와 기존 검증 결과부터 확인한다. 로그는 오류 전후와 필요한 집계만 읽는다. 모델과 추론 수준에 관계없이 보안·데이터 정합성과 필수 검증 기준을 적용한다.
 
 ## Before Work
 
@@ -114,7 +125,11 @@
 - 해결된 오류는 트러블슈팅 기록을 확인한다.
 - 중복 기록을 작성하지 않는다.
 - 해결 커밋과 실제 검증 결과를 근거로 작성한다.
-- CURRENT_STATE.md에 주요 진행 상황을 갱신한다.
+- 주요 기능 개발은 CURRENT_STATE, DEVELOPMENT_HISTORY 및 변경된 ARCHITECTURE 절을 갱신한다.
+- 오류 수정은 기존 원본 또는 TROUBLESHOOTING에 남기고, 주요 해결 이력을 DEVELOPMENT_HISTORY에 연결한다.
+- 주요 기술 결정은 DECISIONS에 근거와 적용 범위를 기록한다. 실제 검증 결과는 VERIFICATION 또는 연결된 원본에 한 번 기록한다.
+- 승인된 배포와 헬스체크 결과는 DEPLOYMENT와 CURRENT_STATE에 반영한다. 남은 작업이나 우선순위가 바뀌면 ROADMAP을 갱신한다.
+- 미커밋 작업은 기준 커밋과 작업 트리를 구분해 기록한다. 접근할 수 없는 대화나 운영 상태는 미확인으로 남긴다.
 
 ## Completion Report
 

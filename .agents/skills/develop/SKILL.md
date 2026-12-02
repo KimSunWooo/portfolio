@@ -8,6 +8,7 @@ description: 신규 기능 구현, 기존 기능 개선,
 
 ## Phase 1. Analysis
 
+- AGENTS.md의 개발 참조 문서에서 관련 절을 확인한다.
 - 요구사항과 완료 조건을 정의한다.
 - 기존 구현 및 관련 의존성을 분석한다.
 - Git 작업 상태를 확인한다.
@@ -37,6 +38,8 @@ description: 신규 기능 구현, 기존 기능 개선,
 
 ## Phase 5. Report
 
+- 주요 기능은 CURRENT_STATE, DEVELOPMENT_HISTORY와 변경된 ARCHITECTURE 절에 반영한다.
+- 주요 기술 결정은 DECISIONS에 기록한다. 실제 검증 결과는 VERIFICATION 또는 연결된 원본에 기록한다.
 - 구현 내용
 - 변경 파일
 - 테스트 결과

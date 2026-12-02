@@ -1,5 +1,6 @@
 name = "backend_reviewer"
 description = "Spring Boot, JPA, MySQL, Redis 코드 리뷰"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 
 developer_instructions = """

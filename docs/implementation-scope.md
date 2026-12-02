@@ -1,5 +1,7 @@
 # 구현과 설명 대조
 
+이 문서는 작성 당시 조사 기록을 담고 있다. 테스트 결제의 JVM 잠금 설명은 `ab99e69`의 DB 클레임이 적용되기 전 상태다. 현재 실행 경계와 검증 상태는 [아키텍처](ai/ARCHITECTURE.md)와 [검증 기록](ai/VERIFICATION.md)을 참고한다.
+
 조사 기준은 2026-10-29 로컬 `main` `3226b1061dcac92bf1fc093a97a4ed5fe15fbc1a`이다. 이 커밋은 `origin/main`과 같고 작업 트리는 비어 있었다. 같은 커밋의 Actions 실행 [40869105357](https://github.com/KimSunWooo/portfolio/actions/runs/40869105357)은 `verify-deploy`, `backend-tests`, `frontend-checks`, `build-and-push`, `deploy`가 모두 성공했다. Actions 성공은 배포 job이 끝났다는 기록이지, 아래 기능이 운영에서 켜져 있거나 화면 동작까지 확인됐다는 뜻은 아니다. 운영 `.env`와 EC2는 보지 않았다.
 
 ## 사실 확인
