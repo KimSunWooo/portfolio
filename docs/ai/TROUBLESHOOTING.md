@@ -1,0 +1,19 @@
+# 트러블슈팅 색인
+
+증상과 원인을 구분하고 수정 커밋과 회귀 검증을 함께 확인한다. 이 문서는 원본의 확인 결과를 찾는 용도로 사용한다.
+
+| 증상 | 확인한 원인과 수정 | 회귀 검증 및 재발 방지 |
+| --- | --- | --- |
+| 로그인 뒤 장바구니 수량 중복 | 응답 유실로 병합이 재전송됐다. 동일 작업의 키·본문을 DB에 기록하고 병합 변경과 같이 커밋한다. `350590a` | `CartSyncMySqlTest`, `merge-retry.spec.ts`. 재전송·다른 본문·상한 롤백을 확인한다. |
+| 로그아웃 후 화면이 다시 로그인 상태 | 이미 진행 중인 Refresh가 늦게 도착했다. 프런트 인증 세대와 서버 DB 세대·Redis 회전으로 경계를 맞춘다. | `SessionLifecycleMySqlTest`, `RefreshSessionRedisTest`, `authSession.test.mts`, `late-refresh.spec.ts`. 기존 Access 만료까지의 유효성은 별도 경계다. |
+| 장바구니 조회 시 N+1 | 연관 항목을 지연 조회하는 경로를 장바구니 조회용 fetch join으로 바꿨다. `31f9ec0`, 과거 TECH #12. | 관련 쿼리는 `CartRepository`와 `CartService`에서 확인한다. 이 변경의 전후 SQL 개수는 이번 점검에서 재측정하지 않았다. |
+| 새 백엔드 준비 검사 실패 | `350590a`의 엔티티가 요구한 테이블을 당시 배포가 생성하지 않아 운영 validate 조건에서 기동이 실패할 수 있음을 격리 환경으로 확인했다. `3ee38ad`, `0b385f5`에서 Flyway와 baseline 0으로 수정했다. | `CartSyncFlywayExistingSchemaTest`, `ProdProfileExistingSchemaStartupTest`. 보존 컨테이너 원본 로그는 미확인이다. [장애 분석 원본](../incidents/2026-10-13-backend-readiness.md) |
+| 데모 주문 동시 취소 후 재고 과다 | 동일 라인이 병렬로 복구됐다. 잠금과 조건부 상태 전이로 한 요청만 복구한다. `ab99e69` | `DemoOrderMySqlTest`의 동시 취소·색상·타 사용자 시나리오. |
+| 데모 주문 후 상품 목록 재고 불일치 | 주문 변경 경로가 목록 캐시를 비우지 않거나 기존 조회가 늦게 쓰였다. 커밋 후 무효화와 세대 검사로 수정했다. `ab99e69` | `DemoOrderProductListCacheMySqlTest`, `ProductListCacheTest`. 확정·취소·롤백 및 오래된 put을 확인한다. |
+| 구매 범위가 커질 때 집계 지연 | 기간 원행을 Java로 옮겨 집계했다. 단일 CTE 집계로 바꿨다. `ab99e69` | `PurchaseAnalyticsSqlEquivalenceMySqlTest`와 [벤치마크](VERIFICATION.md#성능-측정). 좁은 조건과 전체 기간을 따로 비교한다. |
+| 결제 승인 불확실·취소 실패 뒤 재시도 | JVM 잠금과 이력만으로는 여러 인스턴스와 불확실한 외부 상태를 처리하기 어려웠다. DB 점유와 결제사 조회 복구를 추가했다. `ab99e69`, `90c040f` | `PaymentRecoveryMySqlTest`로 동시 승인, 응답 유실 및 취소 실패를 확인한다. |
+| 홈 이력·프로젝트 지연이나 한쪽 화면 누락 | 순차 조회와 실패 처리 경계를 병렬 요청·타임아웃·공개 폴백으로 바꿨다. `ab99e69` | `homeData.test.mts`, `home-and-payment-fail.spec.ts`. |
+| AI Chat 기록이 백엔드 교체 후 소실 | 기존 대화가 JVM Map에 있었다. Redis 스냅샷과 임대로 저장·초기화를 전환했다. `f69ea77` | [Redis 원본](redis-conversation-store.md)의 교차 인스턴스·AOF·TTL·늦은 저장 검증. |
+| AI 구매 기간·TECH 조치·코드 출처 오류 | 기간 표시와 조회 경계가 어긋나거나 검색 근거가 잘못 사용될 수 있었다. 서울 날짜의 서버 집계와 기간 표시, 적용 조치·출처 검사를 보강했다. `8d9020f` | `AdminAiKnowledgeServiceMySqlTest`, `AdminAiChatServiceTest`, `AdminAiKnowledgeServiceTest`. 조회 범위와 모델 문구를 함께 확인한다. |
+
+2026-11-13 TECH 자료는 `a989d4b:docs/community/hardening-2026-11-13-posts.json`의 5개 초안과 같은 커밋의 `backup-tech-all-2026-11-13-before-expand.json`, `expand-tech-contents-15-29.json`에서 확인했다. 과거 TECH #16~19는 병합 멱등성·Redis 폐기 실패·늦은 Refresh·Flyway, #25~29는 취소·캐시·집계·결제·SSR에 대응한다. export 추적 중단은 `2c5c4fc`에 있다. 현재 운영 게시물 수와 게시 상태는 미확인이다. 기존 실측 수치는 소스와 [VERIFICATION](VERIFICATION.md)의 원본으로 대조한다.
