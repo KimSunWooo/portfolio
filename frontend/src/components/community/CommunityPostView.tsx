@@ -19,8 +19,6 @@ function formatDate(value: string) {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
   }).format(new Date(value));
 }
 
@@ -48,6 +46,7 @@ export default function CommunityPostView({ id }: { id: string }) {
   // 수정 폼 상태
   const [editCategory, setEditCategory] = useState<CommunityCategory | "TECH">("TECH");
   const [editTitle, setEditTitle] = useState("");
+  const [editPublishedDate, setEditPublishedDate] = useState("");
   const [editIsPinned, setEditIsPinned] = useState(false);
   const [editContent, setEditContent] = useState("");
   
@@ -70,6 +69,7 @@ export default function CommunityPostView({ id }: { id: string }) {
     
     setEditCategory((post.category as CommunityCategory | "TECH") || "TECH");
     setEditTitle(post.title || "");
+    setEditPublishedDate(post.createdAt?.slice(0, 10) || "");
     setEditIsPinned(post.isPinned || false);
     setEditContent(post.content || "");
 
@@ -125,6 +125,7 @@ export default function CommunityPostView({ id }: { id: string }) {
         content: editContent.trim(),
         author: post?.author || "ADMIN",
         isPinned: editIsPinned,
+        publishedDate: editPublishedDate || undefined,
         
         occurrenceDate: editCategory === "TECH" ? (editOccurrenceDate || undefined) : undefined,
         status: editCategory === "TECH" ? (editStatus || undefined) : undefined,
@@ -217,10 +218,21 @@ export default function CommunityPostView({ id }: { id: string }) {
               />
             </div>
 
+            <div className="grid grid-cols-[140px_1fr] items-center border-b border-black/10 py-5 max-sm:grid-cols-1 max-sm:gap-3">
+              <label htmlFor="editPublishedDate" className="text-[10px] tracking-[0.08em] text-[#777]">게시 날짜</label>
+              <input
+                type="date"
+                id="editPublishedDate"
+                value={editPublishedDate}
+                onChange={(e) => setEditPublishedDate(e.target.value)}
+                className="h-11 w-full max-w-[200px] border border-black/20 bg-white px-3 text-[12px] outline-none focus:border-black"
+              />
+            </div>
+
             {editCategory === "TECH" && (
               <>
                 <div className="grid grid-cols-[140px_1fr] items-center border-b border-black/10 py-5 max-sm:grid-cols-1 max-sm:gap-3">
-                  <label className="text-[10px] tracking-[0.08em] text-[#777]">DATE</label>
+                  <label className="text-[10px] tracking-[0.08em] text-[#777]">발생 일자</label>
                   <input
                     type="date"
                     value={editOccurrenceDate}

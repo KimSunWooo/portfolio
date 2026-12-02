@@ -157,6 +157,12 @@ public class CommunityPost {
         this.updatedAt = LocalDateTime.now();
     }
 
+    public void changePublicationDate(LocalDate publishedDate) {
+        if (publishedDate != null && (createdAt == null || !publishedDate.equals(createdAt.toLocalDate()))) {
+            this.createdAt = publishedDate.atStartOfDay();
+        }
+    }
+
     public void increaseViewCount() {
         this.viewCount = (this.viewCount == null ? 0 : this.viewCount) + 1;
         this.updatedAt = LocalDateTime.now();

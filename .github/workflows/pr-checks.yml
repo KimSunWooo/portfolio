@@ -209,6 +209,7 @@ jobs:
             "e2e/demo-order.spec.ts",
             "e2e/purchase-analytics.spec.ts",
             "e2e/admin-ai-chat.spec.ts",
+            "e2e/community-publication.spec.ts",
             "e2e/product-network.spec.ts",
           ];
           const onDisk = readdirSync("e2e").filter((name) => name.endsWith(".spec.ts")).map((name) => `e2e/${name}`);

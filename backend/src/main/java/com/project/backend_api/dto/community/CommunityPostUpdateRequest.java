@@ -21,6 +21,8 @@ public record CommunityPostUpdateRequest(
 
         Boolean isPinned,
 
+        LocalDate publishedDate,
+
         // TECH 전용 필드
         LocalDate occurrenceDate,
         String status,

@@ -21,6 +21,8 @@ public record CommunityPostCreateRequest(
 
         Boolean isPinned,
 
+        LocalDate publishedDate,
+
         // --- 트러블슈팅(TECH) 전용 추가 필드 ---
         // 일반 게시판에서는 null이 들어올 수 있으므로 필수 값 검증을 생략합니다.
         
