@@ -26,7 +26,25 @@ PASS와 FAIL은 실행 결과다. NOT RUN은 해당 환경과 기준에서 실�
 | PASS | `bash -n scripts/codex/run.sh`와 모의 Codex 호출로 업무·수준 인수 14개의 모델·수준, 저장소 루트, 프롬프트 전달, 도움말·잘못된 인수를 검증했다. 리뷰어 TOML 3개도 파싱했다. 현재 세션 역할 목록에는 백엔드 Sol/Medium과 보안 Astra/High가 표시된다. |
 | NOT RUN | 실제 모델 응답과 리뷰어 위임, 프런트 리뷰어의 라이브 역할 노출, 대화형 `/model` 전환, 실사용량 비교는 실행하지 않았다. |
 
+## 2026-12-02 Codex 실사용 검증
+
+기준은 `9476465`와 그 위 Codex 설정·문서 작업 트리다. CLI 0.173.0의 실제 모델을 호출했으며, 점검·개발·오류 분석과 리뷰어 검증 세션은 읽기 전용이었다.
+
+| 결과 | 확인한 범위 |
+| --- | --- |
+| PASS | 자연어 중간점검, 상품명 필터 사전 검토, 늦은 Refresh 오류 분석 요청에 각각 inspect, develop, troubleshoot 스킬이 선택됐다. CLI 명령 이벤트에서 해당 SKILL.md와 AGENTS.md가 연결한 문서의 실제 읽기를 확인했다. |
+| PASS | 일반 읽기 전용 app-server 세션에서 `frontend_reviewer`가 호출되어 `frontend/package.json`의 `scripts.test`를 확인했다. 임시 실행(`--ephemeral`)에서는 앞선 호출이 스레드 실행 기록 누락으로 실패했다. |
+| PASS | app-server 알림에서 프로젝트 SessionStart 훅의 시작과 완료, 출력에 브랜치 상태가 포함됨을 확인했다. 재개 이벤트는 미실행이다. |
+| PASS | Luna/Low, Sol/Medium, Astra/High로 실사용 세션을 실행했다. `scripts/codex/run.sh --show`로 이 조합과 Astra/Extra High를 확인하고 잘못된 입력을 검사했다. Extra High 모델 호출은 미실행이다. |
+| PASS | 실제 `scripts/codex/run.sh medium`으로 대화형 CLI를 시작했다. 초기 상태의 Sol/Medium과 `/model --reasoning=high` 이후 CLI가 표시한 Sol/High 세션 변경 메시지를 확인했다. |
+| PASS | `codex execpolicy check` 29개 판정으로 강제 push·git clean·볼륨 정리·배포 명령 변형을 확인했다. 위험 명령의 실제 실행은 미실행이다. |
+| 확인된 한계 | Git 전역 경로 옵션을 붙인 강제 push와 절대 경로 배포 스크립트 입력 예시는 일치하는 규칙이 없었다. 접두사 범위는 [명령 승인 절](PROJECT_CONTEXT.md#명령-승인과-리뷰-권한)에 있다. |
+| PASS | `cd frontend && npm test` 4개 파일, `bash ops/tests/run-deploy-checks.sh` 29개 모의 케이스, `git diff --check` 통과. 변경 경로가 배포 트리거에 해당하지 않으며 CI/CD와 애플리케이션 경로의 diff가 비어 있음을 확인했다. |
+| NOT RUN | 애플리케이션 전체 Gradle·Playwright·Compose 회귀, 운영 DB·서버 접근·배포. 기존 실행 기록은 아래에 있다. |
+
 ## 기존 실행 결과
+
+- 격리 테스트 데이터로 실제 모델 기준선을 측정했다. 원본 응답과 발표용 수치표는 로컬에 보관한다.
 
 | 결과와 범위 | 원본 |
 | --- | --- |
@@ -38,6 +56,8 @@ PASS와 FAIL은 실행 결과다. NOT RUN은 해당 환경과 기준에서 실�
 
 - 백엔드 전체는 `cd backend && ./gradlew test --no-daemon`이다. MySQL·Redis 통합은 Docker/Testcontainers를 사용한다. 루트의 `bash ops/tests/check-required-backend-tests.sh backend/build/test-results/test`는 필수 테스트가 실행됐는지 확인한다.
 - 프런트는 설치 후 `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`를 사용한다. 브라우저는 [PR workflow](../../.github/workflows/pr-checks.yml)의 격리 MySQL·Redis, verify 프로파일과 AI 스텁 준비 후 `cd frontend && npx playwright test e2e/<대상>.spec.ts`를 사용한다.
+- 로컬 E2E 전체 반복 검증은 위 격리 환경에서 `cd frontend && npm run test:browser`로 실행한다. 스크립트가 verify 백엔드와 격리 데이터 저장소 실행 여부를 확인한다.
+- 배포 분기와 롤백은 `bash ops/tests/run-deploy-checks.sh`로 독립 실행한다. Docker·Nginx는 모의 명령을 사용한다.
 - AI 앱·Redis 수명 주기 확인은 `python3 ops/tests/run-ai-chat-compose-checks.py`를 사용한다. [격리 Compose 절차](redis-conversation-store.md#실행-방법과-확인-결과) 및 [로컬 AI 안내](../ops/ai-chat-local.md)의 DB 차이를 확인한다.
 
 | 기능 | 관련 테스트 |

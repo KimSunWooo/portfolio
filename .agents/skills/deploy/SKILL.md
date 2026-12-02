@@ -15,6 +15,7 @@ description: 배포 준비 상태 점검, 빌드, 배포 계획,
 - 대상 브랜치 및 커밋을 확인한다.
 - Git 작업 트리가 깨끗한지 확인한다.
 - 기존 deploy.sh를 분석한다.
+- `.github/workflows/deploy.yml`의 `main` push·경로 필터를 확인한다. PR 병합과 직접 push 모두 대상이며, 해당 작업으로 main에 들어갈 변경 전체를 대조한다.
 - Docker 및 Nginx 설정을 확인한다.
 - 환경변수는 값 노출 없이 존재 여부만 검증한다.
 - DB Migration 위험을 검토한다.
@@ -40,6 +41,7 @@ description: 배포 준비 상태 점검, 빌드, 배포 계획,
 - 롤백 방법
 
 위 내용을 보고하고 명시적인 사용자 승인을 받는다.
+자동 배포가 예상되면 어떤 변경 경로가 트리거인지 명시하고, main push·PR 병합 전에 운영 배포 승인을 받는다. 일반 병합 승인과 운영 배포 승인 범위를 확인한다.
 
 ## Phase 4. Approved Deployment
 

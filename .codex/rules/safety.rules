@@ -4,10 +4,34 @@ prefix_rule(
     decision = "forbidden"
 )
 
-# 자주 쓰는 강제 push 플래그 제한
+# 자주 쓰는 강제 push 플래그와 옵션 순서 제한
 prefix_rule(
     pattern = ["git", "push", ["--force", "-f", "--force-with-lease"]],
-    decision = "forbidden"
+    decision = "forbidden",
+    match = ["git push --force origin main", "git push --force-with-lease"],
+)
+
+prefix_rule(
+    pattern = [
+        "git",
+        "push",
+        ["origin", "-u", "--set-upstream", "--atomic", "--porcelain", "-v", "--verbose", "-q", "--quiet"],
+        ["--force", "-f", "--force-with-lease"],
+    ],
+    decision = "forbidden",
+    match = ["git push origin --force main", "git push -u --force-with-lease origin main"],
+)
+
+prefix_rule(
+    pattern = [
+        "git",
+        "push",
+        ["-u", "--set-upstream", "--atomic", "--porcelain", "-v", "--verbose", "-q", "--quiet"],
+        "origin",
+        ["--force", "-f", "--force-with-lease"],
+    ],
+    decision = "forbidden",
+    match = ["git push -u origin --force main"],
 )
 
 prefix_rule(
@@ -19,6 +43,13 @@ prefix_rule(
 prefix_rule(
     pattern = ["git", "push"],
     decision = "prompt"
+)
+
+# 미추적 파일 정리는 사용자 승인
+prefix_rule(
+    pattern = ["git", "clean"],
+    decision = "prompt",
+    match = ["git clean -fd", "git clean -fdx"],
 )
 
 # SSH 서버 접속 승인
@@ -35,8 +66,15 @@ prefix_rule(
 
 # Docker 볼륨 삭제 제한
 prefix_rule(
-    pattern = ["docker", "volume", "rm"],
-    decision = "forbidden"
+    pattern = ["docker", "volume", ["rm", "prune"]],
+    decision = "forbidden",
+    match = ["docker volume rm example", "docker volume prune -f"],
+)
+
+prefix_rule(
+    pattern = ["docker", "compose", "down", ["-v", "--volumes"]],
+    decision = "forbidden",
+    match = ["docker compose down -v", "docker compose down --volumes"],
 )
 
 # 컨테이너 종료 승인
@@ -47,11 +85,18 @@ prefix_rule(
 
 # 배포 스크립트 실행 승인
 prefix_rule(
-    pattern = ["bash", "deploy.sh"],
-    decision = "prompt"
+    pattern = [["bash", "/bin/bash", "/usr/bin/bash", "sh", "/bin/sh"], ["deploy.sh", "./deploy.sh"]],
+    decision = "prompt",
+    match = ["bash deploy.sh", "bash ./deploy.sh", "/bin/bash ./deploy.sh"],
 )
 
 prefix_rule(
-    pattern = ["./deploy.sh"],
+    pattern = [["bash", "/bin/bash", "/usr/bin/bash", "sh", "/bin/sh"], "--", ["deploy.sh", "./deploy.sh"]],
+    decision = "prompt",
+    match = ["bash -- ./deploy.sh"],
+)
+
+prefix_rule(
+    pattern = [["./deploy.sh", "deploy.sh"]],
     decision = "prompt"
 )

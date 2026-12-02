@@ -21,10 +21,10 @@
 | --- | --- |
 | AGENTS.md | 루트 공통 정책과 프런트 하위 지침을 확인했다. 작업별 문서 경로와 갱신 시점을 루트에 추가했다. |
 | [.codex/config.toml](../../.codex/config.toml) | 프로젝트 기본값은 medium, workspace-write, on-request, 사용자 승인, 샌드박스 네트워크 비활성이다. 관리형 실행 환경의 실제 허용 범위는 세션 정책을 따르며 저장소 신뢰 상태에 따라 프로젝트 설정 로딩이 달라질 수 있다. |
-| [Rules](../../.codex/rules/safety.rules) | 직접 호출의 명령 접두사를 점검했다. commit·merge 승인 규칙과 일반적인 `git push --force-with-lease` 차단을 보완했다. 옵션 순서, 등호 값, 별칭 및 다른 실행 경로에 따라 접두사 일치는 달라진다. Git·배포 승인 경계는 AGENTS.md에도 적용된다. |
-| [Hooks](../../.codex/hooks.json) | SessionStart의 startup·resume에서 `git status --short --branch`를 호출한다. 로컬 CLI에서 훅의 활성·신뢰 상태를 확인했다. 문서 선택은 AGENTS.md가 담당한다. |
+| [Rules](../../.codex/rules/safety.rules) | 대표적인 강제 push 옵션 순서와 Docker 볼륨 삭제는 차단하고, git clean과 대표 배포 스크립트 실행은 승인 대상으로 둔다. 적용 범위는 아래 명령 승인 절을 참고한다. |
+| [Hooks](../../.codex/hooks.json) | SessionStart의 startup·resume에서 `git status --short --branch`를 호출한다. 로컬 CLI에서 활성·신뢰 상태와 startup 실행을 확인했다. 문서 선택은 AGENTS.md가 담당한다. |
 | [Skills](../../.agents/skills) | deploy, develop, document, inspect, review, troubleshoot, verify 7개가 현재 세션 목록과 로컬 CLI에 있다. 기능·오류·검증·배포 문서 갱신을 해당 흐름에 연결했다. |
-| [Subagents](../../.codex/agents) | backend_reviewer와 security_reviewer가 현재 카탈로그에 있다. 프런트 파일의 backend_reviewer 중복 이름과 내용을 frontend_reviewer로 수정했다. 현재 카탈로그는 세션 시작 시점 상태다. 적용 이후 검증 범위는 VERIFICATION을 참고한다. |
+| [Subagents](../../.codex/agents) | backend_reviewer, frontend_reviewer, security_reviewer 설정을 둔다. 로컬 일반 읽기 전용 세션에서 frontend_reviewer를 실제 호출했다. 적용 범위는 VERIFICATION을 참고한다. |
 
 공식 동작 기준은 [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [Skills](https://learn.chatgpt.com/docs/build-skills), [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), [Hooks](https://learn.chatgpt.com/docs/hooks), [Rules](https://learn.chatgpt.com/docs/agent-configuration/rules), [설정 참조](https://learn.chatgpt.com/docs/config-file/config-reference)에 있다.
 
@@ -37,9 +37,10 @@
 | High (`high`) | 신규 기능 설계, 복잡한 리팩토링, 근본 원인 분석, 스키마·트랜잭션, 동시성·정합성, 인증·인가, Redis 캐시 일관성, RAG·Tool Calling 설계, 운영 배포·롤백 판단 | GPT-6.2 Astra |
 | Extra High (`xhigh`) | 시스템 재설계, 복수 서비스 장애, High에서 원인이나 해결안을 도출하기 어려운 문제 | GPT-6.2 Astra, 필요할 때 명시 선택 |
 
-일반 `codex`의 저장소 기본 추론은 Medium이다. 업무별 실행은 [scripts/codex/run.sh](../../scripts/codex/run.sh)에 업무 또는 수준을 넘긴다. 스크립트는 저장소 루트에서 `--model`과 `--config`의 `model_reasoning_effort` 값을 적용한다. 지원하는 업무 이름은 `scripts/codex/run.sh --help`로 확인한다.
+일반 `codex`의 저장소 기본 추론은 Medium이다. 자연어 요청에 맞춰 스킬과 문서를 선택하며, 세션 모델과 추론은 명시적 옵션 또는 사용자 선택으로 설정한다. 업무별 실행은 [scripts/codex/run.sh](../../scripts/codex/run.sh)에 업무 또는 수준을 넘긴다. 스크립트는 저장소 루트에서 `--model`과 `--config`의 `model_reasoning_effort`를 적용한다. `--show`를 붙이면 실행 전에 선택을 확인할 수 있다.
 
 ```bash
+scripts/codex/run.sh --show root-cause
 scripts/codex/run.sh inspect "현재 브랜치와 작업 트리를 확인해 줘"
 scripts/codex/run.sh develop
 scripts/codex/run.sh design
@@ -56,6 +57,12 @@ scripts/codex/run.sh deploy-preflight
 반복 오류, 초기 분석에서 근본 원인을 찾지 못한 경우, 여러 계층 변경, 데이터 손실·보안 위험, 복합 검증 실패가 발생하면 상향 근거를 사용자에게 알린다. 대화형 CLI에서는 다음 요청 전에 `/model --reasoning=high`로 추론 수준을 변경하거나 `/model gpt-6.2-astra --reasoning=xhigh`로 모델과 수준을 선택하고 `/status`로 확인할 수 있다. 데스크톱에서는 모델 선택기를 사용한다. 변경 조작이 없는 실행 환경에서는 상향 근거를 기록하고 해당 수준으로 세션을 시작한다.
 
 로컬 CLI 0.173.0에서 로그인 계정이 Plus이며 Luna·Sol·Astra와 지정 수준이 모델 목록에 표시됨을 확인했다. 모델 변경 후에는 계정·워크스페이스의 선택기를 다시 확인한다. 사용량은 모델, 추론, 컨텍스트와 도구 호출에 따라 달라진다. 단순 업무는 단일 에이전트로 처리하고 Git diff·관련 자료·기존 검증을 우선 사용한다. 독립 리뷰는 관련 계층과 질문을 좁혀 위임한다. 실제 절감량은 작업별로 측정하기 전까지 기재하지 않는다. [모델 선택](https://learn.chatgpt.com/docs/model-selection), [플랜별 사용량](https://learn.chatgpt.com/docs/pricing), [CLI 모델 명령](https://learn.chatgpt.com/docs/developer-commands)
+
+## 명령 승인과 리뷰 권한
+
+- Codex Rules는 샌드박스 밖 실행 판단에 쓰이며 명령 토큰의 고정 접두사를 비교한다. 대표 형태에서 강제 push와 볼륨 삭제는 `forbidden`, 일반 push·git clean·배포 실행은 `prompt`를 반환한다. 충돌하면 더 엄격한 판정을 사용한다.
+- 옵션 결합, `--force-with-lease=<ref>`, 임의 원격 이름이나 배포 스크립트 파일 경로, Git·Compose 전역 옵션, 별칭 및 래퍼 내부 실행은 별도 형태다. 직접 `git push`로 시작하는 미등록 형태에는 일반 push 승인 규칙이 적용된다. 자동 판정 밖에서도 AGENTS.md의 강제 push·볼륨 삭제 금지와 운영 변경 승인이 적용된다. GitHub UI, API, Actions의 권한은 해당 서비스 정책을 따른다. [Codex Rules](https://learn.chatgpt.com/docs/agent-configuration/rules)
+- 전문 리뷰어는 코드 변경 없이 리뷰하도록 지시한다. 역할 TOML의 지시는 파일 시스템 권한을 바꾸지 않는다. 공식 문서의 사용자 정의 역할은 부모 세션의 승인·샌드박스를 상속한다. 강제 읽기 전용이 필요하면 부모를 `codex --sandbox read-only`로 시작하고 해당 리뷰를 요청한다. [Subagent 샌드박스](https://learn.chatgpt.com/docs/agent-configuration/subagents#approvals-and-sandbox-controls)
 
 ## 인수인계 기록 방식
 
