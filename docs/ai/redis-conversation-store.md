@@ -65,6 +65,8 @@ bash ops/tests/run-deploy-checks.sh
 python3 ops/tests/run-ai-chat-compose-checks.py
 ```
 
+격리 브라우저 테스트는 `compose.verify.yml`의 MySQL과 Redis, `python3 ops/tests/fixtures/mock-openai-responses.py`, verify 프로파일 서버를 먼저 시작한다. 서버에는 `--app.ai.responses-url=http://127.0.0.1:8079/v1/responses --OPENAI_API_KEY=verify-placeholder --OPENAI_MODEL=verify-model`을 전달한다. 프런트엔드를 로컬 API에 연결한 뒤 `cd frontend && npx playwright test e2e/admin-ai-chat.spec.ts`를 실행한다.
+
 - `AdminAiConversationRedisTest`는 기본적으로 Testcontainers가 만든 Redis 7 컨테이너에 접속한다. Docker 없는 환경에서는 전용 루프백 Redis를 실행하고 `AI_TEST_REDIS_PORT=<port>`를 지정할 수 있다. 시험 중 Redis 명령을 일시 정지하므로 다른 용도의 Redis를 지정하지 않는다.
 - 백엔드 JUnit 43건이 통과했다. 실제 Redis 7.4.11을 사용하는 대화 통합 테스트 8건과 기존 Refresh 회전·폐기 시나리오 4건이 포함된다. Refresh 테스트의 접속 설정만 별도 작업 공간에서 루프백 Redis로 바꿔 실행했다. 상품 목록 캐시와 프록시 7건, 결제 서비스 6건, AI·TECH 및 권한 검사도 실행했다.
 - 프런트엔드 lint는 오류 0건과 기존 경고 20건, 타입 검사, Node 테스트 20건, 프로덕션 빌드는 통과했다. Playwright에서 기준 구현과 개선 구현 각각의 관리자 로그인, 새로고침, 관리자 화면 이동, 독립 브라우저 세션, 초기화를 확인했다.

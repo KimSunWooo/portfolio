@@ -4,7 +4,7 @@ import subprocess
 import time
 import uuid
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,15 +33,24 @@ def request(base, path, method="GET", payload=None, token=None):
         return json.loads(content) if content else None
 
 
-def wait_ready(base):
-    deadline = time.monotonic() + 120
+def wait_get(base, path, *, token=None, retryable_statuses=(404, 503), timeout=120):
+    deadline = time.monotonic() + timeout
+    last_error = None
     while time.monotonic() < deadline:
         try:
-            request(base, "/api/products/1")
-            return
-        except (URLError, TimeoutError):
-            time.sleep(2)
-    raise RuntimeError(f"Verify backend not ready at {base}")
+            return request(base, path, token=token)
+        except HTTPError as failure:
+            if failure.code not in retryable_statuses:
+                raise
+            last_error = failure
+        except OSError as failure:
+            last_error = failure
+        time.sleep(2)
+    raise RuntimeError(f"Verify endpoint not ready at {base}{path}") from last_error
+
+
+def wait_ready(base):
+    wait_get(base, "/api/products/1")
 
 
 def ask(base, token, question, remember=True):
@@ -108,10 +117,10 @@ def main():
     compose("restart", "redis")
     assert container("redis") == redis_id
     compose("up", "-d", "--wait", "--no-deps", "redis")
-    assert request(GREEN, CHAT, token=token) == expected
+    assert wait_get(GREEN, CHAT, token=token, retryable_statuses=(503,)) == expected
     compose("up", "-d", "--wait", "--no-deps", "--force-recreate", "redis")
     assert container("redis") != redis_id
-    assert request(GREEN, CHAT, token=token) == expected
+    assert wait_get(GREEN, CHAT, token=token, retryable_statuses=(503,)) == expected
     print("PASS Redis restart and recreation with the same AOF volume", flush=True)
 
     compose("up", "-d", "--no-deps", "blue")
