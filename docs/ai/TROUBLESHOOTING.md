@@ -18,3 +18,11 @@
 | AI 구매 기간·TECH 조치·코드 출처 오류 | 기간 표시와 조회 경계가 어긋나거나 검색 근거가 잘못 사용될 수 있었다. 서울 날짜의 서버 집계와 기간 표시, 적용 조치·출처 검사를 보강했다. `8d9020f` | `AdminAiKnowledgeServiceMySqlTest`, `AdminAiChatServiceTest`, `AdminAiKnowledgeServiceTest`. 조회 범위와 모델 문구를 함께 확인한다. |
 
 2026-11-13 TECH 자료는 `a989d4b:docs/community/hardening-2026-11-13-posts.json`의 5개 초안과 같은 커밋의 `backup-tech-all-2026-11-13-before-expand.json`, `expand-tech-contents-15-29.json`에서 확인했다. 과거 TECH #16~19는 병합 멱등성·Redis 폐기 실패·늦은 Refresh·Flyway, #25~29는 취소·캐시·집계·결제·SSR에 대응한다. export 추적 중단은 `2c5c4fc`에 있다. 현재 운영 게시물 수와 게시 상태는 미확인이다. 기존 실측 수치는 소스와 [VERIFICATION](VERIFICATION.md)의 원본으로 대조한다.
+
+## TECH 오류 식별자 뒤 조사로 인한 검색 누락
+
+- 발생 조건: `QuartzLatch-317`은 등록된 TECH 오류지만 `QuartzLatch-317에`로 질문하면 검색 결과가 비었다. 숫자 코드 `403으로`도 같은 원인이다.
+- 원인: 토큰 패턴이 영문·숫자·한글을 한 토큰으로 묶는데 조사 제거는 한글만 있는 단어에 적용했다. 식별자 뒤 조사가 남아 게시물 문자열과 일치하지 않았다.
+- 수정: `service/TechPostSearchService.java`에서 영문·숫자·식별자 기호 바로 뒤의 기존 조사 목록을 제거한다. 한글 단어 처리·최대 검색 수·가중치·임계값은 유지한다.
+- 회귀: `TechPostSearchServiceTest`에 조사 결합, 숫자·점 구분 식별자, 없는 코드·다른 코드 음성 검사를 추가했다. 실제 실행 결과와 미검증 경계는 [VERIFICATION](VERIFICATION.md#2026-12-02-후속-점검tech-조사-검색-수정)에 한 번 기록한다.
+- 적용 기준: `b5c626e` 위 미커밋 작업 트리이며 해결 커밋·배포는 아직 없다. 실제 모델 재평가도 수행했으며 표본·합성 본문 재구성의 한계는 VERIFICATION의 전체 회귀·재평가 절을 따른다.

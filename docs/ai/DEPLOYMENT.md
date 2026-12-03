@@ -28,3 +28,14 @@
 | [2026-10-13 장애 분석](../incidents/2026-10-13-backend-readiness.md) | 당시 기동 실패, 롤백 후 공개 응답과 최초 Flyway 도입 조건. |
 | [Actions run 40907382291](https://github.com/KimSunWooo/portfolio/actions/runs/40907382291), `83eaae3` | README가 연결한 과거 배포다. GitHub 조회에서 검증·빌드·배포 5개 job 성공을 확인했다. |
 | [VERIFICATION](VERIFICATION.md) | 이번 배포·복구 모의 회귀 PASS. 운영 배포·서버 접속·서비스 헬스체크는 NOT RUN이며 현재 배포 SHA·슬롯은 미확인이다. |
+
+## 2026-12-02 후속 공개 응답 확인
+
+`b5c626e` 기준 후속 작업에서 공개 홈·상품 API를 읽기 전용으로 확인했다. 결과는 [VERIFICATION](VERIFICATION.md#2026-12-02-후속-점검tech-조사-검색-수정)에 있다. 현재 배포 SHA·슬롯·Redis·Flyway 상태는 SSH 접속 경로가 없어 미확인이다. 배포·슬롯 전환·DB 변경은 수행하지 않았다.
+
+## 2026-12-02 Introduction 너비 수정 배포
+
+- 승인: 사용자에게 커밋·트리거 경로·서비스 영향·복구 방법을 안내한 뒤 운영 자동 배포 승인을 받았다.
+- 대상: `main`, `2b5b0101f92b6d813535f8caa2e0cfb4d656c047`. `git push origin main` 완료. 변경은 Introduction CSS와 해당 문서 3개 파일이며 프런트 CSS가 자동 배포를 유발했다. 기존 AI 검색 변경은 미커밋으로 보존했다.
+- 결과: [Actions 46905315942](https://github.com/KimSunWooo/portfolio/actions/runs/46905315942)의 5개 job 성공. KST 2026-12-02 배포 완료, 2026-12-03 공개 반영 검증 완료. 상세 실행·응답·반응형 너비는 [VERIFICATION](VERIFICATION.md#2026-12-02-메인-introduction-너비-수정)을 따른다.
+- 롤백: 실행 없음. 운영 내부 슬롯·Redis AOF·Flyway 이력은 직접 조회하지 않았다. 이 배포 결과 기록은 후속 미커밋 문서다.

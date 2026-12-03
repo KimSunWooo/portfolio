@@ -40,6 +40,43 @@ class TechPostSearchServiceTest {
         assertTrue(searchService.search("오늘 점심 메뉴 추천").isEmpty());
     }
 
+    @Test
+    void findsErrorIdentifierWithKoreanParticlesLikeTheBareControlQuery() {
+        when(repository.findByCategoryOrderByIsPinnedDescCreatedAtDesc(CommunityCategory.TECH))
+                .thenReturn(List.of(post(1, "작업 임대 만료", "QuartzLatch-317",
+                        "작업 재처리 지연", "재처리 대기열을 비우고 임대를 45초로 변경")));
+
+        for (String suffix : List.of("", "에", "에서", "으로", "에게", "까지", "부터",
+                "은", "는", "이", "가", "을", "를", "도")) {
+            assertEquals(List.of(1), searchService.search("QuartzLatch-317" + suffix
+                            + " 대해 TECH 기록에서 실제 적용한 조치만 알려줘")
+                    .stream().map(TechPostSearchService.Reference::id).toList(), suffix);
+        }
+    }
+
+    @Test
+    void preservesDistinctIdentifiersWhenRemovingParticles() {
+        when(repository.findByCategoryOrderByIsPinnedDescCreatedAtDesc(CommunityCategory.TECH))
+                .thenReturn(List.of(post(1, "작업 임대 만료", "QuartzLatch-317",
+                        "작업 재처리 지연", "임대 조정")));
+
+        for (String query : List.of("AmberVellum-999에", "QuartzLatch-318에서", "QuartzLatch-317Extra에")) {
+            assertTrue(searchService.search(query).isEmpty(), query);
+        }
+    }
+
+    @Test
+    void matchesNumericAndDottedIdentifiersWithParticles() {
+        when(repository.findByCategoryOrderByIsPinnedDescCreatedAtDesc(CommunityCategory.TECH))
+                .thenReturn(List.of(post(1, "요청 거부", "403", "인증 실패", "권한 확인"),
+                        post(2, "직렬화 실패", "org.example.SerializationException", "캐시 실패", "형식 수정")));
+
+        assertEquals(List.of(1), searchService.search("403으로")
+                .stream().map(TechPostSearchService.Reference::id).toList());
+        assertEquals(List.of(2), searchService.search("org.example.SerializationException을")
+                .stream().map(TechPostSearchService.Reference::id).toList());
+    }
+
     private static CommunityPost post(int id, String title, String error, String situation, String resolution) {
         CommunityPost post = CommunityPost.createTechLog(title, resolution, "ADMIN", false,
                 null, "RESOLVED", "HIGH", "Spring Boot", error, situation);

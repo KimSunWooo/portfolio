@@ -7,9 +7,41 @@ PASS와 FAIL은 실행 결과다. NOT RUN은 해당 환경과 기준에서 실�
 `b5c626e` 기준 후속 수정으로 `frontend/src/components/home/homeShell.module.css`의 `.sectionCompact` 너비 덮어쓰기를 제거했다.
 
 - PASS: 공개 폴백 데이터를 사용하는 로컬 Next.js와 Chrome에서 390·1280·1920px 너비를 수정 전후 측정했다. 수정 전 introduction은 화면 전체 너비였고 수정 후 각각 358·1213.4375·1440px로 SKILLS·EXPERIENCE와 너비·좌우 위치가 일치했다. 페이지 수평 넘침 없음. `git diff --check` 통과.
-- 자료: Git 제외 경로 `tmp/작업-비교자료/2026-12-02_메인-Introduction-너비-수정전후/`에 수정 전후 스크린샷 6개·치수 JSON·비교 CSV·측정 스크립트 보관. 검증 서버 종료.
 - PASS: 커밋 전 `cd frontend && npm run lint && npm run typecheck && npm test`. lint 오류 0·기존 경고 20, Node 테스트 4개 파일 통과. `npm run build`도 성공했다. 샌드박스 컴파일 정체로 첫 빌드는 중단했고 승인된 재실행에서 프로덕션 빌드를 확인했다.
-- NOT RUN: 전체 E2E·운영 배포. 의존성 추가 없음.
+- PASS: 사용자 승인 후 `2b5b010`을 main에 푸시했다. [Actions 46905315942](https://github.com/KimSunWooo/portfolio/actions/runs/46905315942)의 검증·이미지·배포 5개 job 성공. 2026-12-03 KST 운영 공개 홈·상품 API HTTP 200, 같은 3개 화면 크기에서 Introduction·SKILLS·EXPERIENCE 너비·좌우 위치 일치와 수평 넘침 없음을 확인했다. 첫 networkidle 대기는 시간 초과됐고 DOM 준비 후 치수 판정을 유지한 재검증에서 통과했다.
+- NOT RUN: 전체 E2E와 운영 내부 슬롯·Redis AOF·Flyway 직접 조회. 의존성 추가·롤백 실행 없음.
+
+## 2026-12-02 백엔드 전체 회귀·실제 모델 재평가
+
+기준은 `main`의 `b5c626e` 위 TECH 조사 검색 수정 작업 트리다. 비교 자료는 Git 제외 경로 `tmp/작업-비교자료/2026-12-02_AI-조사검색-수정후-실제모델-재평가/`에 보관했다.
+
+| 결과 | 실행·확인 범위 |
+| --- | --- |
+| PASS | `cd backend && ./gradlew bootJar test --no-daemon`. Java 21, JAR 빌드 성공. JUnit XML 46클래스·182개, 실패·오류·건너뜀 0. MySQL·Redis 통합 테스트 포함. `bash ops/tests/check-required-backend-tests.sh backend/build/test-results/test` 통과. |
+| PASS | 별도 Docker 프로젝트의 MySQL 8.4·Redis 7·verify 백엔드에서 실제 `gpt-6-luna` 호출. 기존 4종 질문 10회, 최종 검토 10/10. TECH 3/3, 구매 3/3, 재고 3/3, 근거 없음 1/1. 별도 조사 없는 TECH 대조 1/1은 집계 분모에서 제외. |
+| PASS | TECH 응답 3회에서 출처 ID 1·`[TECH:1]`, 대기열 정리·임대 45초를 확인. 검토만 한 DB 초기화 미포함. 구매·재고 정답은 격리 API에서 먼저 확인. 일반 회원 403·평가 전후 관리자 대화 기록 비어 있음. |
+| 관측 | 기본 10회 전체 왕복 지연 중앙값 1194.5ms, 입력 5520·출력 528토큰. 대조 1회 762ms, 입력 442·출력 32토큰. 실제 청구 금액·캐시 할인·모델 스냅샷 미확인. |
+| 비교 한계 | 기존 실제 모델 기준선은 의미 검토 7/10이며 TECH 0/3이었다. 기존 자료에 합성 TECH 본문 전체가 없어 동일 적용·검토 조치로 본문을 재구성했다. 질문·모델·논리 정답은 유지했지만 엄밀한 단일 변수 A/B가 아니다. 작은 순차 표본의 지연 차이를 성능 개선율로 해석하지 않는다. |
+| PASS | 새 평가의 컨테이너·네트워크 종료. MySQL·Redis tmpfs 사용, 볼륨 삭제 명령 없음. 원본 응답·호출별 판정·질의별 비교 CSV·실행/판정 스크립트·JUnit 원본 보관. 비밀값은 출력·결과에 저장하지 않았다. |
+| NOT RUN | 운영 내부 SHA·Nginx 슬롯·Redis AOF·Flyway 조회는 접속 경로 미확인으로 미실행. 프런트 빌드·Playwright·Redis 교차 인스턴스 Compose 회귀는 이번 후속 실행에서 미실행. 운영 배포·데이터 변경 없음. |
+
+발표용 표와 판정 근거는 로컬 `비교결과-발표용-측정보고서.md`, 원본은 `수정후-11회호출-합성데이터-원본응답.json`이다. 수정 전 검색 회귀 재현은 아래 절을 따른다.
+
+## 2026-12-02 후속 점검·TECH 조사 검색 수정
+
+기준은 `main`의 `b5c626e`와 그 위 미커밋 작업 트리다. Java 21에서 실행했다. 아래 검색 테스트는 합성 TECH 게시물과 모의 Repository를 사용하며 실제 모델 품질 측정과 구분한다.
+
+| 결과 | 확인한 명령·범위 |
+| --- | --- |
+| FAIL · 수정 전 재현 | `cd backend && ./gradlew test --tests '*TechPostSearchServiceTest' --no-daemon`. 기존 2개와 신규 3개 중 2개 실패. `QuartzLatch-317에`, `403으로` 검색 누락을 확인했다. 최초 샌드박스 실행은 Gradle 캐시 잠금 쓰기 제한으로 시작하지 못했고 승인된 재실행에서 재현했다. |
+| PASS · 수정 후 | `cd backend && ./gradlew test --tests '*TechPostSearchServiceTest' --tests '*AdminAiChatServiceTest' --tests '*AdminAiKnowledgeServiceTest' --no-daemon`. 총 14개, 실패·오류·건너뜀 0개. 검색 5개, 답변 처리 6개, 근거 처리 3개. 식별자 조사 13종·조사 없는 대조군, 숫자·점 구분 식별자, 없는 코드·다른 코드 음성을 확인했다. |
+| PASS · 앞선 진행 점검 | `cd frontend && npm test` 4개 파일, `npm run lint` 오류 0·경고 20, `npm run typecheck`; `bash ops/tests/run-deploy-checks.sh` 모의 검사 29개. 백엔드 수정 전 실행이며 이번 변경은 프런트·배포 경로를 수정하지 않았다. |
+| PASS · 공개 응답 | HTTPS 홈과 `/api/products` GET이 각각 HTTP 200. 본문은 폐기했다. 공개 응답만으로 배포 SHA나 데이터 정합성을 판단하지 않는다. |
+| PASS · 자료 정리 | 기존 로컬 자료 9개 이름과 내부 경로 갱신. JSON·CSV 4개의 SHA-256 동일. 로컬 자료 파일 링크 28개·상태 문서 파일 링크 88개와 `git diff --check` 확인. `tmp/작업-비교자료/`는 기존 `tmp/` 규칙으로 Git에서 제외한다. |
+| NOT RUN | 수정 후 실제 모델 재평가, 전체 Gradle·MySQL·Redis·Compose·Playwright·프로덕션 빌드. 과거 실제 모델 기준선의 7/10을 이번 개선 후 수치로 사용하지 않는다. |
+| NOT RUN | 운영 SHA·Nginx 활성 슬롯·Redis AOF 마운트/보존·Flyway 이력. 접속 설정이 확인되지 않아 기존 SSH 경로를 사용자에게 요청했다. 배포·운영 데이터 변경 없음. |
+
+비교 원본은 로컬 `tmp/작업-비교자료/2026-12-02_TECH-조사검색-수정전후-비교/`의 수정 전후 로그·JUnit XML·결과 CSV에 있다. 기존 실제 모델 기준선과 벡터·도구 설계는 같은 최상위 폴더의 내용별 폴더에 보존했다.
 
 ## 2026-12-02 컨텍스트 점검
 

@@ -18,6 +18,8 @@ import java.util.regex.Pattern;
 public class TechPostSearchService {
     private static final int MAX_REFERENCES = 3;
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}_./:-]{2,}");
+    private static final Pattern IDENTIFIER_PARTICLE = Pattern.compile(
+            "(?<=[a-z0-9_./:-])(에서|으로|에게|까지|부터|[은는이가을를에도])$");
     private static final Set<String> STOP_WORDS = Set.of(
             "api", "http", "https", "error", "server", "log", "code",
             "오류", "에러", "로그", "장애", "원인", "확인", "문제", "분석", "해주세요", "어떻게", "발생",
@@ -51,7 +53,7 @@ public class TechPostSearchService {
         Set<String> terms = new LinkedHashSet<>();
         Matcher matcher = WORD.matcher(question.toLowerCase(Locale.ROOT));
         while (matcher.find() && terms.size() < 32) {
-            String term = matcher.group();
+            String term = IDENTIFIER_PARTICLE.matcher(matcher.group()).replaceFirst("");
             if (term.matches("[가-힣]{3,}")) {
                 term = term.replaceFirst("(에서|으로|에게|까지|부터|[은는이가을를에도])$", "");
             }

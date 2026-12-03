@@ -1,6 +1,6 @@
 # 아키텍처와 실행 경로
 
-기준 소스는 `67df4c0`이다. 표의 Java 경로는 [backend/src/main/java/com/project/backend_api](../../backend/src/main/java/com/project/backend_api), 화면 경로는 [frontend/src](../../frontend/src) 기준이다. 테스트 근거는 [VERIFICATION](VERIFICATION.md)에 있다.
+기준 소스는 `b5c626e`이며 TECH 조사 검색 보완은 그 위 미커밋 작업 트리다. 표의 Java 경로는 [backend/src/main/java/com/project/backend_api](../../backend/src/main/java/com/project/backend_api), 화면 경로는 [frontend/src](../../frontend/src) 기준이다. 테스트 근거는 [VERIFICATION](VERIFICATION.md)에 있다.
 
 ## 서비스와 데이터
 
@@ -23,7 +23,7 @@
 | 단계 | 구현 |
 | --- | --- |
 | 진입 | `app/admin/ai-chat/page.tsx`, `controller/AdminAiChatController.java`. `security/SecurityConfig.java`에서 관리자 권한을 요구한다. 저장형 POST·GET·DELETE는 JWT 주체를 DB의 관리자 역할과 추가 대조한다. ORDER의 `remember:false`는 비저장 경로다. |
-| 자연어 오류 질의 | `service/TechPostSearchService.java`가 질문 토큰으로 MySQL TECH 게시물의 제목·오류·상황·기술·본문에 가중치를 부여해 최대 3건을 선택한다. `service/AdminAiChatService.java`가 선택된 기록을 모델 입력에 넣고 유효한 TECH 인용을 응답 출처로 반환한다. |
+| 자연어 오류 질의 | `service/TechPostSearchService.java`가 질문 토큰으로 MySQL TECH 게시물의 제목·오류·상황·기술·본문에 가중치를 부여해 최대 3건을 선택한다. 질문의 영문·숫자·식별자 기호 바로 뒤 한국어 조사를 제거하며 기존 한글 단어 조사 처리와 점수 기준은 유지한다. `service/AdminAiChatService.java`가 선택된 기록을 모델 입력에 넣고 유효한 TECH 인용을 응답 출처로 반환한다. |
 | 운영 조회·코드 검색 | `service/AdminAiKnowledgeService.java`가 키워드로 서버의 정해진 읽기 조회를 선택한다. 구매·재고·회원·커뮤니티·포트폴리오 근거와 GitHub 트리·허용 파일 조각을 가져온다. 최근 30일 집계는 서울 날짜를 쓴다. GitHub 검색의 `AI_CODE_GITHUB_REF` 기본값은 main이며 지정한 ref에 따라 작업 트리와 출처가 달라질 수 있다. |
 | 모델 호출 | `AdminAiChatService`가 Responses API 입력을 구성하고 민감 문자열 필터, 요청 타임아웃, 출력 한도, 모델·토큰 메타데이터를 처리한다. 현재 payload에서 모델용 tools 등록 및 function-call 실행 루프가 확인되지 않는다. 구매 분석 자연어 필터는 `purchase/PurchaseAnalyticsQueryParser.java`에서 정규식과 키워드로 변환한다. |
 | 대화 복구 | `service/AdminAiConversationStore.java`가 내부 관리자 ID 기준 Redis JSON 스냅샷과 Lua 임대로 읽기·저장·초기화를 처리한다. 기본 TTL 7일, 임대 120초, 최대 20턴을 저장하고 모델 입력은 별도 상한을 적용한다. 중복 진행과 지연 저장은 409, 저장소 오류는 503 경로가 있다. [Redis 설계·검증 원본](redis-conversation-store.md) |
