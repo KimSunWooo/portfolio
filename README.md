@@ -1,4 +1,5 @@
 # LLM 기반 업무 자동화 및 이커머스 운영 풀스택 플랫폼
+## 관리자 페이지 아이디/비밀번호 : test@test.com/test147@
 
 > Full-Stack Development · AI Assistant · Performance Optimization · DevOps
 
