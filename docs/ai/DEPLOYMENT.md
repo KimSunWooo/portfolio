@@ -39,3 +39,26 @@
 - 대상: `main`, `2b5b0101f92b6d813535f8caa2e0cfb4d656c047`. `git push origin main` 완료. 변경은 Introduction CSS와 해당 문서 3개 파일이며 프런트 CSS가 자동 배포를 유발했다. 기존 AI 검색 변경은 미커밋으로 보존했다.
 - 결과: [Actions 46905315942](https://github.com/KimSunWooo/portfolio/actions/runs/46905315942)의 5개 job 성공. KST 2026-12-02 배포 완료, 2026-12-03 공개 반영 검증 완료. 상세 실행·응답·반응형 너비는 [VERIFICATION](VERIFICATION.md#2026-12-02-메인-introduction-너비-수정)을 따른다.
 - 롤백: 실행 없음. 운영 내부 슬롯·Redis AOF·Flyway 이력은 직접 조회하지 않았다. 이 배포 결과 기록은 후속 미커밋 문서다.
+
+## 2026-12-03 TECH 오류 식별자 검색 수정 배포
+
+- 대상은 `main`의 `5f0f7becdd9f993366d85b758e552988599a176b`이다.
+- 첫 실행은 백엔드 Docker 빌드의 Gradle 의존성 조회에서 Maven Central HTTP 429를 받아 실패했다. EC2 배포 단계는 건너뛰었다.
+- 같은 SHA의 실패 작업을 재실행해 백엔드·프런트 이미지 빌드와 푸시, EC2 배포 스크립트 실행에 성공했다. Nginx 설정 검사 성공과 배포 후 공개 홈·상품 API HTTP 200을 확인했다. [Actions 실행](https://github.com/KimSunWooo/portfolio/actions/runs/47007120743)
+- 롤백은 실행하지 않았다.
+
+후속 공개 검증에서 인증 정보 없이 HTTPS GET을 실행했다. 홈과 `/api/products`는 각각 HTTP 200, 관리자 전용 `/api/admin/ai-chat`은 HTTP 403을 반환했다. 후속 관리자 검증에서 로그인 HTTP 200, `remember=false`로 보낸 `403으로` TECH 질의 HTTP 200, 출처 ID 33·7과 답변 내 `[TECH:33]`, 로그아웃 HTTP 200을 확인했다.
+
+### 2026-12-03 운영 내부 확인
+
+- PASS · 실행 중인 프런트 및 Green 백엔드 이미지 태그는 모두 `5f0f7becdd9f993366d85b758e552988599a176b`이다. Nginx 설정의 백엔드 주소는 Green 포트 `127.0.0.1:8082`다.
+- PASS · Redis의 AOF 설정은 활성화 상태이며 마지막 쓰기와 재작성 상태는 `ok`다.
+- FAIL · Redis의 데이터 경로는 `/data`이며 Docker 컨테이너 마운트가 없다. 현재 구성은 컨테이너 삭제·재생성 시 AOF 보존을 충족하지 못한다. 컨테이너 재생성 검증은 NOT RUN이다.
+- PASS · 운영 DB의 Flyway 이력을 읽기 전용으로 조회했다. baseline 0과 V1–V11이 모두 성공으로 기록되어 있다.
+
+### 2026-12-03 운영 Redis 영속 볼륨 전환
+
+- 승인된 EC2의 운영 Compose와 저장소 작업 트리에 `redis-data:/data`를 추가했다. 같은 Redis 8.10.1 이미지로 Redis 컨테이너만 재생성했다.
+- 첫 시도는 `redis-check-aof`가 읽기 전용 마운트에서 AOF를 열지 못해 중단됐다. 기존 컨테이너를 다시 시작하고 `PONG`을 확인했다. 재시도에서는 쓰기 가능한 준비용 볼륨에 검사 도구를 연결하고 수정 옵션 없이 검사했다.
+- 정상 종료 이후 백업한 AOF 아카이브의 SHA-256과 복원된 multipart AOF를 검사했다. 전환 후 `portfolio_redis-data`의 `/data` 마운트, `PONG`, AOF 로딩 완료 및 쓰기 상태 `ok`, DB 0의 키 개수 5 → 5를 확인했다. 마지막 전환의 백업은 EC2의 `~/redis-aof-backup-20261203T022709Z-qKGMhZ`에 보존했다.
+- 전환 후 공개 홈·상품 API, 관리자 로그인·AI 대화 조회·로그아웃은 모두 HTTP 200을 반환했다. 애플리케이션 재배포와 DB 변경은 수행하지 않았다.
