@@ -2,6 +2,22 @@
 
 PASS와 FAIL은 실행 결과다. NOT RUN은 해당 환경과 기준에서 실행하지 않은 확인 항목이다. 이 문서의 과거 CI 성공은 연결한 SHA·실행에 적용된다.
 
+## 2026-12-03 TECH 벡터 DB 설계 검토
+
+[설계 및 포트폴리오 사례](tech-vector-search-design.md)의 도입 근거를 고정 입력 해시와 키워드 검색 원시 측정으로 재검산했다(PASS). 설계 검토 당시 격리 벡터 검색 실측은 NOT RUN이며, 후속 결과는 하이브리드 검색 재현 절에 기록했다. 항목별 확인 결과와 후속 테스트 조건은 로컬 `tmp/work-comparisons/2026-12-03-tech-vector-database-design-validation/design-review.md`에 보관했다.
+
+## 2026-12-03 TECH 하이브리드 검색 재현
+
+- PASS · 고정 질문 26건의 원시 결과를 독립 재검산했다. 하이브리드 재현은 키워드 대비 Hit@3 19/22 → 21/22, 증상 재서술 5/8 → 7/8이었다. 식별자 14/14, 근거 없는 질문의 오출처 0/4를 유지했다.
+- PASS · 저장 순위의 식별자 검사와 RRF 결합을 130,000회 실행했다. p50 1.723µs, p95 2.946µs로 관측했다. 상세 조건은 로컬 `tmp/work-comparisons/2026-12-03-tech-vector-search-isolated-evaluation/hybrid-performance-review.md`에 보관했다.
+- NOT RUN · 하이브리드 통합 API의 종단간 지연과 독립 질문 세트 품질.
+
+## 2026-12-03 TECH 키워드 검색 기준선 v1
+
+- PASS · 기준 커밋 `f718225`. 합성 TECH 게시물 8건, 질문 26건과 정답 ID, 판정 기준의 SHA-256을 측정 전에 고정하고 검증했다. 상세 입력과 원시 측정은 Git 제외 경로 `tmp/work-comparisons/2026-12-03-tech-keyword-search-baseline/`에 보관했다.
+- PASS · Java 21에서 현행 `TechPostSearchService.search`를 메모리 저장소와 함께 호출했다. 준비 2,600회 이후 측정 5,200회. Hit@3 전체 19/22, 정확 코드 7/7, 조사 결합 7/7, 의미 재서술 5/8. 전체 MRR@3 0.8636, 음성 오출처 0/4, 검색 호출 p50 7.75µs와 p95 19.93µs. 의미 질의 3건은 결과가 비었다.
+- NOT RUN · DB·네트워크를 포함한 지연과 모델 응답 평가는 이번 검색 기준선에서 측정하지 않았다.
+
 ## 2026-12-02 메인 Introduction 너비 수정
 
 `b5c626e` 기준 후속 수정으로 `frontend/src/components/home/homeShell.module.css`의 `.sectionCompact` 너비 덮어쓰기를 제거했다.
@@ -13,7 +29,7 @@ PASS와 FAIL은 실행 결과다. NOT RUN은 해당 환경과 기준에서 실�
 
 ## 2026-12-02 백엔드 전체 회귀·실제 모델 재평가
 
-기준은 `main`의 `b5c626e` 위 TECH 조사 검색 수정 작업 트리다. 비교 자료는 Git 제외 경로 `tmp/작업-비교자료/2026-12-02_AI-조사검색-수정후-실제모델-재평가/`에 보관했다.
+기준은 `main`의 `b5c626e` 위 TECH 조사 검색 수정 작업 트리다. 비교 자료는 Git 제외 경로 `tmp/work-comparisons/2026-12-02-ai-live-model-reevaluation-after-tech-search-fix/`에 보관했다.
 
 | 결과 | 실행·확인 범위 |
 | --- | --- |
@@ -37,11 +53,11 @@ PASS와 FAIL은 실행 결과다. NOT RUN은 해당 환경과 기준에서 실�
 | PASS · 수정 후 | `cd backend && ./gradlew test --tests '*TechPostSearchServiceTest' --tests '*AdminAiChatServiceTest' --tests '*AdminAiKnowledgeServiceTest' --no-daemon`. 총 14개, 실패·오류·건너뜀 0개. 검색 5개, 답변 처리 6개, 근거 처리 3개. 식별자 조사 13종·조사 없는 대조군, 숫자·점 구분 식별자, 없는 코드·다른 코드 음성을 확인했다. |
 | PASS · 앞선 진행 점검 | `cd frontend && npm test` 4개 파일, `npm run lint` 오류 0·경고 20, `npm run typecheck`; `bash ops/tests/run-deploy-checks.sh` 모의 검사 29개. 백엔드 수정 전 실행이며 이번 변경은 프런트·배포 경로를 수정하지 않았다. |
 | PASS · 공개 응답 | HTTPS 홈과 `/api/products` GET이 각각 HTTP 200. 본문은 폐기했다. 공개 응답만으로 배포 SHA나 데이터 정합성을 판단하지 않는다. |
-| PASS · 자료 정리 | 기존 로컬 자료 9개 이름과 내부 경로 갱신. JSON·CSV 4개의 SHA-256 동일. 로컬 자료 파일 링크 28개·상태 문서 파일 링크 88개와 `git diff --check` 확인. `tmp/작업-비교자료/`는 기존 `tmp/` 규칙으로 Git에서 제외한다. |
+| PASS · 자료 정리 | 기존 로컬 자료 9개 이름과 내부 경로 갱신. JSON·CSV 4개의 SHA-256 동일. 로컬 자료 파일 링크 28개·상태 문서 파일 링크 88개와 `git diff --check` 확인. `tmp/work-comparisons/`는 기존 `tmp/` 규칙으로 Git에서 제외한다. |
 | NOT RUN | 수정 후 실제 모델 재평가, 전체 Gradle·MySQL·Redis·Compose·Playwright·프로덕션 빌드. 과거 실제 모델 기준선의 7/10을 이번 개선 후 수치로 사용하지 않는다. |
 | NOT RUN | 운영 SHA·Nginx 활성 슬롯·Redis AOF 마운트/보존·Flyway 이력. 접속 설정이 확인되지 않아 기존 SSH 경로를 사용자에게 요청했다. 배포·운영 데이터 변경 없음. |
 
-비교 원본은 로컬 `tmp/작업-비교자료/2026-12-02_TECH-조사검색-수정전후-비교/`의 수정 전후 로그·JUnit XML·결과 CSV에 있다. 기존 실제 모델 기준선과 벡터·도구 설계는 같은 최상위 폴더의 내용별 폴더에 보존했다.
+비교 원본은 로컬 `tmp/work-comparisons/2026-12-02-tech-search-korean-particle-fix-before-after/`의 수정 전후 로그·JUnit XML·결과 CSV에 있다. 기존 실제 모델 기준선과 벡터·도구 설계는 같은 최상위 폴더의 내용별 폴더에 보존했다.
 
 ## 2026-12-02 컨텍스트 점검
 

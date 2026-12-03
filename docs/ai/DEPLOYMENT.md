@@ -62,3 +62,9 @@
 - 첫 시도는 `redis-check-aof`가 읽기 전용 마운트에서 AOF를 열지 못해 중단됐다. 기존 컨테이너를 다시 시작하고 `PONG`을 확인했다. 재시도에서는 쓰기 가능한 준비용 볼륨에 검사 도구를 연결하고 수정 옵션 없이 검사했다.
 - 정상 종료 이후 백업한 AOF 아카이브의 SHA-256과 복원된 multipart AOF를 검사했다. 전환 후 `portfolio_redis-data`의 `/data` 마운트, `PONG`, AOF 로딩 완료 및 쓰기 상태 `ok`, DB 0의 키 개수 5 → 5를 확인했다. 마지막 전환의 백업은 EC2의 `~/redis-aof-backup-20261203T022709Z-qKGMhZ`에 보존했다.
 - 전환 후 공개 홈·상품 API, 관리자 로그인·AI 대화 조회·로그아웃은 모두 HTTP 200을 반환했다. 애플리케이션 재배포와 DB 변경은 수행하지 않았다.
+
+### 2026-12-03 Redis 설정 커밋의 자동 배포
+
+- `main`의 `f7182250a09f69361b80ca197008a24a6f167520`을 푸시했다. `docker-compose.yml` 변경으로 자동 배포가 시작됐고, 검증·이미지·EC2 배포 5개 작업이 모두 성공했다. [Actions 실행](https://github.com/KimSunWooo/portfolio/actions/runs/47020628222)
+- 운영 프런트와 Blue 백엔드에서 대상 SHA 이미지 실행 및 Nginx의 `127.0.0.1:8081` 라우팅을 확인했다. 배포 전후 Redis 컨테이너 ID가 같았으며 `portfolio_redis-data:/data`, `PONG`, AOF 활성화 및 마지막 쓰기 상태 `ok`를 확인했다.
+- 공개 홈·상품 API, 관리자 로그인·AI 대화 조회·로그아웃은 모두 HTTP 200을 반환했다. 롤백은 실행하지 않았다.
