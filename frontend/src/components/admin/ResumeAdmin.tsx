@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { HOME_PLACEMENTS, readHomeEditorial, writeHomeEditorial, type HomePlacement } from "../../lib/homeEditorial";
 import Link from "next/link";
 import {
   createResumeEducation,
@@ -42,7 +43,7 @@ function Field({ label, value, onChange, type = "text" }: { label: string; value
   return (
     <label className="block">
       <span className="mb-2 block text-[9px] tracking-[0.14em] text-[#777]">{label}</span>
-      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} className="h-11 w-full border border-black/20 bg-white px-3 text-[12px] outline-none focus:border-black" />
+      <input aria-label={label} type={type} value={value} onChange={(e) => onChange(e.target.value)} className="h-11 w-full border border-black/20 bg-white px-3 text-[12px] outline-none focus:border-black" />
     </label>
   );
 }
@@ -51,7 +52,7 @@ function TextArea({ label, value, onChange }: { label: string; value: string; on
   return (
     <label className="block">
       <span className="mb-2 block text-[9px] tracking-[0.14em] text-[#777]">{label}</span>
-      <textarea value={value} onChange={(e) => onChange(e.target.value)} className="min-h-[130px] w-full resize-y border border-black/20 bg-white p-3 text-[12px] leading-6 outline-none focus:border-black" />
+      <textarea aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="min-h-[130px] w-full resize-y border border-black/20 bg-white p-3 text-[12px] leading-6 outline-none focus:border-black" />
     </label>
   );
 }
@@ -332,6 +333,7 @@ function EducationRow({ item, run, create = false }: { item: ResumeEducation; ru
 function IntroductionSection({ items, run }: { items: ResumeIntroduction[]; run: (action: () => Promise<unknown>, success: string) => Promise<void> }) {
   return (
     <AdminSection title="INTRODUCTION">
+      <p className="mb-5 text-sm leading-6 text-[#555]">소개글의 노출 위치를 선택하세요. 홈 성과·트러블슈팅·LLM·캐시 영역은 저장된 글이 있을 때 표시됩니다. 본문의 ## 소제목마다 카드가 생성됩니다. 측정 조건과 한계, 근거 링크도 함께 작성하세요.</p>
       {items.map((item) => <IntroductionRow key={item.id} item={item} run={run} />)}
       <IntroductionRow item={{ id: 0, title: "", content: "", sortOrder: items.length + 1 }} run={run} create />
     </AdminSection>
@@ -340,12 +342,28 @@ function IntroductionSection({ items, run }: { items: ResumeIntroduction[]; run:
 
 function IntroductionRow({ item, run, create = false }: { item: ResumeIntroduction; run: (action: () => Promise<unknown>, success: string) => Promise<void>; create?: boolean }) {
   const [value, setValue] = useState<Omit<ResumeIntroduction, "id">>(item);
+  const editorial = readHomeEditorial(value.content);
+  const save = () => run(async () => {
+    if (!editorial.markdown.trim() || (editorial.placement !== "introduction" && !value.title?.trim())) {
+      throw new Error("제목과 실제 본문을 작성하세요.");
+    }
+    return create ? createResumeIntroduction(value) : updateResumeIntroduction(item.id, value);
+  }, create ? "소개글을 추가했습니다." : "소개글을 수정했습니다.");
   return (
-    <div className="border-b border-black/10 py-5">
+    <div data-introduction-id={item.id} className="border-b border-black/10 py-5">
+      <div className="mb-4 grid gap-4 sm:grid-cols-2">
+        <label className="text-xs">노출 위치
+          <select className="mt-2 h-11 w-full border border-black/20 bg-white px-3" value={editorial.placement}
+            onChange={(e) => setValue({ ...value, content: writeHomeEditorial(e.target.value as HomePlacement, editorial.markdown) })}>
+            {HOME_PLACEMENTS.map((entry) => <option key={entry.value} value={entry.value}>{entry.label}</option>)}
+          </select>
+        </label>
+        <Field label="ORDER" type="number" value={String(value.sortOrder)} onChange={(v) => setValue({ ...value, sortOrder: Number(v) })} />
+      </div>
       <Field label="TITLE" value={value.title ?? ""} onChange={(v) => setValue({ ...value, title: v })} />
-      <div className="mt-3"><TextArea label="CONTENT" value={value.content} onChange={(v) => setValue({ ...value, content: v })} /></div>
+      <div className="mt-3"><TextArea label="CONTENT" value={editorial.markdown} onChange={(v) => setValue({ ...value, content: writeHomeEditorial(editorial.placement, v) })} /></div>
       <div className="mt-4 flex justify-end gap-2">
-        <ActionButton onClick={() => run(() => create ? createResumeIntroduction(value) : updateResumeIntroduction(item.id, value), create ? "소개글을 추가했습니다." : "소개글을 수정했습니다.")}>{create ? "+ ADD" : "SAVE"}</ActionButton>
+        <ActionButton onClick={save}>{create ? "+ ADD" : "SAVE"}</ActionButton>
         {!create && <ActionButton danger onClick={() => confirm("삭제할까요?") && run(() => deleteResumeIntroduction(item.id), "소개글을 삭제했습니다.")}>DELETE</ActionButton>}
       </div>
     </div>

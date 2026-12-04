@@ -7,7 +7,8 @@ import HomeSceneBanner from "../components/home/HomeSceneBanner";
 import bannerStyles from "../components/home/HomeSceneBanner.module.css";
 import { splitIntroductionSections } from "../components/home/introductionSections";
 import SkillStackSlider from "../components/home/SkillStackSlider";
-import CacheMetricsPanel from "../components/home/CacheMetricsPanel";
+import HomeEditorial from "../components/home/HomeEditorial";
+import { getHomeEditorialEntries, readHomeEditorial } from "../lib/homeEditorial";
 import ribbonStyles from "../components/home/homeRibbon.module.css";
 import shell from "../components/home/homeShell.module.css";
 import {
@@ -158,40 +159,14 @@ export default async function Home() {
    * --------------------------------------------------------------------------
    */
 
-  const firstIntroduction = resume.introductions[0];
+  const introductions = resume.introductions.filter((item) => readHomeEditorial(item.content).placement === "introduction");
+  const firstIntroduction = introductions[0];
   const introductionParts = firstIntroduction
     ? splitIntroductionSections(firstIntroduction.content)
     : { heading: undefined, lead: "", sections: [] };
   const introductionHeading =
     introductionParts.heading || firstIntroduction?.title || "자기소개";
   const introductionLead = introductionParts.lead;
-
-  const troubleshootingItems = [
-    {
-      title: "장바구니 정합성",
-      href: "https://github.com/KimSunWooo/portfolio#1-장바구니-병합-재전송으로-인한-수량-중복-반영-방지",
-      body: "동일 병합 요청 재전송에도 수량이 중복되지 않도록 DB UNIQUE와 트랜잭션으로 막았습니다.",
-      external: true,
-    },
-    {
-      title: "인증 갱신과 로그아웃 충돌",
-      href: "https://github.com/KimSunWooo/portfolio#2-인증-갱신과-로그아웃의-경쟁으로-인한-세션-상태-불일치-해결",
-      body: "늦게 도착한 Refresh 응답이 로그아웃 이후 세션을 되살리지 않도록 세대 번호로 폐기합니다.",
-      external: true,
-    },
-    {
-      title: "배포 복구",
-      href: "https://github.com/KimSunWooo/portfolio#3-배포-준비-검사-실패-시-이전-서비스-복구와-실패-컨테이너-보존",
-      body: "새 백엔드 준비 실패 시 이전 서비스로 되돌리고 실패 컨테이너를 보존합니다.",
-      external: true,
-    },
-    {
-      title: "브랜치 전략과 배포 기록",
-      href: "/community/14",
-      body: "PR 검사와 운영 배포를 분리한 흐름과 복구 절차를 커뮤니티 게시글로 정리했습니다.",
-      external: false,
-    },
-  ] as const;
 
   return (
     <div className={`${shell.page} [--portfolio-surface:#f4f1ef]`}>
@@ -223,6 +198,10 @@ export default async function Home() {
                     <MarkdownContent content={profile.shortIntro} />
                   </div>
                 ) : null}
+                <nav aria-label="대표 성과 바로가기" className="mt-7 flex flex-wrap gap-3 text-sm font-medium">
+                  {getHomeEditorialEntries(resume.introductions, "troubleshooting").length > 0 && <Link href="#troubleshooting" className="border border-black/30 px-4 py-3 hover:bg-black hover:text-white">대표 문제 해결</Link>}
+                  {getHomeEditorialEntries(resume.introductions, "llm").length > 0 && <Link href="#llm" className="border border-black/30 px-4 py-3 hover:bg-black hover:text-white">LLM 연동과 검색 검증</Link>}
+                </nav>
               </div>
 
               {profileImageUrl ? (
@@ -234,9 +213,72 @@ export default async function Home() {
           </div>
         </section>
 
+        <HomeEditorial items={resume.introductions} placement="highlights" />
+        <HomeEditorial items={resume.introductions} placement="troubleshooting" />
+        <HomeEditorial items={resume.introductions} placement="llm" />
+        <HomeEditorial items={resume.introductions} placement="cache" />
+        <section id="projects" className={shell.section}>
+          <div className={shell.inset}>
+            <div className="flex items-end justify-between gap-8 border-b border-black pb-6">
+              <div>
+                <p className={shell.kicker}>PORTFOLIO DEMO</p>
+                <h2 className={shell.sectionTitle}>Selected Work</h2>
+              </div>
+              <a href="/shop" className={`${shell.meta} mb-1 no-underline hover:opacity-60`}>
+                쇼핑몰 데모 →
+              </a>
+            </div>
+
+            <nav aria-label="서비스 데모" className="flex flex-wrap gap-5 border-b border-black/15 py-5 text-sm font-medium">
+              <Link href="/community" className="underline underline-offset-4">Trouble Shooting →</Link>
+              <Link href="/shop" className="underline underline-offset-4">E-Commerce Demo →</Link>
+            </nav>
+            <div className="grid grid-cols-2 max-md:grid-cols-1">
+              {projects.map((project, index) => {
+                const href =
+                  project.id > 0 ? `/projects/${project.id}` : project.projectUrl || "#";
+                const isExternal = href.startsWith("http");
+                const isHighlight = project.isFeatured;
+
+                return (
+                  <a
+                    key={project.id}
+                    href={href}
+                    target={isExternal ? "_blank" : undefined}
+                    rel={isExternal ? "noreferrer" : undefined}
+                    className="group min-h-[280px] border-b border-r border-black/15 p-7 text-[#171713] no-underline transition-colors hover:bg-black/[0.035] max-md:border-r-0 max-sm:min-h-[220px] max-sm:p-5"
+                  >
+                    <div className={`flex items-center justify-between gap-4 ${shell.meta}`}>
+                      <span>
+                        {String(index + 1).padStart(2, "0")} ·{" "}
+                        {project.subtitle?.toUpperCase() || "PROJECT"}
+                      </span>
+                      <span>{project.status.replace("_", " ")}</span>
+                    </div>
+                    <h3 className={`${shell.slideTitle} mt-16 flex flex-wrap items-center gap-3 max-sm:mt-10`}>
+                      {project.title}
+                      {isHighlight ? (
+                        <span className="rounded-full border border-black/30 px-2 py-1 text-[10px] font-bold tracking-[0.1em]">
+                          MAIN FOCUS
+                        </span>
+                      ) : null}
+                    </h3>
+                    <p className={`${shell.meta} mt-4`}>
+                      {project.techStack || project.description}
+                    </p>
+                    <div className={`${shell.meta} mt-8 transition-transform group-hover:translate-x-2`}>
+                      OPEN PROJECT →
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
         <section id="skills" className={`${shell.section} bg-[#f4f1ef]`}>
           <div className={shell.inset}>
-            <p className={shell.kicker}>01 · SKILLS</p>
+            <p className={shell.kicker}>SKILLS</p>
             <h2 className={shell.sectionTitle}>
               기술은 목적이 아니라, 문제를 해결하기 위한 도구라고 생각합니다.
             </h2>
@@ -248,7 +290,7 @@ export default async function Home() {
 
         <section id="experience" className={`${shell.section} border-t border-black/10`}>
           <div className={shell.inset}>
-            <p className={shell.kicker}>02 · EXPERIENCE</p>
+            <p className={shell.kicker}>EXPERIENCE</p>
             <h2 className={shell.sectionTitle}>Career</h2>
             <div className="mt-10 border-t border-black">
               {resume.experiences.map((item) => (
@@ -274,7 +316,7 @@ export default async function Home() {
 
         <section id="education" className={shell.section}>
           <div className={shell.inset}>
-            <p className={shell.kicker}>03 · EDUCATION</p>
+            <p className={shell.kicker}>EDUCATION</p>
             <div className="mt-6 border-t border-black">
               {resume.educations.map((item) => (
                 <div
@@ -314,164 +356,9 @@ export default async function Home() {
 
           <div className={`${shell.inset} ${shell.sectionCompact}`}>
             <p className={shell.kicker} style={{ color: "var(--home-accent)" }}>
-              04 / INTRODUCTION
+              INTRODUCTION
             </p>
-            <IntroductionCarousel introductions={resume.introductions} showHeader={false} />
-          </div>
-        </section>
-
-        <section id="redis-cache" className="scroll-mt-20 border-t border-black/10">
-          <HomeSceneBanner
-            src="/home/cicd-concrete.jpg"
-            alt="빛과 그림자가 드리운 콘크리트 건축 공간"
-            label="REDIS CACHE"
-            title="상품 목록 Redis 캐시의 응답 정합성과 조회 성능 개선"
-            imageClassName="object-[62%_40%]"
-          >
-            <div className={bannerStyles.rows}>
-              <div>
-                <p className={bannerStyles.rowLabel}>문제</p>
-                <p className={bannerStyles.rowBody}>
-                  같은 조건으로 상품 목록을 반복 조회할 때 DB 조회가 반복됐습니다.
-                </p>
-              </div>
-              <div>
-                <p className={bannerStyles.rowLabel}>개선</p>
-                <p className={bannerStyles.rowBody}>
-                  카테고리·검색어별 Redis 캐시를 적용하고, 상품 변경이 DB에 커밋된 뒤
-                  목록 캐시를 비우도록 구성했습니다.
-                </p>
-              </div>
-              <div>
-                <p className={bannerStyles.rowLabel}>검증</p>
-                <p className={bannerStyles.rowBody}>
-                  캐시 OFF·MISS·HIT 응답을 SHA-256으로 대조했습니다. 상품 목록 SELECT
-                  관측값은 600요청 기준 캐시 OFF 591~595회에서 워밍 후 0회로 줄었습니다.
-                </p>
-                <p className={bannerStyles.metric}>
-                  측정 조건: 격리 환경 · k6 10 VU · 30초 · 각 조건 3회 비교
-                </p>
-              </div>
-            </div>
-            <CacheMetricsPanel />
-            <div className={`${bannerStyles.actions} mt-3`}>
-              <Link href="/community/10" className={bannerStyles.secondary}>
-                직렬화기 호환성 기록
-              </Link>
-            </div>
-            <p className={`${bannerStyles.metric} mt-4`}>
-              Jackson 2 ObjectMapper로 GenericJackson2JsonRedisSerializer를 구성해
-              Jackson 3 기반 직렬화기 생성자 호환성 문제를 피한 기록은 위 링크로 남겼습니다.
-            </p>
-          </HomeSceneBanner>
-        </section>
-
-        <section id="troubleshooting" className={`${shell.section} border-t border-black/10`}>
-          <div className={shell.inset}>
-            <p className={shell.kicker}>05 · TROUBLESHOOTING</p>
-            <h2 className={shell.sectionTitle}>대표 구현의 재현·원인·검증 근거</h2>
-            <ul className="mt-10 grid gap-8 border-t border-black/15 pt-8 md:grid-cols-2 xl:grid-cols-4">
-              {troubleshootingItems.map((item) => (
-                <li key={item.title} className="min-w-0">
-                  {item.external ? (
-                    <a
-                      href={item.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`${shell.slideTitle} no-underline hover:opacity-60`}
-                    >
-                      {item.title} ↗
-                    </a>
-                  ) : (
-                    <Link href={item.href} className={`${shell.slideTitle} no-underline hover:opacity-60`}>
-                      {item.title} →
-                    </Link>
-                  )}
-                  <p className={`${shell.body} mt-3`}>{item.body}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section id="projects" className={shell.section}>
-          <div className={shell.inset}>
-            <div className="flex items-end justify-between gap-8 border-b border-black pb-6">
-              <div>
-                <p className={shell.kicker}>06 · PORTFOLIO DEMO</p>
-                <h2 className={shell.sectionTitle}>Selected Work</h2>
-              </div>
-              <a href="/shop" className={`${shell.meta} mb-1 no-underline hover:opacity-60`}>
-                쇼핑몰 데모 →
-              </a>
-            </div>
-
-            <div className="grid grid-cols-2 max-md:grid-cols-1">
-              {(
-                [
-                  {
-                    id: -2,
-                    title: "Trouble Shooting",
-                    subtitle: "Board UI",
-                    description: "Spring Boot · JPA · MySQL",
-                    techStack: "Spring Boot · JPA · MySQL",
-                    projectUrl: "/community",
-                    status: "COMPLETED",
-                    isFeatured: true,
-                    sortOrder: -1,
-                  },
-                  {
-                    id: -1,
-                    title: "E-Commerce Demo",
-                    subtitle: "Commerce UI",
-                    description: "Next.js · React · Responsive UI",
-                    techStack: "Next.js · React · Responsive UI",
-                    projectUrl: "/shop",
-                    status: "IN PROGRESS",
-                    isFeatured: true,
-                    sortOrder: -2,
-                  },
-                  ...projects,
-                ] as PortfolioProject[]
-              ).map((project, index) => {
-                const href =
-                  project.id > 0 ? `/projects/${project.id}` : project.projectUrl || "#";
-                const isExternal = href.startsWith("http");
-                const isHighlight = project.id === -2;
-
-                return (
-                  <a
-                    key={project.id}
-                    href={href}
-                    target={isExternal ? "_blank" : undefined}
-                    rel={isExternal ? "noreferrer" : undefined}
-                    className="group min-h-[280px] border-b border-r border-black/15 p-7 text-[#171713] no-underline transition-colors hover:bg-black/[0.035] max-md:border-r-0 max-sm:min-h-[220px] max-sm:p-5"
-                  >
-                    <div className={`flex items-center justify-between gap-4 ${shell.meta}`}>
-                      <span>
-                        {String(index + 1).padStart(2, "0")} ·{" "}
-                        {project.subtitle?.toUpperCase() || "PROJECT"}
-                      </span>
-                      <span>{project.status.replace("_", " ")}</span>
-                    </div>
-                    <h3 className={`${shell.slideTitle} mt-16 flex flex-wrap items-center gap-3 max-sm:mt-10`}>
-                      {project.title}
-                      {isHighlight ? (
-                        <span className="rounded-full border border-black/30 px-2 py-1 text-[10px] font-bold tracking-[0.1em]">
-                          MAIN FOCUS
-                        </span>
-                      ) : null}
-                    </h3>
-                    <p className={`${shell.meta} mt-4`}>
-                      {project.techStack || project.description}
-                    </p>
-                    <div className={`${shell.meta} mt-8 transition-transform group-hover:translate-x-2`}>
-                      OPEN PROJECT →
-                    </div>
-                  </a>
-                );
-              })}
-            </div>
+            <IntroductionCarousel introductions={introductions} showHeader={false} />
           </div>
         </section>
 

@@ -1,0 +1,22 @@
+.section { padding-block: clamp(3rem, 6vw, 6rem); border-top: 1px solid #24222520; }
+.entry + .entry { margin-top: 3rem; }
+.kicker { font-size: .8rem; letter-spacing: .15em; margin-bottom: 1rem; color: var(--home-muted); }
+.title { max-width: 56rem; font-size: clamp(1.8rem, 3.4vw, 3.4rem); line-height: 1.22; letter-spacing: -.045em; font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+.lead { max-width: 56rem; margin-top: 1.5rem; }
+.lead :global(.markdown-content) { font-size: 1rem; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 2.5rem; }
+.card { min-width: 0; border-top: 1px solid #24222540; padding-top: 1.5rem; }
+.card h3 { font-size: clamp(1.25rem, 1.8vw, 1.7rem); line-height: 1.4; font-weight: 600; letter-spacing: -.03em; margin-bottom: 1rem; word-break: keep-all; overflow-wrap: anywhere; }
+.card :global(a) { text-underline-offset: .25em; }
+.highlights { padding-block: 2rem 3rem; }
+.highlights .title { font-size: 1.2rem; }
+.highlights .card h3 { font-size: clamp(1.8rem, 3vw, 3rem); }
+.llm { background: #29292c; color: #f7f3ea; }
+.llm .kicker { color: #d7b6b9; }
+.llm .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.llm .card { border-color: #ffffff35; }
+.cache { background: #e9e5e0; }
+@media (max-width: 767px) {
+  .grid, .llm .grid { grid-template-columns: 1fr; gap: 2rem; }
+  .title { max-width: 100%; }
+}

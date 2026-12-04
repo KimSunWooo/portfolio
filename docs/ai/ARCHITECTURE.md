@@ -18,6 +18,12 @@
 | CMS와 커뮤니티 | `app/admin/{resume,projects,shop}/page.tsx`, `controller/{Resume,Project,Product,Community}Controller.java`. Spring Security에서 관리 작업을 제한한다. 프로젝트 설명 이력과 복원은 `service/ProjectService.java` 및 V10에 있다. 커뮤니티는 게시 시각 역순과 고정 노출, 표시번호와 상세 ID 분리를 사용한다. |
 | 구매 분석과 발주 검토 | `purchase/PurchaseAnalyticsService.java`, `purchase/PurchaseAnalyticsController.java`, `purchase/PurchaseOrderDetailController.java`, `order/OrderRecommendationController.java`, `app/admin/{purchases,order}/page.tsx`. MySQL CTE 한 문장으로 최대 366일을 집계하고 선택지 조회는 읽기 전용 REPEATABLE READ 트랜잭션으로 묶는다. ROLE_DEMO는 DEMO 집계로 제한한다. 발주 검토와 브라우저 초안은 주문 생성과 분리되어 있다. |
 
+## 홈 콘텐츠 편집 경로
+
+랜딩의 성과·트러블슈팅·LLM·캐시 본문은 기존 `/api/resume`의 `introductions`를 사용한다. 관리자 `/admin/resume`에서 노출 위치·제목·Markdown·순서를 편집한다. 위치는 본문 맨 앞의 `<!-- home-section:highlights -->` 같은 메타데이터로 보관하고 `homeEditorial.ts`가 해석한다. 지원 위치는 highlights/troubleshooting/llm/cache이며 메타데이터가 없는 기존 글은 자기소개로 유지한다. 기존 API·DB 스키마 변경은 없다. 새 글의 수치나 사례 본문을 코드에 저장하지 않는다.
+
+`HomeEditorial`은 ## 소제목을 카드로 분리하고, 저장된 제목·본문이 있는 영역만 렌더링한다. 상단 바로가기도 같은 조건을 적용한다. 등록된 글은 자기소개 캐러셀에서 제외한다. 신규 배치 이전 버전은 메타데이터를 해석하지 않아 이 글을 자기소개 캐러셀에서 보여줄 수 있다. API 실패 시 기존 공개 폴백을 유지하며 신규 측정 성과는 임의 폴백으로 생성하지 않는다.
+
 ## 관리자 AI
 
 | 단계 | 구현 |

@@ -10,8 +10,10 @@
 | Flyway·구매 분석 | V1–V11, prod·verify 설정, DEMO 경계와 SQL 집계 | 기존 MySQL 테스트 및 로컬 측정 확인. 운영 Flyway baseline 0 및 V1–V11 모두 성공 |
 | AI 오류 검색·운영 Chat | TECH·정형 DB·GitHub 근거와 Responses API 호출 구현 | 오류 식별자 뒤 조사 검색 누락을 `5f0f7be`로 수정·배포했다. 백엔드 전체 회귀와 격리 실제 모델 재평가를 완료했다. 결과·비교 한계는 [VERIFICATION](VERIFICATION.md)의 전체 회귀·재평가 절을 따른다. 실제 청구 금액과 운영 TECH 목록은 미확인. |
 | Redis AI 대화 | 관리자별 저장·삭제·복원, TTL·임대 구현 | 기존 격리 Compose의 재시작·교차 인스턴스 성공 확인. 운영 `/data`에 영속 볼륨 연결. AOF 복원, 키 5 → 5 및 관리자 대화 조회 확인 |
-| Vector DB / 모델 Tool Calling | `e6f9749` 위 작업 트리에 verify 전용 E5·Qdrant 경로와 공통 TECH 검색 서비스 구현. 기본 검색은 keyword. 모델 Tool Calling 미구현 | 격리 HTTP 하이브리드 26/26 순위 재현. 리뷰 보완 후 관련 테스트 22건 PASS. 독립 세트·부하·운영 도입은 미완료. [검증 기록](VERIFICATION.md#2026-12-04-격리-하이브리드-api-1차-검증) |
+| Vector DB / 모델 Tool Calling | `48435d2`에 verify 전용 E5·Qdrant 경로와 공통 TECH 검색 구현. 기본 keyword, 모델 Tool Calling 미구현 | 공개 HTTP 순위 26/26 재검증. 독립 60문항 비교 기준 및 혼합 동시성 1·4의 10,800회 부하 PASS. 오출처·비정답 후보 잔존, 운영 미배포. [검증 기록](VERIFICATION.md#2026-12-04-독립-질문반복-부하-검증) |
 | 배포·복구 | 백엔드 Blue-Green, 프런트 교체, 실패 복구 및 이미지 보존 구현 | `2b5b010`의 운영 배포 job 성공과 공개 홈·상품 API·Introduction 반응형 너비를 확인했다. [배포 기록](DEPLOYMENT.md). `5f0f7be`의 재실행 배포와 공개 홈·상품 API HTTP 200을 확인했다. 최신 `f718225`의 실행 중인 프런트·Blue 이미지, Nginx 라우팅과 공개 헬스체크를 확인했다 |
+
+랜딩 성과·트러블슈팅·LLM·캐시의 CMS 콘텐츠는 관리자 UI로 작성해 운영 저장을 확인했다. 새 배치·편집기 코드는 `48435d2` 위 미커밋 작업 트리로 로컬 검증 완료이며 운영 미배포다. 따라서 운영의 기존 자기소개 캐러셀에도 새 글이 표시될 수 있다. [검증 기록](VERIFICATION.md#2026-12-04-cms-기반-랜딩-개편)
 
 ## 미확인 정보
 

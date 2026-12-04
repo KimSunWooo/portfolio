@@ -7,6 +7,8 @@ import os
 import subprocess
 import time
 import uuid
+import random
+import concurrent.futures
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -16,6 +18,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--project', required=True)
 parser.add_argument('--baseline', type=Path, required=True)
 parser.add_argument('--output', type=Path, required=True)
+parser.add_argument('--independent', action='store_true')
 args = parser.parse_args()
 if not args.project.startswith('portfolio-hybrid-verify-'):
     raise SystemExit('Use a dedicated verification project')
@@ -118,7 +121,7 @@ for invalid in ({'query': '', 'mode': 'hybrid'}, {'query': 'ok', 'mode': 'unknow
 with (args.baseline / 'queries.tsv').open() as stream:
     queries = list(csv.DictReader(stream, delimiter='\t'))
 expected_path = args.baseline.parent / '2026-12-03-tech-vector-search-isolated-evaluation/hybrid-replay.json'
-expected = {row['id']: row['returned'] for rows in json.loads(expected_path.read_text()).values() for row in rows}
+expected = {} if args.independent else {row['id']: row['returned'] for rows in json.loads(expected_path.read_text()).values() for row in rows}
 results = []
 for item in queries:
     for mode in ('keyword', 'vector', 'hybrid'):
@@ -128,9 +131,36 @@ for item in queries:
         results.append({'id': item['id'], 'mode': mode, 'ids': ids, 'response': result,
                         'httpMs': (time.perf_counter() - started) * 1000})
         assert result['effectiveMode'] == mode
-        if mode == 'hybrid':
+        if mode == 'hybrid' and not args.independent:
             assert ids == expected[item['id']], (item['id'], ids, expected[item['id']])
 (args.output / 'http-results.json').write_text(json.dumps(results, ensure_ascii=False, indent=2))
+if args.independent:
+    protocol = json.loads((args.baseline / 'protocol.json').read_text())
+    def measured(job):
+        item, mode = job
+        start = time.perf_counter()
+        try:
+            response = request(api, {'query': item['question'], 'mode': mode}, tokens['admin'])
+            return {'id': item['id'], 'mode': mode, 'httpMs': (time.perf_counter()-start)*1000,
+                    'effectiveMode': response['effectiveMode'], 'fallbackReason': response.get('fallbackReason'),
+                    'ids': [s['id'] for s in response['sources']], 'error': None}
+        except (HTTPError, URLError, TimeoutError, ConnectionError) as error:
+            return {'id': item['id'], 'mode': mode, 'httpMs': (time.perf_counter()-start)*1000,
+                    'error': type(error).__name__, 'status': getattr(error, 'code', None)}
+    jobs = [(q,m) for q in queries for m in ('keyword','vector','hybrid')]
+    for _ in range(protocol['warmup_rounds']):
+        for job in jobs: measured(job)
+    for concurrency in protocol['concurrency']:
+        schedule = jobs * protocol['repetitions']
+        random.Random(protocol['seed'] + concurrency).shuffle(schedule)
+        start = time.perf_counter()
+        with (args.output / f'load-c{concurrency}.jsonl').open('w') as stream:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
+                for row in pool.map(measured, schedule):
+                    stream.write(json.dumps(row,ensure_ascii=False)+'\n')
+        (args.output / f'load-c{concurrency}-duration.json').write_text(json.dumps({'seconds':time.perf_counter()-start,'requests':len(schedule)}))
+        print('Load completed',concurrency,len(schedule),flush=True)
+    raise SystemExit(0)
 chat = request('/api/admin/ai-chat', {'remember': False, 'messages': [
     {'role': 'user', 'content': 'QuartzLatch-317에 대해 알려줘'}]}, tokens['admin'])
 assert 101 in [source['id'] for source in chat['sources']]

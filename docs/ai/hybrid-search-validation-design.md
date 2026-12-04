@@ -105,4 +105,4 @@ E5 모델 리비전은 `614241f622f53c4eeff9890bdc4f31cfecc418b3`, 벡터 차원
 | 5 | 독립 질문의 품질·단일 및 동시 요청 측정 | 모든 문항·모드 판정과 원시 시간·오류 보관 |
 | 6 | 기존 포트폴리오·검증 문서 | 합격·실패·미실행, 장비·SHA·한계와 재현 방법 기록 |
 
-결과는 `tmp/work-comparisons/<실행일>-hybrid-api-independent-set-validation/`에 보관한다. manifest, 독립 문서·질문·정답표, 원시 응답 JSONL, 문항별 결과 CSV와 측정 요약을 연결한다. 현재 설계의 HTTP 구현과 독립 세트 실행 상태는 NOT RUN이다.
+결과는 `tmp/work-comparisons/<실행일>-hybrid-api-independent-set-validation/`에 보관한다. 2026-12-04 공개 회귀 재실행, 독립 세트 v2 60문항과 반복·혼합 동시성 부하를 완료했다. 입력·규칙·코드/JAR 해시는 별도 inputs-v2 폴더, 원시 HTTP·JSONL·환경·집계는 결과 폴더에 보관했다. 전체 목표 중 운영 색인 동기화·후보 진단·전체 deadline 등은 남아 있다. 최신 판정은 [검증 기록](VERIFICATION.md#2026-12-04-독립-질문반복-부하-검증)을 따른다.

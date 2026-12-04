@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readHomeEditorial } from "../src/lib/homeEditorial";
 
 test.describe("home first viewport and payment fail", () => {
   test("home shows featured project links and shop demo label", async ({ page }) => {
@@ -13,11 +14,22 @@ test.describe("home first viewport and payment fail", () => {
     const shopDemo = projects.getByRole("link", { name: "쇼핑몰 데모 →" });
     await expect(shopDemo).toHaveAttribute("href", "/shop");
 
-    const troubleshooting = page.locator("#troubleshooting");
-    await expect(troubleshooting).toBeVisible();
-    await expect(troubleshooting.getByRole("link", { name: "장바구니 정합성 ↗" })).toBeVisible();
-    await expect(troubleshooting.getByRole("link", { name: "인증 갱신과 로그아웃 충돌 ↗" })).toBeVisible();
-    await expect(troubleshooting.getByRole("link", { name: "배포 복구 ↗" })).toBeVisible();
+    const response = await page.request.get(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/api/resume`);
+    expect(response.ok()).toBeTruthy();
+    const resume = await response.json();
+    for (const placement of ["highlights", "troubleshooting", "llm", "cache"]) {
+      const entries = resume.introductions.filter((item: { content: string; title?: string }) => {
+        const parsed = readHomeEditorial(item.content);
+        return parsed.placement === placement && parsed.markdown.trim() && item.title?.trim();
+      });
+      const section = page.locator(`#${placement === "cache" ? "redis-cache" : placement}`);
+      if (!entries.length) {
+        await expect(section).toHaveCount(0);
+      } else {
+        await expect(section).toBeVisible();
+        for (const entry of entries) await expect(section.getByRole("heading", { name: entry.title, exact: true })).toBeVisible();
+      }
+    }
 
     await shopDemo.click();
     await expect(page).toHaveURL(/\/shop$/);

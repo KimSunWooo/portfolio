@@ -153,8 +153,8 @@ export default function MarkdownContent({
           a: ({ href, children }) => (
             <a
               href={href}
-              target="_blank"
-              rel="noreferrer"
+              target={href?.startsWith("#") || (href?.startsWith("/") && !href.startsWith("//")) ? undefined : "_blank"}
+              rel={href?.startsWith("#") || (href?.startsWith("/") && !href.startsWith("//")) ? undefined : "noreferrer"}
               className={[
                 "underline underline-offset-4",
                 "transition-opacity hover:opacity-50",
