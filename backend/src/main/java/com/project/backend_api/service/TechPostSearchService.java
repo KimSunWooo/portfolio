@@ -85,7 +85,7 @@ public class TechPostSearchService {
 
     public record Reference(Integer id, String title, String status, String techStack,
                             String errorMessage, String situation, String resolution) {
-        private static Reference from(CommunityPost post) {
+        static Reference from(CommunityPost post) {
             return new Reference(post.getId(), post.getTitle(), post.getStatus(), post.getTechStack(),
                     post.getErrorMessage(), post.getSituation(), post.getContent());
         }

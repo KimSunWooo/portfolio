@@ -10,14 +10,14 @@
 | Flyway·구매 분석 | V1–V11, prod·verify 설정, DEMO 경계와 SQL 집계 | 기존 MySQL 테스트 및 로컬 측정 확인. 운영 Flyway baseline 0 및 V1–V11 모두 성공 |
 | AI 오류 검색·운영 Chat | TECH·정형 DB·GitHub 근거와 Responses API 호출 구현 | 오류 식별자 뒤 조사 검색 누락을 `5f0f7be`로 수정·배포했다. 백엔드 전체 회귀와 격리 실제 모델 재평가를 완료했다. 결과·비교 한계는 [VERIFICATION](VERIFICATION.md)의 전체 회귀·재평가 절을 따른다. 실제 청구 금액과 운영 TECH 목록은 미확인. |
 | Redis AI 대화 | 관리자별 저장·삭제·복원, TTL·임대 구현 | 기존 격리 Compose의 재시작·교차 인스턴스 성공 확인. 운영 `/data`에 영속 볼륨 연결. AOF 복원, 키 5 → 5 및 관리자 대화 조회 확인 |
-| Vector DB / 모델 Tool Calling | 현재 애플리케이션 호출 경로에서 미구현 | 도입 결정이나 배포 근거 미확인 |
+| Vector DB / 모델 Tool Calling | `e6f9749` 위 작업 트리에 verify 전용 E5·Qdrant 경로와 공통 TECH 검색 서비스 구현. 기본 검색은 keyword. 모델 Tool Calling 미구현 | 격리 HTTP 하이브리드 26/26 순위 재현. 리뷰 보완 후 관련 테스트 22건 PASS. 독립 세트·부하·운영 도입은 미완료. [검증 기록](VERIFICATION.md#2026-12-04-격리-하이브리드-api-1차-검증) |
 | 배포·복구 | 백엔드 Blue-Green, 프런트 교체, 실패 복구 및 이미지 보존 구현 | `2b5b010`의 운영 배포 job 성공과 공개 홈·상품 API·Introduction 반응형 너비를 확인했다. [배포 기록](DEPLOYMENT.md). `5f0f7be`의 재실행 배포와 공개 홈·상품 API HTTP 200을 확인했다. 최신 `f718225`의 실행 중인 프런트·Blue 이미지, Nginx 라우팅과 공개 헬스체크를 확인했다 |
 
 ## 미확인 정보
 
 - 과거 ChatGPT Work 대화와 비공개 메모. 저장소, 과거 커밋에 남은 TECH 자료 및 조회 가능한 CI 기록을 기반으로 정리했다.
 - 운영 Redis의 볼륨 전환 후 별도 재생성 반복과 업무 데이터의 실시간 정합성은 미확인이다. 내부 점검 결과는 [배포 기록](DEPLOYMENT.md)에 있다.
-- Vector DB 또는 모델 Tool Calling의 과거 검토 여부와 저장소 외 기술 선택 이유.
+- Vector DB는 격리 실험 단계이며 운영에 적용하지 않았다. 독립 데이터 일반화 성능과 운영 도입 판단은 미확인이다. 모델 Tool Calling의 저장소 외 과거 검토 여부도 미확인이다.
 - 로컬 CLI에서 세 종류의 자연어 요청이 해당 스킬과 문서를 선택했다. 일반 읽기 전용 세션의 프런트 리뷰어 호출과 SessionStart 시작 훅 실행을 확인했다. 세션 재개 훅은 [VERIFICATION](VERIFICATION.md)의 미실행 범위에 있다.
 
 업무 진입점은 [PROJECT_CONTEXT](PROJECT_CONTEXT.md), 남은 확인은 [ROADMAP](ROADMAP.md), 배포 기록과 운영 확인 범위는 [DEPLOYMENT](DEPLOYMENT.md)에 있다.

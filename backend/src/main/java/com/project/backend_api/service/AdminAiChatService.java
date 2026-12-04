@@ -45,7 +45,7 @@ public class AdminAiChatService {
             .connectTimeout(Duration.ofSeconds(5))
             .build();
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final TechPostSearchService techPostSearchService;
+    private final TechRetrievalService techPostSearchService;
     private final AdminAiKnowledgeService knowledgeService;
     private final String apiKey;
     private final String model;
@@ -55,7 +55,7 @@ public class AdminAiChatService {
             @Value("${OPENAI_API_KEY:}") String apiKey,
             @Value("${OPENAI_MODEL:gpt-6-luna}") String model,
             @Value("${app.ai.responses-url:https://api.openai.com/v1/responses}") URI responsesUrl,
-            TechPostSearchService techPostSearchService,
+            TechRetrievalService techPostSearchService,
             AdminAiKnowledgeService knowledgeService
     ) {
         this.apiKey = apiKey;

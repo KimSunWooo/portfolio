@@ -16,4 +16,6 @@
 
 ## TECH 의미 검색 실험 설계
 
+후속 검증은 Spring의 공통 TECH 검색 서비스를 관리자 대화 API와 verify 전용 평가 API에서 호출하는 구조로 설계했다. 현행 Java 키워드 경로를 직접 재사용하고 독립 사건의 자료·규칙을 실행 전에 고정한다. `e6f9749` 위 작업 트리에서 API 1차 구현과 공개 회귀 세트 HTTP 재현을 완료했다. 기본 검색은 keyword로 유지하고 벡터 클라이언트·평가 API는 `verify & !prod`로 제한한다. 독립 세트와 운영 적용은 별도 후속 단계다. [API와 독립 세트 검증 설계](hybrid-search-validation-design.md)
+
 `f718225`에서 확보한 기준선을 바탕으로 격리 실험의 첫 후보를 MySQL 원본과 Qdrant 파생 색인, 로컬 다국어 E5 임베딩 조합으로 정했다. 운영 채택은 검색 품질과 비용 검증 후 판단한다. [설계 근거와 합격 기준](tech-vector-search-design.md)

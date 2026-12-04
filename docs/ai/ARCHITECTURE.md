@@ -1,6 +1,6 @@
 # 아키텍처와 실행 경로
 
-기준 소스는 `b5c626e`이며 TECH 조사 검색 보완은 그 위 미커밋 작업 트리다. 표의 Java 경로는 [backend/src/main/java/com/project/backend_api](../../backend/src/main/java/com/project/backend_api), 화면 경로는 [frontend/src](../../frontend/src) 기준이다. 테스트 근거는 [VERIFICATION](VERIFICATION.md)에 있다.
+기준 소스는 `e6f9749`이며 격리 하이브리드 검색 추가는 그 위 미커밋 작업 트리다. 표의 Java 경로는 [backend/src/main/java/com/project/backend_api](../../backend/src/main/java/com/project/backend_api), 화면 경로는 [frontend/src](../../frontend/src) 기준이다. 테스트 근거는 [VERIFICATION](VERIFICATION.md)에 있다.
 
 ## 서비스와 데이터
 
@@ -27,6 +27,6 @@
 | 운영 조회·코드 검색 | `service/AdminAiKnowledgeService.java`가 키워드로 서버의 정해진 읽기 조회를 선택한다. 구매·재고·회원·커뮤니티·포트폴리오 근거와 GitHub 트리·허용 파일 조각을 가져온다. 최근 30일 집계는 서울 날짜를 쓴다. GitHub 검색의 `AI_CODE_GITHUB_REF` 기본값은 main이며 지정한 ref에 따라 작업 트리와 출처가 달라질 수 있다. |
 | 모델 호출 | `AdminAiChatService`가 Responses API 입력을 구성하고 민감 문자열 필터, 요청 타임아웃, 출력 한도, 모델·토큰 메타데이터를 처리한다. 현재 payload에서 모델용 tools 등록 및 function-call 실행 루프가 확인되지 않는다. 구매 분석 자연어 필터는 `purchase/PurchaseAnalyticsQueryParser.java`에서 정규식과 키워드로 변환한다. |
 | 대화 복구 | `service/AdminAiConversationStore.java`가 내부 관리자 ID 기준 Redis JSON 스냅샷과 Lua 임대로 읽기·저장·초기화를 처리한다. 기본 TTL 7일, 임대 120초, 최대 20턴을 저장하고 모델 입력은 별도 상한을 적용한다. 중복 진행과 지연 저장은 409, 저장소 오류는 503 경로가 있다. [Redis 설계·검증 원본](redis-conversation-store.md) |
-| Vector DB | 빌드 의존성과 현재 검색 구현에서 임베딩 생성·색인, 벡터 저장소, 유사도 검색 경로가 확인되지 않는다. 현재 근거 검색은 TECH 키워드, DB 정형 조회, GitHub 파일 검색이다. |
+| Vector DB | `TechRetrievalService`를 대화 서비스와 평가 API가 공유한다. 기본 keyword 모드는 기존 `TechPostSearchService`에 위임한다. `TechVectorClient`와 `AdminAiSearchVerificationController`는 `verify & !prod`에서만 등록한다. E5 384차원·Qdrant exact 검색 후보를 MySQL TECH 원문 해시로 재검증한 뒤 임계값·식별자 필터·RRF 60으로 최대 3건을 반환한다. 벡터 실패 시 hybrid는 keyword로 폴백하고 vector는 503을 반환한다. 격리 Compose와 합성 색인 실행기는 `ops/tests/fixtures/hybrid/`, `ops/tests/run-hybrid-search-checks.py`에 있다. 운영 색인 동기화는 미구현이다. |
 
 메시징은 기본 비활성 옵션이다. 비밀번호 변경 RabbitMQ Outbox는 변경과 같은 DB 트랜잭션에 기록하며, Kafka 상품 상세 조회 이벤트는 구매 집계 경로와 별개다. 적용과 장애 경계는 [구현·설명 대조의 메시징 절](../implementation-scope.md#메시징)을 참조한다.

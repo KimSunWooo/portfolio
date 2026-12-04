@@ -1,0 +1,60 @@
+# Use a unique -p project and a downloaded, revision-pinned model directory.
+services:
+  backend:
+    image: amazoncorretto:21-alpine-jdk
+    volumes:
+      - ../../../../backend/build/libs/backend-api-0.0.1-SNAPSHOT.jar:/app.jar:ro
+    command:
+      - java
+      - -jar
+      - /app.jar
+      - --spring.profiles.active=verify
+      - --spring.datasource.url=jdbc:mysql://mysql:3306/portfolio_verify?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      - --spring.data.redis.host=redis
+      - --spring.data.redis.port=6379
+      - --app.ai.responses-url=http://mock-openai:8079/v1/responses
+      - --app.ai.search.mode=hybrid
+      - --app.ai.search.embedding-url=http://embedding:8091/embed
+      - --app.ai.search.qdrant-url=http://qdrant:6333
+    environment:
+      OPENAI_API_KEY: verify-placeholder
+      OPENAI_MODEL: verify-model
+    ports: ["127.0.0.1::8080"]
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_started}
+      embedding: {condition: service_healthy}
+      qdrant: {condition: service_started}
+      mock-openai: {condition: service_started}
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: verify-db
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: portfolio_verify
+    tmpfs: [/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysql", "--protocol=TCP", "-h", "127.0.0.1", "-uroot", "-pverify-db", "-e", "SELECT 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  redis:
+    image: redis:7-alpine
+    tmpfs: [/data]
+  qdrant:
+    image: qdrant/qdrant:v1.15.5
+    tmpfs: [/qdrant/storage]
+  embedding:
+    build: .
+    volumes:
+      - ${HYBRID_MODEL_DIR:?Set pinned E5 directory}:/model:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8091/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+  mock-openai:
+    image: python:3.12-alpine
+    volumes:
+      - ../mock-openai-responses.py:/fixture.py:ro
+    command: ["python", "/fixture.py", "--bind", "0.0.0.0"]

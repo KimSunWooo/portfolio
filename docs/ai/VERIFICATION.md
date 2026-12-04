@@ -2,6 +2,24 @@
 
 PASS와 FAIL은 실행 결과다. NOT RUN은 해당 환경과 기준에서 실행하지 않은 확인 항목이다. 이 문서의 과거 CI 성공은 연결한 SHA·실행에 적용된다.
 
+## 2026-12-04 격리 하이브리드 API 1차 검증
+
+기준 `e6f9749` 위 미커밋 작업 트리다. 12월 3일 실행한 Spring verify HTTP 결과와 12월 4일 리뷰 보완 후 회귀 결과를 구분한다. 운영 배포는 수행하지 않았다.
+
+- PASS · 합성 TECH 8건, 고정 26문항 × keyword/vector/hybrid = 78회 HTTP 요청. 하이브리드 반환 ID와 순위가 기존 오프라인 재현과 26/26 일치했다. keyword/vector는 모드 유지 여부를 검사했으며 별도 순위 일치 판정은 하지 않았다.
+- PASS · 비인증·일반 회원 403, 잘못된 입력 400, Responses 스텁을 통한 기존 대화 API 출처, 원문 해시 변경·TECH 이탈·삭제 시 출처 제외, Qdrant 중단 시 hybrid 키워드 폴백 및 vector 503. 실제 E5·Qdrant·MySQL을 사용했고 답변 생성만 스텁이다.
+- 원시 결과: 로컬 `tmp/work-comparisons/2026-12-03-hybrid-api-regression-attempt-2/{checks,http-results}.json`. 1차 실행은 DB를 유지한 백엔드 재생성 후 검증 계정 파일이 생성되지 않아 실패했다. 전용 임시 Compose를 재생성해 2차 실행을 완료했다.
+- PASS · 최종 리뷰에서 관리자 DB 권한 조회 실패를 503으로 변환하고, 검증 계정 파일의 준비 확인을 추가했다. JAR 빌드 및 관련 테스트 22건, 실패·오류·건너뜀 0건. DB 오류와 관리자 역할 회수 시 검색을 호출하지 않는 단위 테스트를 포함한다.
+- 실행 명령: `cd backend && ./gradlew bootJar test --tests '*TechRetrievalServiceTest' --tests '*TechPostSearchServiceTest' --tests '*AdminAiChatServiceTest' --tests '*AdminAccessWebTest' --tests '*AdminAiSearchVerificationControllerTest' --no-daemon`.
+- NOT RUN · 최종 리뷰 보완 후 전체 HTTP 재실행 및 실제 MySQL 단절 시험. 재개 시 `/tmp`의 E5 모델 캐시와 실행 컨테이너가 없어 이전 HTTP 증거와 최신 단위 테스트를 분리해 기록한다.
+- NOT RUN · 독립 60문항, 반복·동시성 부하 및 종단간 지연 합격 판정, 임베딩 장애·본문 지연, prod 프로필의 API 미등록 실행 검증. 78회의 단발 응답 시간은 성능 합격 근거로 사용하지 않는다.
+
+후속 실행은 [구조 설계](hybrid-search-validation-design.md)를 따른다. 모델 리비전 검증, 후보별 제외 사유와 점수, 색인 세대 관리, 전체 요청 deadline은 아직 구현을 보완해야 한다. 현재 벡터 호출 1초와 DB 트랜잭션 1초 설정은 인증 DB 연결 대기까지 포함하는 전체 요청 상한이 아니다.
+
+## 2026-12-03 하이브리드 API·독립 세트 검증 구조 설계
+
+기준은 `e6f9749`이며 설계 문서는 그 위 작업 트리다. 현행 `AdminAiChatService`의 TECH 검색 호출과 관리자 인가·verify 설정을 대조하고 [검증 구조 설계](hybrid-search-validation-design.md)를 작성했다. 별도 사건 12건·질문 60건과 지연 목표는 첫 실행 전에 확정할 제안이다. 설계 당시 API 구현과 실행은 NOT RUN이며, 후속 API 검증은 위 12월 4일 절에 기록했다. 독립 세트 생성·해시 고정 및 실행은 아직 NOT RUN이다.
+
 ## 2026-12-03 TECH 벡터 DB 설계 검토
 
 [설계 및 포트폴리오 사례](tech-vector-search-design.md)의 도입 근거를 고정 입력 해시와 키워드 검색 원시 측정으로 재검산했다(PASS). 설계 검토 당시 격리 벡터 검색 실측은 NOT RUN이며, 후속 결과는 하이브리드 검색 재현 절에 기록했다. 항목별 확인 결과와 후속 테스트 조건은 로컬 `tmp/work-comparisons/2026-12-03-tech-vector-database-design-validation/design-review.md`에 보관했다.
