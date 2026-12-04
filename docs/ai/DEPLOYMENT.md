@@ -1,5 +1,16 @@
 # 배포와 복구
 
+## 2026-12-04 CMS 랜딩 개편 운영 배포
+
+- 승인: 사용자의 ‘커밋 및 배포’ 요청에 따라 대상 main SHA·자동 배포 경로·서비스 영향·복구 기준을 안내한 뒤 실행했다.
+- 커밋: 구현 `255322d`, 원격 README 변경을 보존 병합한 배포 SHA `acfb17037a3819b639705740253d7f22ad522cac`. main과 작업 브랜치 푸시 완료. `backend/**`, `frontend/**`, `ops/**` 변경으로 자동 배포했다.
+- 결과: [Actions #86](https://github.com/KimSunWooo/portfolio/actions/runs/47310554331)의 backend-tests·frontend-checks·verify-deploy·build-and-push·deploy 5개 작업 모두 성공.
+- 운영 확인: 프런트 컨테이너 `7865b2459e58`과 Green 백엔드 `db080d5ff18e`의 이미지 태그가 모두 배포 SHA와 일치한다. Nginx는 `127.0.0.1:8082`로 라우팅한다. 기존 릴리스 `f718225`의 Blue 슬롯에서 전환했다.
+- 보존 확인: Redis ID `fbd82922ee3a` 및 `portfolio_redis-data:/data` 마운트가 배포 전후 동일하고 `PONG`을 반환했다. 운영 DB 마이그레이션 추가·스키마 변경·운영 벡터 활성화는 없다. 운영 검색은 keyword다.
+- 공개·관리자 검증: 홈·상품 API HTTP 200, CMS 성과·트러블슈팅·LLM·캐시 섹션과 기존 자기소개 분리, 내부 링크 같은 탭 이동, 1440/768/390/360px 표시 PASS. 실제 관리자 로그인으로 새 위치 선택 편집기를 확인하고 로그아웃 HTTP 200을 확인했다. 해당 검증에서 콘텐츠는 수정하지 않았다.
+- 롤백: 실행 없음. 기존 배포 스크립트의 이전 이미지·슬롯·Nginx manifest 복구가 준비돼 있으며 DB/CMS 콘텐츠 복구는 별도다.
+- 근거: [검증 기록](VERIFICATION.md#2026-12-04-cms-기반-랜딩-개편), 로컬 `tmp/work-comparisons/2026-12-04-landing-production-deployment/`의 `deployment.json`, `live-checks.json`, 익명 화면 캡처. 확인 시각 KST 2026-12-04 19:05경.
+
 ## 경로와 환경
 
 - [deploy.yml](../../.github/workflows/deploy.yml)은 수동 실행 또는 경로 필터를 충족하는 main push에서 검증 후 같은 커밋 SHA로 백엔드·프런트 이미지를 만들어 배포한다. 스크립트와 관련 운영 파일을 EC2에 전달한다.

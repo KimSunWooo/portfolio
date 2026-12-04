@@ -1,6 +1,6 @@
 # 아키텍처와 실행 경로
 
-기준 소스는 `e6f9749`이며 격리 하이브리드 검색 추가는 그 위 미커밋 작업 트리다. 표의 Java 경로는 [backend/src/main/java/com/project/backend_api](../../backend/src/main/java/com/project/backend_api), 화면 경로는 [frontend/src](../../frontend/src) 기준이다. 테스트 근거는 [VERIFICATION](VERIFICATION.md)에 있다.
+기준 소스와 운영 애플리케이션은 `acfb170`이다. CMS 기반 랜딩과 격리 하이브리드 검증 코드를 포함하며 운영 검색 모드는 keyword다. 표의 Java 경로는 [backend/src/main/java/com/project/backend_api](../../backend/src/main/java/com/project/backend_api), 화면 경로는 [frontend/src](../../frontend/src) 기준이다. 테스트 근거는 [VERIFICATION](VERIFICATION.md)에 있다.
 
 ## 서비스와 데이터
 
