@@ -12,3 +12,7 @@ approvals_reviewer = "user"
 
 [sandbox_workspace_write]
 network_access = false
+
+# 프로젝트 로컬 전문 역할. 기존 전역·reviewer 설정을 보존한다.
+[agents]
+max_concurrent_threads_per_session = 2

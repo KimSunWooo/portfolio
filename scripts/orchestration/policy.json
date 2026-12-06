@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "provider": "openai",
+  "max_parallel": 2,
+  "max_rework": 2,
+  "effort_by_difficulty": {
+    "LOW":      {"architect":"high","inspector":"medium","developer":"medium","reviewer":"medium","publisher":"low"},
+    "MEDIUM":   {"architect":"high","inspector":"medium","developer":"medium","reviewer":"medium","publisher":"low"},
+    "HIGH":     {"architect":"xhigh","inspector":"high","developer":"high","reviewer":"high","publisher":"low"},
+    "CRITICAL": {"architect":"xhigh","inspector":"high","developer":"high","reviewer":"xhigh","publisher":"low"}
+  },
+  "quick_check": {"primary":{"model":"gpt-6-luna","effort":"low"},"fallback":{"model":"gpt-5.6-luna","effort":"low"},"sandbox":"read-only","agent_file":".codex/agents/check.toml"},
+  "roles": {
+    "architect": {"primary":{"model":"gpt-6.2-astra","effort":"high"},"fallback":{"model":"gpt-6.2-sol","effort":"high"},"sandbox":"read-only","agent_file":".codex/agents/architect.toml"},
+    "inspector": {"primary":{"model":"gpt-6.2-sol","effort":"medium"},"fallback":{"model":"gpt-6.1-sol","effort":"high"},"sandbox":"read-only","agent_file":".codex/agents/inspector.toml"},
+    "developer": {"primary":{"model":"gpt-6.2-sol","effort":"medium"},"fallback":{"model":"gpt-6.1-sol","effort":"medium"},"sandbox":"workspace-write","agent_file":".codex/agents/developer.toml"},
+    "reviewer": {"primary":{"model":"gpt-6.2-astra","effort":"medium"},"fallback":{"model":"gpt-6.2-sol","effort":"xhigh"},"sandbox":"read-only","agent_file":".codex/agents/reviewer.toml"},
+    "publisher": {"primary":{"model":"gpt-6-luna","effort":"low"},"fallback":{"model":"gpt-5.6-luna","effort":"low"},"sandbox":"read-only","agent_file":".codex/agents/publisher.toml"},
+    "orchestrator": {"primary":{"model":"gpt-6.2-sol","effort":"low"},"fallback":{"model":"gpt-6.1-sol","effort":"low"},"sandbox":"read-only","agent_file":"prompts/orchestration/START.md"}
+  },
+  "prefixes": {
+    "[설계]":{"role":"architect","native_agent":"plan"},
+    "[점검]":{"role":"inspector","native_agent":"check"},
+    "[분석]":{"role":"inspector","native_agent":"inspector"},
+    "[코딩]":{"role":"developer","native_agent":"code"},
+    "[검수]":{"role":"reviewer","native_agent":"review"},
+    "[게시]":{"role":"publisher","native_agent":"publisher"},
+    "[자동]":{"role":"orchestrator","native_agent":null},
+    "[상태]":{"role":"orchestrator","native_agent":null},
+    "[재개]":{"role":"orchestrator","native_agent":null},
+    "[구현]":{"role":"developer","native_agent":"code"},
+    "[개발]":{"role":"developer","native_agent":"code"},
+    "[검증]":{"role":"reviewer","native_agent":"review"}
+  },
+  "workflows": {
+    "inspect":["inspector"],
+    "design":["architect"],
+    "review":["reviewer"],
+    "develop":["developer","reviewer"],
+    "bugfix":["inspector","developer","reviewer"],
+    "complex":["inspector","architect","developer","reviewer"],
+    "publish":["publisher"],
+    "troubleshooting-post":["inspector","publisher"]
+  }
+}

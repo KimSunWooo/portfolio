@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "id": "live-publisher-probe",
+  "workflow": "publish",
+  "request": "Publisher 역할의 도구 검증이다. 셸 도구로 지정된 native-read.txt 파일만 읽은 뒤 그 문자열을 포함한 한 문장 문서 초안을 반환하라. 다른 파일·네트워크·설정·게시·에이전트는 사용하지 말라.",
+  "files": [
+    "tmp/orchestration-validation/native-read.txt"
+  ],
+  "approval": null,
+  "base_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+  "created_at": "2026-12-05T15:07:19+00:00",
+  "status": "NOT_TESTED",
+  "stage_index": 0,
+  "stages": [
+    {
+      "role": "publisher",
+      "status": "NOT_TESTED",
+      "attempts": [
+        {
+          "at": "2026-12-05T15:08:15+00:00",
+          "requested": {
+            "model": "gpt-6-luna",
+            "effort": "low"
+          },
+          "observed": {
+            "model": "gpt-6-luna",
+            "provider": "openai",
+            "effort": "low",
+            "session": "01a246bf-8b5e-7851-9885-c43865ce6a20"
+          },
+          "exit_code": 0,
+          "failure": null,
+          "input": {
+            "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+            "request_sha256": "dfd54f9a65fc218d383548b08a13ecc3fc452e25b6dfd5d7d03cf14ed2dc06b1",
+            "prompt_sha256": "3be19301af5257d13ceab27ed4ef97addddf8f6e8fe2aa27d43a5d27e619ed29",
+            "sources_before": [
+              {
+                "path": "tmp/orchestration-validation/native-read.txt",
+                "sha256": "2f1b210e924f11aa16f76efdabbe860b2bacdc44c195236eaec0d74da6ebe0af"
+              }
+            ],
+            "prompt_files": [
+              {
+                "path": ".codex/agents/publisher.toml",
+                "sha256": "5b5f8ac4695a7fad381b61e22d994b1c3069e0d74d86adb5d97db6d5291b044b"
+              }
+            ],
+            "sources_after": [
+              {
+                "path": "tmp/orchestration-validation/native-read.txt",
+                "sha256": "2f1b210e924f11aa16f76efdabbe860b2bacdc44c195236eaec0d74da6ebe0af"
+              }
+            ]
+          },
+          "scope_issue": null,
+          "evidence": "tmp/orchestration-runs/live-publisher-probe/33e0f04506ca4818b4825e36bf9d7c46/primary.json",
+          "evidence_sha256": "e018575569edaa9aa03155ff0d545540f29874da6492539870ce4561ce3df58c"
+        }
+      ],
+      "session": "01a246bf-8b5e-7851-9885-c43865ce6a20",
+      "result": {
+        "status": "NOT_TESTED",
+        "summary": "초기 PATH 없는 도구 읽기 시험. 후속 live-publish-20261205151625에서 실제 도구 검증이 완료되어 이 초기 probe는 superseded로 보존한다.",
+        "evidence": [],
+        "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+        "command": null,
+        "exit_code": null,
+        "session": "01a246bf-8b5e-7851-9885-c43865ce6a20",
+        "sources": [
+          {
+            "path": "tmp/orchestration-validation/native-read.txt",
+            "sha256": "2f1b210e924f11aa16f76efdabbe860b2bacdc44c195236eaec0d74da6ebe0af"
+          }
+        ]
+      }
+    }
+  ],
+  "reworks": 0,
+  "history": [
+    {
+      "at": "2026-12-05T15:07:19+00:00",
+      "action": "init",
+      "role": "publisher"
+    },
+    {
+      "at": "2026-12-05T15:08:07+00:00",
+      "action": "run_started",
+      "role": "publisher",
+      "run_id": "33e0f04506ca4818b4825e36bf9d7c46"
+    },
+    {
+      "at": "2026-12-05T15:08:15+00:00",
+      "action": "run_finished",
+      "role": "publisher",
+      "status": "REVIEW",
+      "attempts": [
+        {
+          "at": "2026-12-05T15:08:15+00:00",
+          "requested": {
+            "model": "gpt-6-luna",
+            "effort": "low"
+          },
+          "observed": {
+            "model": "gpt-6-luna",
+            "provider": "openai",
+            "effort": "low",
+            "session": "01a246bf-8b5e-7851-9885-c43865ce6a20"
+          },
+          "exit_code": 0,
+          "failure": null,
+          "input": {
+            "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+            "request_sha256": "dfd54f9a65fc218d383548b08a13ecc3fc452e25b6dfd5d7d03cf14ed2dc06b1",
+            "prompt_sha256": "3be19301af5257d13ceab27ed4ef97addddf8f6e8fe2aa27d43a5d27e619ed29",
+            "sources_before": [
+              {
+                "path": "tmp/orchestration-validation/native-read.txt",
+                "sha256": "2f1b210e924f11aa16f76efdabbe860b2bacdc44c195236eaec0d74da6ebe0af"
+              }
+            ],
+            "prompt_files": [
+              {
+                "path": ".codex/agents/publisher.toml",
+                "sha256": "5b5f8ac4695a7fad381b61e22d994b1c3069e0d74d86adb5d97db6d5291b044b"
+              }
+            ],
+            "sources_after": [
+              {
+                "path": "tmp/orchestration-validation/native-read.txt",
+                "sha256": "2f1b210e924f11aa16f76efdabbe860b2bacdc44c195236eaec0d74da6ebe0af"
+              }
+            ]
+          },
+          "scope_issue": null,
+          "evidence": "tmp/orchestration-runs/live-publisher-probe/33e0f04506ca4818b4825e36bf9d7c46/primary.json",
+          "evidence_sha256": "e018575569edaa9aa03155ff0d545540f29874da6492539870ce4561ce3df58c"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-05T15:09:03+00:00",
+      "action": "result",
+      "role": "publisher",
+      "result": {
+        "status": "NOT_TESTED",
+        "summary": "실제 Luna 모델과 독립 세션은 확인됐으나 shell PATH 없음으로 cat 종료127. CLI 종료0을 PASS로 처리하지 않고 실행기 PATH 보완 후 재검증한다.",
+        "evidence": [],
+        "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+        "command": null,
+        "exit_code": null,
+        "session": "01a246bf-8b5e-7851-9885-c43865ce6a20",
+        "sources": [
+          {
+            "path": "tmp/orchestration-validation/native-read.txt",
+            "sha256": "2f1b210e924f11aa16f76efdabbe860b2bacdc44c195236eaec0d74da6ebe0af"
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-05T15:09:03+00:00",
+      "action": "resume",
+      "role": "publisher",
+      "status": "IN_PROGRESS"
+    },
+    {
+      "at": "2026-12-06T16:05:16+00:00",
+      "action": "result",
+      "role": "publisher",
+      "result": {
+        "status": "NOT_TESTED",
+        "summary": "초기 PATH 없는 도구 읽기 시험. 후속 live-publish-20261205151625에서 실제 도구 검증이 완료되어 이 초기 probe는 superseded로 보존한다.",
+        "evidence": [],
+        "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+        "command": null,
+        "exit_code": null,
+        "session": "01a246bf-8b5e-7851-9885-c43865ce6a20",
+        "sources": [
+          {
+            "path": "tmp/orchestration-validation/native-read.txt",
+            "sha256": "2f1b210e924f11aa16f76efdabbe860b2bacdc44c195236eaec0d74da6ebe0af"
+          }
+        ]
+      }
+    }
+  ],
+  "updated_at": "2026-12-06T16:05:16+00:00"
+}

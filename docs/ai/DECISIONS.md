@@ -1,5 +1,15 @@
 # 기술 결정과 근거
 
+## 오케스트레이션의 동적 실행과 관측 경계
+
+2차부터 난이도 선택은 기존 Wrapper의 명시적 CLI 모델/effort로 구현한다. 네이티브 기본 TOML/부모 권한과 별개다. 알려진 자격·과거 대화·PM 실행기와 상태를 보호하고, 보고서/테스트는 run별 artifact 경로에 쓴다. 남은 프로세스 종료를 확인하지 못하면 재실행하지 않으며 JSON 정상 완료 없는 exit0도 성공으로 승격하지 않는다. 실제 JSONL에 없는 model/effort/token/비용은 null이다. 품질을 유지한 최소 비교에서 절감이 관측되지 않았으므로 비용 절감률을 산출하지 않는다. [근거와 제한](orchestration/PHASE2.md)
+
+## 프로젝트 로컬 개발 오케스트레이션
+
+`cf13f85` 위 작업 트리에서 기존 ChatGPT 인증과 프로젝트 custom agents를 사용한다. 네이티브 역할 설정과 상태·증거·제한 fallback을 다루는 별도 CLI 실행기를 구분한다. 역할 TOML로 부모 권한/provider를 바꿀 수 없으므로 독립 실행기는 명시적인 읽기 sandbox 또는 PM 상태를 보호하는 process-local permission profile을 적용한다. 전역 config와 기존 Combo를 보존하며, 미기동 OmniRoute를 사용 가능한 모델로 추정하거나 역할별 실라우팅으로 보고하지 않는다. [조사](orchestration/PHASE0.md), [설계와 한계](orchestration/ARCHITECTURE.md), [실검증](orchestration/VALIDATION.md)
+
+## 서비스 기술 결정
+
 | 결정 | 저장소에서 확인한 이유와 적용 범위 | 근거 |
 | --- | --- | --- |
 | 병합 멱등성을 MySQL 트랜잭션에 기록 | 재전송·프로세스 교체 시에도 같은 연산을 한 번 반영한다. 요청 키가 있는 병합의 UNIQUE 제약 및 본문 해시를 사용한다. | `350590a`, [README 장바구니 절](../../README.md#1-장바구니-병합-재전송으로-인한-수량-중복-반영-방지) |

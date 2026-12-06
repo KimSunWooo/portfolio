@@ -1,5 +1,39 @@
 # Project Overview
 
+<!-- routing-keywords-v1 -->
+## 개발·운영 작업 오케스트레이션
+
+이 규칙은 서비스 내부 LLM Assistant가 아니라 Codex 개발 환경에 적용한다. [실행 구조](docs/ai/orchestration/ARCHITECTURE.md), [라우팅](docs/ai/orchestration/ROUTING.md), [모델 정책](docs/ai/orchestration/MODEL_POLICY.md)을 따른다.
+
+사용자 메시지 첫 글자부터 접두어가 일치하면, 메인 에이전트는 아래 네이티브 역할을 현재 턴에서 한 번 호출하고 결과를 기다린다. 기존 plan/code/review/check 이름과 의미를 보존한다. 접두어와 위임 지시를 제거한 본문·필요 파일·요약·인수 기준만 전달한다. 위임받은 역할은 라우팅을 재적용하지 않는다.
+
+| 접두어 | 네이티브 호출 이름 | 전문 책임 |
+| --- | --- | --- |
+| [설계] | plan | Architect: 분석·설계·인수 기준, 기능 코드 수정 금지 |
+| [점검] | check | Inspector의 빠른 점검: 핵심 3줄, 기능 변경 금지 |
+| [분석] | inspector | 상세 코드·시스템·원인 분석, 기능 변경 금지 |
+| [코딩], [구현], [개발] | code | Developer: 승인 범위 구현 |
+| [검수], [검증] | review | Reviewer: 별도 세션의 독립 검증, 직접 수정 금지 |
+| [게시] | publisher | Publisher: 문서·CMS 콘텐츠, 승인 없는 운영 등록 금지 |
+| [자동] | 메인 Orchestrator | 필요한 단계만 선택해 전문 역할에 순차 위임 |
+| [상태] | 메인 Orchestrator | 현재 Git·작업 상태·근거 확인 |
+| [재개] | 메인 Orchestrator | 상태·Git·근거를 읽고 미완료 단계 재개 |
+
+접두어가 없는 요청은 메인이 의도를 분류하고 필요한 역할 하나부터 위임한다. 단순 일반 대화·상태 기록은 메인이 처리할 수 있다. 긴 원인 분석은 inspector, 설계는 architect, 구현은 developer, 검수는 reviewer를 직접 선택할 수 있다. 설계·점검·게시만 요청했으면 기능 개발로 확장하지 않는다. 호출 도구나 역할이 로드되지 않았으면 직접 수행으로 위임 성공을 대체하지 말고 제한을 밝힌다. 프로젝트 역할을 새로 추가한 기존 세션은 재시작이 필요할 수 있다.
+
+- 역할 파일은 `.codex/agents/`에 있고 provider·권한·승인 설정은 부모에게서 상속한다. 역할 지침만으로 읽기 전용 샌드박스가 생기지 않는다. 실제 읽기 전용 실행이 필요하면 `scripts/orchestration/portfolio.py run`의 독립 read-only 실행을 사용한다.
+- 독립 업무에 한해 최대 2개를 병렬 실행한다. 동일 파일 소유권을 겹치게 배정하지 않는다. 하위 역할의 재귀 위임은 금지한다.
+- 전체 대화·전체 저장소를 매번 넘기지 않는다. Git diff·기존 설계·검증 기록과 지정 파일을 재사용한다. 토큰/비용은 실제 제공되는 값만 기록하며 절감률을 추정하지 않는다.
+- 난이도·호출 최소화는 `portfolio.py plan`과 [2차 검증](docs/ai/orchestration/PHASE2.md)을 따른다. `[점검]`의 Luna/low·3줄 의미는 보존한다. Wrapper는 작업별 LOW/MEDIUM/HIGH/CRITICAL의 실제 CLI effort를 선택한다. 네이티브 TOML은 기본 프로필이며 고난도 동적 선택과 OS 권한 보장이 필요하면 Wrapper를 사용한다. 단순 작업에 설계 역할을 추가하지 않으며, 근거가 충분한 트러블슈팅 문서는 Publisher만 호출한다. 고위험 코드 변경의 독립 Reviewer를 생략하지 않는다.
+- 기존 OmniRoute `studio-auto`, 전역 Codex 설정과 외부 provider는 자동 변경하지 않는다. 외부 모델에 소스·민감자료를 보내지 않는다. 현 로컬 실행기는 기존 ChatGPT 인증만 사용한다.
+- 일반 개발은 Developer → 별도 Reviewer, 오류 수정은 필요할 때 Inspector → Developer → Reviewer, 복잡한 개발만 Inspector → Architect → Developer → Reviewer다. 단순 콘텐츠는 Publisher, 트러블슈팅 게시 초안은 추가 조사가 필요한 경우만 Inspector → Publisher다. 기존 근거가 충분하면 Publisher만 실행한다. [상세 workflow](docs/ai/orchestration/WORKFLOWS.md)
+- 검수 FAIL 시 Developer 재작업과 독립 재검수는 최대 2회다. 이후 FAIL이면 BLOCKED로 중단한다. 실행 오류와 품질 FAIL을 구분하며 모델 전환으로 품질 FAIL을 숨기지 않는다.
+- 메인 PM만 `docs/ai/orchestration/tasks/*.json`을 갱신한다. 작업 ID·요청·단계·역할·모델·시간·파일·검증 명령/종료코드·증거·블로커·다음 단계·Git SHA·사용자 승인 범위를 기록한다. 승인 메모나 PASS 플래그 자체는 사용자 승인/실행 증거를 대체하지 않는다.
+- CLI 종료 0이나 에이전트 자기보고만으로 완료하지 않는다. 실제 검증 근거를 확인하고 PASS를 기록한 뒤 다음 단계로 이동한다. 중단 시 완료된 단계는 반복하지 않고 기록의 SHA·증거 최신성을 먼저 확인한다.
+- 운영 게시물·DB·AWS·배포·Git push는 요청별 명시 승인 범위에서만 처리한다. 테스트를 위해 운영 상태를 변경하지 않는다. Publisher는 승인된 CMS/인증 API를 우선하며 직접 DB 수정은 금지한다.
+
+작업 상태 기록·재개 명령과 검증 결과는 [사용 방법](docs/ai/orchestration/ROUTING.md), [실행 검증](docs/ai/orchestration/VALIDATION.md)을 참조한다. 기존 `scripts/codex/run.sh`는 새 부모 세션의 업무별 모델 선택기로 그대로 유지하며, 현재 턴의 하위 역할 라우팅과 구분한다.
+
 이 프로젝트는 관리자 CMS, 커뮤니티,
 이커머스 및 AI 운영 Assistant를 포함하는
 풀스택 웹 서비스이다.

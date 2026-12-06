@@ -12,6 +12,7 @@
 | 배포 준비와 복구, 운영 확인 범위 | [DEPLOYMENT](DEPLOYMENT.md) |
 | 명령, 최신 점검 결과와 과거 실행 기록 | [VERIFICATION](VERIFICATION.md) |
 | 남은 확인과 개선 후보 | [ROADMAP](ROADMAP.md) |
+| 개발·운영 Codex 역할·모델·작업 상태 | [오케스트레이션](orchestration/ARCHITECTURE.md), [사용법](orchestration/ROUTING.md), [최초 검증](orchestration/VALIDATION.md), [2차 실사용 검증](orchestration/PHASE2.md) |
 
 서비스 설명과 로컬 실행은 [README](../../README.md), API는 [백엔드 API 문서](../../backend/README_API.md)에서 시작한다. 구현 판단은 현재 소스와 마이그레이션을 우선한다. [구현·설명 대조](../implementation-scope.md)와 [콘텐츠 후속 설계](../follow-up-content-workflow.md)는 작성 시점의 기록이다. 특히 결제 JVM 잠금은 DB 클레임으로 바뀌었고 V10에서 프로젝트 설명 이력·복원이 추가됐다. 상세 운영 기록과 측정 원본은 관련 문서에서 연결한다.
 

@@ -1,5 +1,13 @@
 # 검증 기록과 실행 방법
 
+## 2026-12-07 오케스트레이션 2차 실사용 검증
+
+역할별 실제 Codex sandbox fixture, 프로세스 중단·재개·동시성·독립 재작업 fixture, 실제 ChatGPT 기반 A/B/C 3조건의 사용량·정확한 결과 파일을 확인했다. 접두어/동적 프로필/JSONL 사용량과 새 검수 이력은 [2차 단일 원본](orchestration/PHASE2.md)에 있다. VS Code 직접 입력·실 provider 장애·OmniRoute 실연동과 실제 운영 작업은 통과했다고 보고하지 않는다.
+
+## 2026-12-07 프로젝트 로컬 오케스트레이션
+
+offline 회귀 29건, 실제 5역할 모델·도구·독립 세션과 마지막 fixture 경계 검수 PASS를 확인했다. 전역 설정/App Studio/기존 Combo 및 서비스 소스 불변을 대조했다. OmniRoute 실연동은 BLOCKED이며 IDE 전체 입력·실 provider fallback 등은 NOT_TESTED다. 실행 명령·종료코드·근거 위치와 초기 FAIL/재작업/재개 이력은 [단일 검증 원본](orchestration/VALIDATION.md)을 따른다. 애플리케이션 회귀·운영 재배포는 이 설정 작업에서 수행하지 않았다.
+
 PASS와 FAIL은 실행 결과다. NOT RUN은 해당 환경과 기준에서 실행하지 않은 확인 항목이다. 이 문서의 과거 CI 성공은 연결한 SHA·실행에 적용된다.
 
 ## 2026-12-04 CMS 기반 랜딩 개편

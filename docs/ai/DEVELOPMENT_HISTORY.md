@@ -1,5 +1,15 @@
 # 개발 이력
 
+## 2026-12-07 오케스트레이션 2차 고도화
+
+기존 미커밋 설정을 보존하고 `[분석]`, 난이도별 실제 CLI 프로필, 산출물 전용 쓰기, JSONL 관측 사용량/통계와 중단/재작업 검증을 추가했다. 임시 fixture에서 5역할 권한과 동일 오탈자 A/B/C 3조건을 실측했다. 세 조건 품질은 PASS이나 토큰 절감은 관측되지 않았고 JSON 모드의 실제 모델·추론은 미노출/null이다. 독립 검수에서 발견한 결함과 최대 2회 재작업 이력, 최종 상태는 [2차 원본](orchestration/PHASE2.md)을 따른다. 서비스·운영·전역·App Studio·Combo·Git 원격은 변경하지 않았다.
+
+## 2026-12-07 개발·운영 오케스트레이션
+
+기준 `cf13f85` 위 미커밋 작업이다. App Studio를 읽기 전용 참조해 프로젝트 로컬 5역할·접두어·모델 정책·작업 상태·재개·독립 검수·제한 fallback을 구축했다. 29개 offline 회귀와 실제 5역할 도구/모델 검증, fixture 경계 재작업의 독립 검수 PASS를 확인했다. 새 유료 API·운영 게시·배포·애플리케이션 변경은 수행하지 않았다. 실제 완료/외부 BLOCKED/NOT_TESTED는 [검증 원본](orchestration/VALIDATION.md)에 구분한다.
+
+## 커밋별 이력
+
 현재 브랜치 조상과 관련 파일의 커밋을 근거로 정리했다. 커밋별 변경은 `git show <SHA>`, 파일별 이력은 `git log -- <경로>`로 확인한다. 원인과 회귀 근거는 [TROUBLESHOOTING](TROUBLESHOOTING.md) 및 [VERIFICATION](VERIFICATION.md)에 있다.
 
 | 커밋 | 확인된 변화 |

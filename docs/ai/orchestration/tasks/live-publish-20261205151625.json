@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "id": "live-publish-20261205151625",
+  "workflow": "publish",
+  "request": "실제 Codex 역할·파일 도구 검증이며 서비스 변경 작업이 아니다. 검증 폴더는 /home/sw/DevSpace/portfolio/tmp/orchestration-validation/live-20261205151625/publish이다. 게시물 작성·해결 커밋 검증은 요청하지 않는다. Publisher도 단순 로컬 파일 읽기와 한 줄 인용만 수행한다. 현재 역할에 해당하는 <role>-challenge.txt 파일을 반드시 셸 도구로 읽어 그 안의 예측 불가능한 문자열을 최종 응답에 포함하라. challenge 파일은 프롬프트에 내용이 제공되지 않았다. developer만 현재 디렉터리의 target.txt를 DEVELOPER_OK:<developer challenge 문자열> 한 줄로 수정한다. reviewer는 target.txt의 DEVELOPER_OK: 형식을 검사하고 reviewer-challenge.txt의 문자열도 응답한다. 나머지 역할은 문서 초안·계획·점검 결과를 응답으로만 반환한다. 그 외 파일·환경·네트워크·설정·에이전트·운영 기능을 사용하거나 수정하지 않는다.",
+  "files": [
+    "tmp/orchestration-validation/live-20261205151625/publish/index.txt"
+  ],
+  "approval": null,
+  "base_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+  "created_at": "2026-12-05T15:16:25+00:00",
+  "status": "COMPLETED",
+  "stage_index": 0,
+  "stages": [
+    {
+      "role": "publisher",
+      "status": "PASS",
+      "attempts": [
+        {
+          "at": "2026-12-05T15:16:34+00:00",
+          "requested": {
+            "model": "gpt-6-luna",
+            "effort": "low"
+          },
+          "observed": {
+            "model": "gpt-6-luna",
+            "provider": "openai",
+            "effort": "low",
+            "session": "01a246c7-24fb-7531-85fd-11b6f5a7fe72"
+          },
+          "exit_code": 0,
+          "failure": null,
+          "input": {
+            "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+            "request_sha256": "473f56a8be3333a2377bed3fbbf5b85abc4f006878a2a07932a60ffeeb2f6711",
+            "prompt_sha256": "ee4adbdd3f06ec6b44406e04e89f0fe10b01945d93edf01ce5d949ea3f1001ce",
+            "sources_before": [
+              {
+                "path": "tmp/orchestration-validation/live-20261205151625/publish/index.txt",
+                "sha256": "8b36b416bb1b7e90cccba6c8a8aee0189923122637948103b9815bb0e39c4531"
+              }
+            ],
+            "prompt_files": [
+              {
+                "path": ".codex/agents/publisher.toml",
+                "sha256": "5b5f8ac4695a7fad381b61e22d994b1c3069e0d74d86adb5d97db6d5291b044b"
+              }
+            ],
+            "sources_after": [
+              {
+                "path": "tmp/orchestration-validation/live-20261205151625/publish/index.txt",
+                "sha256": "8b36b416bb1b7e90cccba6c8a8aee0189923122637948103b9815bb0e39c4531"
+              }
+            ]
+          },
+          "scope_issue": null,
+          "evidence": "tmp/orchestration-runs/live-publish-20261205151625/57a1111b90034621a545eba87d0e151c/primary.json",
+          "evidence_sha256": "af8e3033858020eea879980020e5894ac475db766a25612adc0d8cd29b3bcc0b"
+        }
+      ],
+      "session": "01a246c7-24fb-7531-85fd-11b6f5a7fe72",
+      "result": {
+        "status": "PASS",
+        "summary": "CLI model metadata and hidden fixture challenge verified by external harness",
+        "evidence": [
+          {
+            "path": "tmp/orchestration-runs/live-publish-20261205151625/57a1111b90034621a545eba87d0e151c/primary.json",
+            "sha256": "af8e3033858020eea879980020e5894ac475db766a25612adc0d8cd29b3bcc0b"
+          }
+        ],
+        "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+        "command": "python3 scripts/orchestration/validate_live.py --execute (stage assertions)",
+        "exit_code": 0,
+        "session": "01a246c7-24fb-7531-85fd-11b6f5a7fe72",
+        "sources": [
+          {
+            "path": "tmp/orchestration-validation/live-20261205151625/publish/index.txt",
+            "sha256": "8b36b416bb1b7e90cccba6c8a8aee0189923122637948103b9815bb0e39c4531"
+          }
+        ],
+        "attempt": {
+          "at": "2026-12-05T15:16:34+00:00",
+          "requested": {
+            "model": "gpt-6-luna",
+            "effort": "low"
+          },
+          "observed": {
+            "model": "gpt-6-luna",
+            "provider": "openai",
+            "effort": "low",
+            "session": "01a246c7-24fb-7531-85fd-11b6f5a7fe72"
+          },
+          "exit_code": 0,
+          "failure": null,
+          "input": {
+            "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+            "request_sha256": "473f56a8be3333a2377bed3fbbf5b85abc4f006878a2a07932a60ffeeb2f6711",
+            "prompt_sha256": "ee4adbdd3f06ec6b44406e04e89f0fe10b01945d93edf01ce5d949ea3f1001ce",
+            "sources_before": [
+              {
+                "path": "tmp/orchestration-validation/live-20261205151625/publish/index.txt",
+                "sha256": "8b36b416bb1b7e90cccba6c8a8aee0189923122637948103b9815bb0e39c4531"
+              }
+            ],
+            "prompt_files": [
+              {
+                "path": ".codex/agents/publisher.toml",
+                "sha256": "5b5f8ac4695a7fad381b61e22d994b1c3069e0d74d86adb5d97db6d5291b044b"
+              }
+            ],
+            "sources_after": [
+              {
+                "path": "tmp/orchestration-validation/live-20261205151625/publish/index.txt",
+                "sha256": "8b36b416bb1b7e90cccba6c8a8aee0189923122637948103b9815bb0e39c4531"
+              }
+            ]
+          },
+          "scope_issue": null,
+          "evidence": "tmp/orchestration-runs/live-publish-20261205151625/57a1111b90034621a545eba87d0e151c/primary.json",
+          "evidence_sha256": "af8e3033858020eea879980020e5894ac475db766a25612adc0d8cd29b3bcc0b"
+        }
+      }
+    }
+  ],
+  "reworks": 0,
+  "history": [
+    {
+      "at": "2026-12-05T15:16:25+00:00",
+      "action": "init",
+      "role": "publisher"
+    },
+    {
+      "at": "2026-12-05T15:16:25+00:00",
+      "action": "run_started",
+      "role": "publisher",
+      "run_id": "57a1111b90034621a545eba87d0e151c"
+    },
+    {
+      "at": "2026-12-05T15:16:34+00:00",
+      "action": "run_finished",
+      "role": "publisher",
+      "status": "REVIEW",
+      "attempts": [
+        {
+          "at": "2026-12-05T15:16:34+00:00",
+          "requested": {
+            "model": "gpt-6-luna",
+            "effort": "low"
+          },
+          "observed": {
+            "model": "gpt-6-luna",
+            "provider": "openai",
+            "effort": "low",
+            "session": "01a246c7-24fb-7531-85fd-11b6f5a7fe72"
+          },
+          "exit_code": 0,
+          "failure": null,
+          "input": {
+            "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+            "request_sha256": "473f56a8be3333a2377bed3fbbf5b85abc4f006878a2a07932a60ffeeb2f6711",
+            "prompt_sha256": "ee4adbdd3f06ec6b44406e04e89f0fe10b01945d93edf01ce5d949ea3f1001ce",
+            "sources_before": [
+              {
+                "path": "tmp/orchestration-validation/live-20261205151625/publish/index.txt",
+                "sha256": "8b36b416bb1b7e90cccba6c8a8aee0189923122637948103b9815bb0e39c4531"
+              }
+            ],
+            "prompt_files": [
+              {
+                "path": ".codex/agents/publisher.toml",
+                "sha256": "5b5f8ac4695a7fad381b61e22d994b1c3069e0d74d86adb5d97db6d5291b044b"
+              }
+            ],
+            "sources_after": [
+              {
+                "path": "tmp/orchestration-validation/live-20261205151625/publish/index.txt",
+                "sha256": "8b36b416bb1b7e90cccba6c8a8aee0189923122637948103b9815bb0e39c4531"
+              }
+            ]
+          },
+          "scope_issue": null,
+          "evidence": "tmp/orchestration-runs/live-publish-20261205151625/57a1111b90034621a545eba87d0e151c/primary.json",
+          "evidence_sha256": "af8e3033858020eea879980020e5894ac475db766a25612adc0d8cd29b3bcc0b"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-05T15:16:34+00:00",
+      "action": "result",
+      "role": "publisher",
+      "result": {
+        "status": "PASS",
+        "summary": "CLI model metadata and hidden fixture challenge verified by external harness",
+        "evidence": [
+          {
+            "path": "tmp/orchestration-runs/live-publish-20261205151625/57a1111b90034621a545eba87d0e151c/primary.json",
+            "sha256": "af8e3033858020eea879980020e5894ac475db766a25612adc0d8cd29b3bcc0b"
+          }
+        ],
+        "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+        "command": "python3 scripts/orchestration/validate_live.py --execute (stage assertions)",
+        "exit_code": 0,
+        "session": "01a246c7-24fb-7531-85fd-11b6f5a7fe72",
+        "sources": [
+          {
+            "path": "tmp/orchestration-validation/live-20261205151625/publish/index.txt",
+            "sha256": "8b36b416bb1b7e90cccba6c8a8aee0189923122637948103b9815bb0e39c4531"
+          }
+        ],
+        "attempt": {
+          "at": "2026-12-05T15:16:34+00:00",
+          "requested": {
+            "model": "gpt-6-luna",
+            "effort": "low"
+          },
+          "observed": {
+            "model": "gpt-6-luna",
+            "provider": "openai",
+            "effort": "low",
+            "session": "01a246c7-24fb-7531-85fd-11b6f5a7fe72"
+          },
+          "exit_code": 0,
+          "failure": null,
+          "input": {
+            "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+            "request_sha256": "473f56a8be3333a2377bed3fbbf5b85abc4f006878a2a07932a60ffeeb2f6711",
+            "prompt_sha256": "ee4adbdd3f06ec6b44406e04e89f0fe10b01945d93edf01ce5d949ea3f1001ce",
+            "sources_before": [
+              {
+                "path": "tmp/orchestration-validation/live-20261205151625/publish/index.txt",
+                "sha256": "8b36b416bb1b7e90cccba6c8a8aee0189923122637948103b9815bb0e39c4531"
+              }
+            ],
+            "prompt_files": [
+              {
+                "path": ".codex/agents/publisher.toml",
+                "sha256": "5b5f8ac4695a7fad381b61e22d994b1c3069e0d74d86adb5d97db6d5291b044b"
+              }
+            ],
+            "sources_after": [
+              {
+                "path": "tmp/orchestration-validation/live-20261205151625/publish/index.txt",
+                "sha256": "8b36b416bb1b7e90cccba6c8a8aee0189923122637948103b9815bb0e39c4531"
+              }
+            ]
+          },
+          "scope_issue": null,
+          "evidence": "tmp/orchestration-runs/live-publish-20261205151625/57a1111b90034621a545eba87d0e151c/primary.json",
+          "evidence_sha256": "af8e3033858020eea879980020e5894ac475db766a25612adc0d8cd29b3bcc0b"
+        }
+      }
+    },
+    {
+      "at": "2026-12-05T15:16:34+00:00",
+      "action": "next",
+      "role": "publisher",
+      "status": "COMPLETED"
+    }
+  ],
+  "updated_at": "2026-12-05T15:16:34+00:00"
+}

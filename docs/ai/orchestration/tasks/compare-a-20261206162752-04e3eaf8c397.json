@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "id": "compare-a-20261206162752-04e3eaf8c397",
+  "workflow": "publish",
+  "request": "[게시] 단순 오탈자 수정 fixture다. 게시/커밋 조회/운영 작업을 하지 않는다. 지정 input.txt의 Portflio를 Portfolio로만 바꾸고 다른 문자는 유지한다. 원본은 수정하지 말고 실행기가 제공한 허용 산출물 디렉터리 안 content.txt에 결과를 저장한다. 파일 도구를 실제로 사용하고 최종 답변은 1줄로 한다.",
+  "files": [
+    "tmp/orchestration-validation/phase2/comparison-20261206162752-04e3eaf8c397/a/input.txt"
+  ],
+  "execution_plan": {
+    "workflow": "publish",
+    "reason": "controlled single-general baseline",
+    "roles": [
+      "publisher"
+    ],
+    "quick_check": false,
+    "difficulty": {
+      "requested": "LOW",
+      "selected": "LOW",
+      "reason": "명시 난이도"
+    },
+    "profiles": {
+      "publisher": {
+        "primary": {
+          "model": "gpt-6.1-sol",
+          "effort": "high"
+        },
+        "fallback": {
+          "model": "gpt-5.6-luna",
+          "effort": "low"
+        }
+      }
+    },
+    "approval_required": false,
+    "evidence": [],
+    "evidence_complete": false
+  },
+  "approval": null,
+  "base_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+  "created_at": "2026-12-06T16:27:52+00:00",
+  "status": "BLOCKED",
+  "stage_index": 0,
+  "stages": [
+    {
+      "role": "publisher",
+      "status": "BLOCKED",
+      "attempts": [
+        {
+          "at": "2026-12-06T16:27:52+00:00",
+          "requested": {
+            "model": "gpt-6.1-sol",
+            "effort": "high"
+          },
+          "observed": {},
+          "telemetry": {
+            "tokens": {
+              "input_tokens": null,
+              "output_tokens": null,
+              "cached_input_tokens": null,
+              "reasoning_tokens": null
+            },
+            "model": null,
+            "provider": null,
+            "effort": null,
+            "session": null,
+            "duration_ms": 112,
+            "tool_calls": null,
+            "fallback": false,
+            "rework": 0,
+            "status": "ERROR",
+            "error": "config",
+            "billing": "chatgpt_subscription",
+            "api_cost_usd": null
+          },
+          "exit_code": 1,
+          "failure": "config",
+          "input": {
+            "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+            "request_sha256": "a08b7b562dc7fda5c147d9468fabb1c33205127d3a9e471bfa9148448f5540be",
+            "prompt_sha256": "83d707bc8addee55bc444397d5c132485bf4da9256e2f604b8e28e254cfba7a9",
+            "sources_before": [
+              {
+                "path": "tmp/orchestration-validation/phase2/comparison-20261206162752-04e3eaf8c397/a/input.txt",
+                "sha256": "e4869011e2ef3cd37ab76076966f594bef11efa6201dcba3f86520159ef282d9"
+              }
+            ],
+            "prompt_files": [
+              {
+                "path": ".codex/agents/publisher.toml",
+                "sha256": "5b5f8ac4695a7fad381b61e22d994b1c3069e0d74d86adb5d97db6d5291b044b"
+              }
+            ],
+            "rework": 0,
+            "artifact_dir": "tmp/orchestration-artifacts/compare-a-20261206162752-04e3eaf8c397/96ad52fa861047acbcfc0bbea7b02413",
+            "sources_after": [
+              {
+                "path": "tmp/orchestration-validation/phase2/comparison-20261206162752-04e3eaf8c397/a/input.txt",
+                "sha256": "e4869011e2ef3cd37ab76076966f594bef11efa6201dcba3f86520159ef282d9"
+              }
+            ]
+          },
+          "scope_issue": null,
+          "evidence": "tmp/orchestration-runs/compare-a-20261206162752-04e3eaf8c397/96ad52fa861047acbcfc0bbea7b02413/primary.json",
+          "evidence_sha256": "2eacb51be78b82470f6be63d1ee9c0fe02f91ed363585f807af57a04984fcebf"
+        }
+      ]
+    }
+  ],
+  "reworks": 0,
+  "history": [
+    {
+      "at": "2026-12-06T16:27:52+00:00",
+      "action": "init",
+      "role": "publisher"
+    },
+    {
+      "at": "2026-12-06T16:27:52+00:00",
+      "action": "run_started",
+      "role": "publisher",
+      "run_id": "96ad52fa861047acbcfc0bbea7b02413"
+    },
+    {
+      "at": "2026-12-06T16:27:52+00:00",
+      "action": "run_finished",
+      "role": "publisher",
+      "status": "BLOCKED",
+      "attempts": [
+        {
+          "at": "2026-12-06T16:27:52+00:00",
+          "requested": {
+            "model": "gpt-6.1-sol",
+            "effort": "high"
+          },
+          "observed": {},
+          "telemetry": {
+            "tokens": {
+              "input_tokens": null,
+              "output_tokens": null,
+              "cached_input_tokens": null,
+              "reasoning_tokens": null
+            },
+            "model": null,
+            "provider": null,
+            "effort": null,
+            "session": null,
+            "duration_ms": 112,
+            "tool_calls": null,
+            "fallback": false,
+            "rework": 0,
+            "status": "ERROR",
+            "error": "config",
+            "billing": "chatgpt_subscription",
+            "api_cost_usd": null
+          },
+          "exit_code": 1,
+          "failure": "config",
+          "input": {
+            "git_sha": "cf13f85268c8a1689cb6a3ba810a8ae4949e2c61",
+            "request_sha256": "a08b7b562dc7fda5c147d9468fabb1c33205127d3a9e471bfa9148448f5540be",
+            "prompt_sha256": "83d707bc8addee55bc444397d5c132485bf4da9256e2f604b8e28e254cfba7a9",
+            "sources_before": [
+              {
+                "path": "tmp/orchestration-validation/phase2/comparison-20261206162752-04e3eaf8c397/a/input.txt",
+                "sha256": "e4869011e2ef3cd37ab76076966f594bef11efa6201dcba3f86520159ef282d9"
+              }
+            ],
+            "prompt_files": [
+              {
+                "path": ".codex/agents/publisher.toml",
+                "sha256": "5b5f8ac4695a7fad381b61e22d994b1c3069e0d74d86adb5d97db6d5291b044b"
+              }
+            ],
+            "rework": 0,
+            "artifact_dir": "tmp/orchestration-artifacts/compare-a-20261206162752-04e3eaf8c397/96ad52fa861047acbcfc0bbea7b02413",
+            "sources_after": [
+              {
+                "path": "tmp/orchestration-validation/phase2/comparison-20261206162752-04e3eaf8c397/a/input.txt",
+                "sha256": "e4869011e2ef3cd37ab76076966f594bef11efa6201dcba3f86520159ef282d9"
+              }
+            ]
+          },
+          "scope_issue": null,
+          "evidence": "tmp/orchestration-runs/compare-a-20261206162752-04e3eaf8c397/96ad52fa861047acbcfc0bbea7b02413/primary.json",
+          "evidence_sha256": "2eacb51be78b82470f6be63d1ee9c0fe02f91ed363585f807af57a04984fcebf"
+        }
+      ]
+    }
+  ],
+  "updated_at": "2026-12-06T16:27:52+00:00"
+}
