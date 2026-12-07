@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "id": "service-tech-false-source-trace",
+  "workflow": "inspect",
+  "request": "기존 독립 세트의 음성 오출처 원인과 의미 질문의 키워드 비정답 유입 경로를 격리 재현에서 조사한다.",
+  "files": [
+    "ops/tests/create-hybrid-independent-set.py",
+    "backend/src/main/java/com/project/backend_api/service/TechPostSearchService.java",
+    "backend/src/main/java/com/project/backend_api/service/TechRetrievalService.java"
+  ],
+  "execution_plan": {
+    "workflow": "inspect",
+    "reason": "명시 작업 유형",
+    "roles": [
+      "inspector"
+    ],
+    "quick_check": false,
+    "difficulty": {
+      "requested": "MEDIUM",
+      "selected": "MEDIUM",
+      "reason": "명시 난이도"
+    },
+    "profiles": {
+      "inspector": {
+        "primary": {
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        "fallback": {
+          "model": "gpt-6.1-sol",
+          "effort": "medium"
+        }
+      }
+    },
+    "approval_required": false,
+    "evidence": [],
+    "evidence_complete": false
+  },
+  "approval": "계속 진행 요청에 따른 합성 평가 자료의 로컬 조사와 상태 기록. 운영 변경·외부 게시·Git 반영 승인 없음.",
+  "base_sha": "1ea93607c737b1bc0ea6ab5daba0dd903d08faab",
+  "created_at": "2026-12-07T07:08:42+00:00",
+  "status": "COMPLETED",
+  "stage_index": 0,
+  "stages": [
+    {
+      "role": "inspector",
+      "status": "PASS",
+      "native_agent": {
+        "id": "/root/false_source_inspection",
+        "role": "inspector",
+        "configured_model": "gpt-6.2-sol",
+        "configured_effort": "medium",
+        "observed_model": null,
+        "started_at": "2026-12-07T07:08:42+00:00",
+        "finished_at": "2026-12-07T07:10:52+00:00"
+      },
+      "result": {
+        "status": "PASS",
+        "git_sha": "1ea93607c737b1bc0ea6ab5daba0dd903d08faab",
+        "sources": [
+          {
+            "path": "ops/tests/create-hybrid-independent-set.py",
+            "sha256": "88840a68cf8e97503eaeef20272d99c2e31a951e1902c6ff908afb4e125e0a5c"
+          },
+          {
+            "path": "backend/src/main/java/com/project/backend_api/service/TechPostSearchService.java",
+            "sha256": "3bc0da2068cf7e783fbb4c943f6b2d7276fe2d0c11d69cb4c57ed99ae0f72401"
+          },
+          {
+            "path": "backend/src/main/java/com/project/backend_api/service/TechRetrievalService.java",
+            "sha256": "98fe8a4ac4c1ee874c5dec2492f429aebc845422e440c24a11d77defc89bfbfb"
+          }
+        ],
+        "evidence": [
+          {
+            "path": "docs/ai/hybrid-search-validation-design.md",
+            "sha256": "24f4de6f38178cc3252c77f69437ca337886351410c6f2be0971a978cfa4313a"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-false-source-trace/run-trace.py",
+            "sha256": "27f27e60dac87f1a8a93b8393032c832b6fcede31014b11ae8c81eaa0139b7e0"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-false-source-trace/FalseSourceTrace.java",
+            "sha256": "8dbf41bf7ca16be4b99f8b3f564af50f2cff405f4baf925b4b20a1165841c87d"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-false-source-trace/trace.txt",
+            "sha256": "83f6249f4e00d6d4b6bf1a6cf9522984e6500ae937efffbec7183723f28323f7"
+          }
+        ],
+        "summary": "Java 키워드 및 벡터 후보 공집합의 하이브리드에서 i55→201, i56→207, i57→203을 재현했다. 별도 Inspector도 키워드 후보와 점수를 확인했다.",
+        "command": "python3 tmp/work-comparisons/2026-12-07-tech-false-source-trace/run-trace.py",
+        "exit_code": 0,
+        "other_checks": [
+          {
+            "command": "python3 /tmp/portfolio-tech-inspector-20261207/run.py",
+            "exit_code": 0
+          },
+          {
+            "command": "git diff --exit-code 48435d2 HEAD -- backend/src/main/java/com/project/backend_api/service/TechPostSearchService.java",
+            "exit_code": 0
+          }
+        ]
+      }
+    }
+  ],
+  "reworks": 0,
+  "history": [
+    {
+      "at": "2026-12-07T07:08:42+00:00",
+      "action": "init",
+      "role": "inspector"
+    },
+    {
+      "at": "2026-12-07T07:08:42+00:00",
+      "action": "native_delegation",
+      "role": "inspector",
+      "agent": "/root/false_source_inspection"
+    },
+    {
+      "at": "2026-12-07T07:10:52+00:00",
+      "action": "native_inspection_returned",
+      "role": "inspector",
+      "agent": "/root/false_source_inspection"
+    },
+    {
+      "at": "2026-12-07T07:10:52+00:00",
+      "action": "native_pm_verification",
+      "role": "inspector",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-07T07:10:52+00:00",
+      "action": "completed",
+      "role": "inspector",
+      "status": "COMPLETED"
+    }
+  ],
+  "updated_at": "2026-12-07T07:10:52+00:00",
+  "execution_backend": "codex_native",
+  "next_step": "고정 E5 리비전의 격리 Qdrant 진단으로 개별 벡터 비정답 후보 확인",
+  "blockers": [],
+  "limitations": [
+    "이 워크스페이스에 2026-12-04 원시 HTTP 결과가 없음",
+    "Docker 소켓 접근 제한 및 고정 E5 모델 로컬 캐시 미확인으로 실제 벡터 후보 재수집 NOT RUN"
+  ]
+}

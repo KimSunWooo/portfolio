@@ -1,5 +1,12 @@
 # 검증 기록과 실행 방법
 
+## 2026-12-07 격리 TECH 검색 후보 진단
+
+- **PASS** · `1ea9360` 위 작업 트리. Java 21 `javac`로 백엔드 전체 소스와 관련 테스트를 컴파일하고, 저장된 Gradle 의존성의 JUnit Platform Launcher로 5개 테스트 클래스 25건을 실행했다. 실패·건너뜀 0건이다. 대상은 `TechRetrievalServiceTest`, `AdminAiSearchVerificationControllerTest`, `TechPostSearchServiceTest`, `AdminAiChatServiceTest`, `AdminAccessWebTest`다.
+- **PASS** · MVC 기본 요청에서 진단 필드 생략과 응답 호환, 진단 선택 시의 응답을 확인했다. 서비스 테스트에서 진단 설정에 따른 최종 순위 일치, 후보 제외 사유, 진단 20건 상한, 벡터 실패 시 하이브리드의 키워드 폴백을 확인했다. 관리 권한 회귀와 DB 관리자 권한 재확인 실패 경로도 통과했다.
+- **FAIL** · 오프라인 Gradle 실행은 샌드박스에서 파일 잠금에 필요한 로컬 네트워크 주소를 찾지 못해 종료 코드 1로 종료했다. 테스트 실행 전 발생한 오류다.
+- **NOT RUN** · Gradle 전체 테스트·패키징, 격리 MySQL·Qdrant 실제 연결, 운영 검증. 검색 점수와 순위 기준에 변경이 없어 기존 60문항과 부하 평가는 재실행하지 않았다.
+
 ## 2026-12-07 오케스트레이션 2차 실사용 검증
 
 역할별 실제 Codex sandbox fixture, 프로세스 중단·재개·동시성·독립 재작업 fixture, 실제 ChatGPT 기반 A/B/C 3조건의 사용량·정확한 결과 파일을 확인했다. 접두어/동적 프로필/JSONL 사용량과 새 검수 이력은 [2차 단일 원본](orchestration/PHASE2.md)에 있다. VS Code 직접 입력·실 provider 장애·OmniRoute 실연동과 실제 운영 작업은 통과했다고 보고하지 않는다.

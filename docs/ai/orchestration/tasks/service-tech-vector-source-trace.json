@@ -1,0 +1,230 @@
+{
+  "schema_version": 1,
+  "id": "service-tech-vector-source-trace",
+  "workflow": "inspect",
+  "request": "고정 E5와 격리 Qdrant의 후보 진단으로 의미·음성 36문항의 유입 경로를 확인한다.",
+  "files": [
+    "ops/tests/create-hybrid-independent-set.py",
+    "ops/tests/fixtures/hybrid/compose.yml",
+    "ops/tests/fixtures/hybrid/Dockerfile",
+    "ops/tests/fixtures/hybrid/embedding.py",
+    "backend/src/main/java/com/project/backend_api/service/TechRetrievalService.java",
+    "backend/src/main/java/com/project/backend_api/controller/AdminAiSearchVerificationController.java"
+  ],
+  "execution_plan": {
+    "workflow": "inspect",
+    "reason": "명시 작업 유형",
+    "roles": [
+      "inspector"
+    ],
+    "quick_check": false,
+    "difficulty": {
+      "requested": "MEDIUM",
+      "selected": "MEDIUM",
+      "reason": "명시 난이도"
+    },
+    "profiles": {
+      "inspector": {
+        "primary": {
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        "fallback": {
+          "model": "gpt-6.1-sol",
+          "effort": "medium"
+        }
+      }
+    },
+    "approval_required": false,
+    "evidence": [],
+    "evidence_complete": false
+  },
+  "approval": "사용자 계속 진행 요청과 개별 실행 승인으로 로컬 Docker 데몬/이미지 조회, 고정 공개 모델 다운로드, 캐시 전용 Gradle bootJar, 새 로컬 Compose 프로젝트의 공개 의존성 준비·합성 검증·종료를 실행했다. 운영 및 원격 Git 권한은 포함하지 않는다.",
+  "base_sha": "1ea93607c737b1bc0ea6ab5daba0dd903d08faab",
+  "created_at": "2026-12-07T07:29:49+00:00",
+  "status": "COMPLETED",
+  "stage_index": 0,
+  "stages": [
+    {
+      "role": "inspector",
+      "status": "PASS",
+      "native_agent": {
+        "id": "/root/vector_validation_inspection",
+        "role": "inspector",
+        "configured_model": "gpt-6.2-sol",
+        "configured_effort": "medium",
+        "observed_model": null,
+        "finished_at": "2026-12-07T07:32:37+00:00"
+      },
+      "independent_review": {
+        "id": "/root/vector_trace_review",
+        "role": "reviewer",
+        "configured_model": "gpt-6.2-astra",
+        "configured_effort": "medium",
+        "observed_model": null,
+        "finished_at": "2026-12-07T07:38:39+00:00",
+        "status": "PASS",
+        "summary": "별도 Python 표준 라이브러리 검산에서 36건 후보·순위·선택 상태, 문항·후보별 집계, 모델/입력/JAR 해시 일치.",
+        "exit_code": 0
+      },
+      "result": {
+        "status": "PASS",
+        "git_sha": "1ea93607c737b1bc0ea6ab5daba0dd903d08faab",
+        "sources": [
+          {
+            "path": "ops/tests/create-hybrid-independent-set.py",
+            "sha256": "88840a68cf8e97503eaeef20272d99c2e31a951e1902c6ff908afb4e125e0a5c"
+          },
+          {
+            "path": "ops/tests/fixtures/hybrid/compose.yml",
+            "sha256": "de6f04f9babe63e9e0e205be797b081a32eef27fbc6e7157b4b7079004742015"
+          },
+          {
+            "path": "ops/tests/fixtures/hybrid/Dockerfile",
+            "sha256": "5192997207e33359d22a7761e0fd23540988d69dd6d22b408bffd6cb2c084d7f"
+          },
+          {
+            "path": "ops/tests/fixtures/hybrid/embedding.py",
+            "sha256": "2d2e6903e7214371d3240e2c4c98342a972a8e1e9880c2d0b053af24207ccd1b"
+          },
+          {
+            "path": "backend/src/main/java/com/project/backend_api/service/TechRetrievalService.java",
+            "sha256": "98fe8a4ac4c1ee874c5dec2492f429aebc845422e440c24a11d77defc89bfbfb"
+          },
+          {
+            "path": "backend/src/main/java/com/project/backend_api/controller/AdminAiSearchVerificationController.java",
+            "sha256": "6549bb01acfca01eba8d2f25b34a47d12d5ec23f6e1d1d187f180afef1ce28f4"
+          }
+        ],
+        "evidence": [
+          {
+            "path": "docs/ai/tech-vector-search-design.md",
+            "sha256": "4231d7d0520763408b2991a877daf5269d95f2d74581fc97cd42e028075ef1d4"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-vector-source-trace/environment.json",
+            "sha256": "68721f9184edade6a798390dfd2a7dc8f53fcca1d297457ae75e1f186a8d80a2"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-vector-source-trace/diagnostics.jsonl",
+            "sha256": "3a04c64bf7a392a9f5a870578b1bc2af4e2c264dfcd6100bd277a1649f5e17c8"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-vector-source-trace/summary.json",
+            "sha256": "c5e8f9b40abb3fdfccf6a1a1c258c97b52042f10f87e8a8466c36480599ecc67"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-vector-source-trace/collect.py",
+            "sha256": "44f4cf59edb51595f09142a92435274eb9721d2e6faf4bece55706189cbd6744"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-vector-source-trace/summarize.py",
+            "sha256": "bd476f19c93965535602f8c2308acd7d3784e4367390abb22d3c5dc2a6af2e03"
+          }
+        ],
+        "summary": "실제 E5·Qdrant를 통해 격리 평가 API의 후보 진단 36건을 수집하고 독립 검산했다.",
+        "command": "python3 /tmp/portfolio-tech-vector-20261207/collect.py portfolio-hybrid-verify-vector-1105b8a957ce /tmp/portfolio-tech-vector-20261207/inputs tmp/work-comparisons/2026-12-07-tech-vector-source-trace",
+        "exit_code": 0,
+        "other_checks": [
+          {
+            "command": "env GRADLE_USER_HOME=/tmp/portfolio-tech-gradle-20261207 ./gradlew --offline --no-daemon bootJar",
+            "working_directory": "backend",
+            "exit_code": 0
+          },
+          {
+            "command": "python3 tmp/work-comparisons/2026-12-07-tech-vector-source-trace/summarize.py tmp/work-comparisons/2026-12-07-tech-vector-source-trace",
+            "exit_code": 0
+          },
+          {
+            "command": "git diff --check",
+            "exit_code": 0
+          }
+        ]
+      }
+    }
+  ],
+  "reworks": 0,
+  "history": [
+    {
+      "at": "2026-12-07T07:29:49+00:00",
+      "action": "init",
+      "role": "inspector"
+    },
+    {
+      "at": "2026-12-07T07:32:37+00:00",
+      "action": "native_preflight_returned",
+      "role": "inspector",
+      "agent": "/root/vector_validation_inspection"
+    },
+    {
+      "at": "2026-12-07T07:35:12+00:00",
+      "action": "local_build_verified",
+      "role": "inspector",
+      "exit_code": 0
+    },
+    {
+      "at": "2026-12-07T07:36:42+00:00",
+      "action": "model_download_verified",
+      "role": "inspector",
+      "exit_code": 0,
+      "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+    },
+    {
+      "at": "2026-12-07T07:36:42+00:00",
+      "action": "collection_setup_failed",
+      "role": "inspector",
+      "exit_code": 1,
+      "reason": "백엔드 기동 중 첫 HTTP 연결 재설정. 전용 프로젝트 컨테이너와 네트워크 정리 확인."
+    },
+    {
+      "at": "2026-12-07T07:38:39+00:00",
+      "action": "collection_recovered",
+      "role": "inspector",
+      "exit_code": 0,
+      "http_diagnostics": 36,
+      "dedicated_project_cleanup": "PASS"
+    },
+    {
+      "at": "2026-12-07T07:38:39+00:00",
+      "action": "native_pm_verification",
+      "role": "inspector",
+      "status": "PASS",
+      "reviewer": "/root/vector_trace_review"
+    },
+    {
+      "at": "2026-12-07T07:38:39+00:00",
+      "action": "completed",
+      "role": "inspector",
+      "status": "COMPLETED"
+    }
+  ],
+  "updated_at": "2026-12-07T07:38:39+00:00",
+  "next_step": "새 독립 품질 세트와 식별자 회귀 기준을 먼저 고정한 뒤 검색 규칙 후보 비교",
+  "blockers": [],
+  "external_requirements": {
+    "public_model": {
+      "repository": "intfloat/multilingual-e5-small",
+      "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+    },
+    "public_images_cached": [
+      "mysql:8.4",
+      "redis:7-alpine"
+    ],
+    "public_images_pulled": [
+      "qdrant/qdrant:v1.15.5",
+      "amazoncorretto:21-alpine-jdk",
+      "python:3.12-alpine"
+    ],
+    "embedding_image": {
+      "base": "python:3.12-slim",
+      "torch": "2.7.1+cpu",
+      "transformers": "4.53.3"
+    },
+    "local_compose_project": "portfolio-hybrid-verify-vector-1105b8a957ce",
+    "scope": "외부 공개 아티팩트 다운로드 및 해당 이름의 로컬 검증 프로젝트. 운영·원격 Git 변경 없음."
+  },
+  "limitations": [
+    "기존 합성 사건 기반 평가이며 운영 품질 및 전체 부하의 신규 검증은 미실행이다.",
+    "최초 수집 시도 exit 1. 준비 검사 재시도 보완 후 동일 전용 프로젝트의 새 데이터에서 PASS."
+  ]
+}

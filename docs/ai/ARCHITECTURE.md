@@ -35,4 +35,6 @@
 | 대화 복구 | `service/AdminAiConversationStore.java`가 내부 관리자 ID 기준 Redis JSON 스냅샷과 Lua 임대로 읽기·저장·초기화를 처리한다. 기본 TTL 7일, 임대 120초, 최대 20턴을 저장하고 모델 입력은 별도 상한을 적용한다. 중복 진행과 지연 저장은 409, 저장소 오류는 503 경로가 있다. [Redis 설계·검증 원본](redis-conversation-store.md) |
 | Vector DB | `TechRetrievalService`를 대화 서비스와 평가 API가 공유한다. 기본 keyword 모드는 기존 `TechPostSearchService`에 위임한다. `TechVectorClient`와 `AdminAiSearchVerificationController`는 `verify & !prod`에서만 등록한다. E5 384차원·Qdrant exact 검색 후보를 MySQL TECH 원문 해시로 재검증한 뒤 임계값·식별자 필터·RRF 60으로 최대 3건을 반환한다. 벡터 실패 시 hybrid는 keyword로 폴백하고 vector는 503을 반환한다. 격리 Compose와 합성 색인 실행기는 `ops/tests/fixtures/hybrid/`, `ops/tests/run-hybrid-search-checks.py`에 있다. 운영 색인 동기화는 미구현이다. |
 
+격리 평가 API `POST /api/admin/ai-search/evaluate`에서 요청 본문의 `diagnostics`를 `true`로 보내면 후보 진단을 받을 수 있다. `keywordRanking`과 `vectorRanking`에는 각 검색 방식의 상위 3건과 결합 검색의 선별 결과가 담긴다. `vectorCandidates`는 벡터 응답 순서대로 최대 20건의 게시물 ID·순위·검증 상태를 보여 주며 전체 및 생략 건수를 함께 반환한다. 진단 상태로 원본 누락, TECH 범주 이탈, 점수 미달, 원본 변경, 식별자 불일치와 최종 순위 제외를 확인할 수 있다. 진단 요청에도 기존 `verify & !prod` 프로필과 관리자 권한 검사가 적용된다.
+
 메시징은 기본 비활성 옵션이다. 비밀번호 변경 RabbitMQ Outbox는 변경과 같은 DB 트랜잭션에 기록하며, Kafka 상품 상세 조회 이벤트는 구매 집계 경로와 별개다. 적용과 장애 경계는 [구현·설명 대조의 메시징 절](../implementation-scope.md#메시징)을 참조한다.

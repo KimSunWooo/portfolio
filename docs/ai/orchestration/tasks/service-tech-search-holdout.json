@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "id": "service-tech-search-holdout",
+  "workflow": "design",
+  "request": "독립 품질 세트와 사전 판정 기준을 동결하고 기존 개발 세트의 검색 규칙 후보를 비교한다.",
+  "files": [
+    "backend/src/main/java/com/project/backend_api/service/TechPostSearchService.java",
+    "backend/src/main/java/com/project/backend_api/service/TechRetrievalService.java",
+    "ops/tests/create-hybrid-independent-set.py"
+  ],
+  "execution_plan": {
+    "workflow": "design",
+    "reason": "명시 작업 유형",
+    "roles": [
+      "architect"
+    ],
+    "quick_check": false,
+    "difficulty": {
+      "requested": "MEDIUM",
+      "selected": "MEDIUM",
+      "reason": "명시 난이도"
+    },
+    "profiles": {
+      "architect": {
+        "primary": {
+          "model": "gpt-6.2-astra",
+          "effort": "high"
+        },
+        "fallback": {
+          "model": "gpt-6.2-sol",
+          "effort": "high"
+        }
+      }
+    },
+    "approval_required": false,
+    "evidence": [],
+    "evidence_complete": false
+  },
+  "approval": "사용자 진행 요청에 따른 합성 평가 자료 작성, 로컬 후보 비교와 상태 기록. 운영 적용과 Git 원격 변경은 포함하지 않는다. 로컬 캐시만 사용하는 고유 Compose 격리 검증은 실행 승인 범위에 따라 수행.",
+  "base_sha": "1ea93607c737b1bc0ea6ab5daba0dd903d08faab",
+  "created_at": "2026-12-07T07:44:06+00:00",
+  "status": "COMPLETED",
+  "stage_index": 0,
+  "stages": [
+    {
+      "role": "architect",
+      "status": "PASS",
+      "native_agent": {
+        "id": "/root/holdout_design",
+        "role": "architect",
+        "configured_model": "gpt-6.2-astra",
+        "configured_effort": "high",
+        "observed_model": null,
+        "finished_at": "2026-12-07T07:45:29+00:00"
+      },
+      "independent_review": {
+        "id": "/root/holdout_review",
+        "role": "reviewer",
+        "configured_model": "gpt-6.2-astra",
+        "configured_effort": "medium",
+        "observed_model": null,
+        "status": "PASS",
+        "exit_code": 0,
+        "finished_at": "2026-12-07T07:50:57+00:00",
+        "summary": "최초 11개·추가 2개 해시, 입력과 JAR, 개발·독립 재채점과 결과 바이트 일치. 품질 판정 FAIL 확인."
+      },
+      "result": {
+        "status": "PASS",
+        "git_sha": "1ea93607c737b1bc0ea6ab5daba0dd903d08faab",
+        "sources": [
+          {
+            "path": "backend/src/main/java/com/project/backend_api/service/TechPostSearchService.java",
+            "sha256": "3bc0da2068cf7e783fbb4c943f6b2d7276fe2d0c11d69cb4c57ed99ae0f72401"
+          },
+          {
+            "path": "backend/src/main/java/com/project/backend_api/service/TechRetrievalService.java",
+            "sha256": "98fe8a4ac4c1ee874c5dec2492f429aebc845422e440c24a11d77defc89bfbfb"
+          },
+          {
+            "path": "ops/tests/create-hybrid-independent-set.py",
+            "sha256": "88840a68cf8e97503eaeef20272d99c2e31a951e1902c6ff908afb4e125e0a5c"
+          }
+        ],
+        "evidence": [
+          {
+            "path": "docs/ai/DECISIONS.md",
+            "sha256": "79806f0dc1d3db16c4ac020a3bb828ba95674622477c40b3d819b1573ead4b1c"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-search-holdout/frozen.sha256",
+            "sha256": "b0abb771a12a62779db931a1c1ccde0dbb2b7c16c8c83af95c2fcf9d6cd95817"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-search-holdout/vector-backed-frozen.sha256",
+            "sha256": "ebe68707805949f8c9fd12cfdd03d1065674dc55d78065b5685be3c805f1047f"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-search-holdout/development.json",
+            "sha256": "9db1c41c67994dca83dd87eb17a68eade96f8739b17a3ea874485166aad9e85e"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-search-holdout/development-regressions.tsv",
+            "sha256": "4157f40479de1bbbd44d7f68c6d98e567e52c2a683ddc3cc02594a16be98e952"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-search-holdout/vector-backed-development.json",
+            "sha256": "7f0fad9a428705b429080b7f8ef859f3c1d4024a83c42ae3ec79b08afa16b785"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-search-holdout/holdout-http/environment.json",
+            "sha256": "8fd232375273d1c585d30d29076fda4e6001fc37feff89cb69c289bb34748b1c"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-search-holdout/holdout-http/diagnostics.jsonl",
+            "sha256": "36001be5c3ac820e1f4405fb9894f8cfc3d72f6ccd5f87956d66034a36e678a6"
+          },
+          {
+            "path": "tmp/work-comparisons/2026-12-07-tech-search-holdout/holdout-result.json",
+            "sha256": "6576648cb37dfc0a4551ed0429e901f09900213e90adb70426086a41d5ecff6d"
+          }
+        ],
+        "summary": "독립 데이터 동결, 개발 비교 및 선택 후보 하나의 독립 재채점을 완료했다. 평가 절차 PASS, 후보 품질 FAIL.",
+        "command": "python3 tmp/work-comparisons/2026-12-07-tech-search-holdout/compare-vector-backed.py tmp/work-comparisons/2026-12-07-tech-search-holdout/inputs tmp/work-comparisons/2026-12-07-tech-search-holdout/holdout-http/diagnostics.jsonl tmp/work-comparisons/2026-12-07-tech-search-holdout/holdout-result.json --holdout vector_backed_B",
+        "exit_code": 0,
+        "other_checks": [
+          {
+            "command": "sha256sum -c tmp/work-comparisons/2026-12-07-tech-search-holdout/frozen.sha256",
+            "exit_code": 0
+          },
+          {
+            "command": "sha256sum -c tmp/work-comparisons/2026-12-07-tech-search-holdout/vector-backed-frozen.sha256",
+            "exit_code": 0
+          },
+          {
+            "command": "python3 /tmp/portfolio-tech-vector-20261207/collect-holdout.py portfolio-hybrid-verify-vector-1105b8a957ce tmp/work-comparisons/2026-12-07-tech-search-holdout/inputs tmp/work-comparisons/2026-12-07-tech-search-holdout/holdout-http",
+            "exit_code": 0
+          },
+          {
+            "command": "git diff --check",
+            "exit_code": 0
+          }
+        ]
+      }
+    }
+  ],
+  "reworks": 0,
+  "history": [
+    {
+      "at": "2026-12-07T07:44:06+00:00",
+      "action": "init",
+      "role": "architect"
+    },
+    {
+      "at": "2026-12-07T07:45:29+00:00",
+      "action": "pre_registered_protocol",
+      "role": "architect",
+      "evidence": [
+        {
+          "path": "tmp/work-comparisons/2026-12-07-tech-search-holdout/protocol.md",
+          "sha256": "b891a89321c791183e9bcf4704298ad3837a4b3fea3c60bf3e3d108e865437fb"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-07T07:49:09+00:00",
+      "action": "blind_input_review_rework",
+      "role": "architect",
+      "status": "PASS",
+      "corrected": [
+        "h14",
+        "h26",
+        "h30",
+        "h44"
+      ],
+      "reviewer": "/root/holdout_review"
+    },
+    {
+      "at": "2026-12-07T07:49:09+00:00",
+      "action": "holdout_frozen",
+      "role": "architect",
+      "evidence": [
+        {
+          "path": "tmp/work-comparisons/2026-12-07-tech-search-holdout/frozen.sha256",
+          "sha256": "b0abb771a12a62779db931a1c1ccde0dbb2b7c16c8c83af95c2fcf9d6cd95817"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-07T07:49:09+00:00",
+      "action": "development_quality_fail",
+      "role": "architect",
+      "status": "FAIL",
+      "exit_code": 0,
+      "summary": "최초 후보 4개는 각각 의미 Hit@3 20/24로 현행 21/24 미달"
+    },
+    {
+      "at": "2026-12-07T07:49:09+00:00",
+      "action": "development_candidate_selected",
+      "role": "architect",
+      "status": "PASS",
+      "candidate": "vector_backed_B",
+      "evidence": [
+        {
+          "path": "tmp/work-comparisons/2026-12-07-tech-search-holdout/vector-backed-frozen.sha256",
+          "sha256": "ebe68707805949f8c9fd12cfdd03d1065674dc55d78065b5685be3c805f1047f"
+        },
+        {
+          "path": "tmp/work-comparisons/2026-12-07-tech-search-holdout/vector-backed-development.json",
+          "sha256": "7f0fad9a428705b429080b7f8ef859f3c1d4024a83c42ae3ec79b08afa16b785"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-07T07:50:57+00:00",
+      "action": "holdout_http_collected",
+      "role": "architect",
+      "exit_code": 0,
+      "rows": 36,
+      "dedicated_project_cleanup": "PASS"
+    },
+    {
+      "at": "2026-12-07T07:50:57+00:00",
+      "action": "holdout_candidate_quality",
+      "role": "architect",
+      "status": "FAIL",
+      "exit_code": 0,
+      "reason": "의미 Hit@3 현행 24/24, 실험안 23/24. 사전 비회귀 기준 미달."
+    },
+    {
+      "at": "2026-12-07T07:50:57+00:00",
+      "action": "native_pm_verification",
+      "role": "architect",
+      "status": "PASS",
+      "reviewer": "/root/holdout_review"
+    },
+    {
+      "at": "2026-12-07T07:50:57+00:00",
+      "action": "completed",
+      "role": "architect",
+      "status": "COMPLETED"
+    }
+  ],
+  "updated_at": "2026-12-07T07:50:57+00:00",
+  "execution_backend": "codex_native",
+  "next_step": "h11 정답 순위 회귀 원인 분석과 새 독립 세트 사전 고정",
+  "blockers": [],
+  "quality_outcome": {
+    "candidate": "vector_backed_B",
+    "status": "FAIL",
+    "production_rule_adopted": false
+  },
+  "limitations": [
+    "현행 의미·음성 36건 실제 HTTP 수집. 식별자 24건과 후보 비교는 고정 순위 오프라인 재채점.",
+    "이번 후보 규칙을 서비스 코드에 반영하지 않았고 운영·부하는 미검증."
+  ]
+}

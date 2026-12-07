@@ -1,5 +1,6 @@
 package com.project.backend_api.service;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.project.backend_api.domain.community.CommunityCategory;
 import com.project.backend_api.domain.community.CommunityPost;
 import com.project.backend_api.repository.CommunityPostRepository;
@@ -25,6 +26,7 @@ import java.util.stream.Collectors;
 
 @Service
 public class TechRetrievalService {
+    private static final int DIAGNOSTIC_VECTOR_LIMIT = 20;
     private static final Pattern IDENTIFIER = Pattern.compile(
             "(?<![a-z0-9_.-])(?:[a-z][a-z0-9]*-\\d+|(?:[a-z][a-z0-9]*\\.)+[a-z][a-z0-9]*|\\d{3})(?![a-z0-9_.-])");
     private final TechPostSearchService keyword;
@@ -49,6 +51,10 @@ public class TechRetrievalService {
     public List<Reference> search(String query) { return evaluate(query, mode).sources(); }
 
     public Evaluation evaluate(String query, String requestedMode) {
+        return evaluate(query, requestedMode, false);
+    }
+
+    public Evaluation evaluate(String query, String requestedMode, boolean includeDiagnostics) {
         if (query == null || query.isBlank() || query.length() > 4000
                 || !Set.of("keyword", "vector", "hybrid").contains(requestedMode == null ? "" : requestedMode)
                 || !query.equals(AiInputRedactor.redact(query))) {
@@ -76,59 +82,109 @@ public class TechRetrievalService {
         }
         var supplied = candidates;
         String actualMode = effective;
+        var diagnostics = includeDiagnostics ? new DiagnosticsBuilder(supplied.size()) : null;
         try {
             List<Reference> result;
             if (actualMode.equals("keyword")) {
                 long started = System.nanoTime();
                 result = keyword.search(text);
                 timings.put("keyword", TechVectorClient.elapsed(started));
+                if (diagnostics != null) {
+                    var keywordIds = result.stream().map(Reference::id).toList();
+                    diagnostics.keywordRanking = diagnoseRanking(keywordIds, keywordIds, Map.of(), null);
+                }
             } else {
-                result = read.execute(status -> retrieve(text, actualMode, supplied, timings));
+                result = read.execute(status -> retrieve(text, actualMode, supplied, timings, diagnostics));
             }
-            return new Evaluation(requestedMode, effective, result, timings, reason, "tech-e5-v1");
+            return new Evaluation(requestedMode, effective, result, timings, reason, "tech-e5-v1",
+                    diagnostics == null ? null : diagnostics.build());
         } catch (DataAccessException | TransactionException e) {
             throw unavailable();
         }
     }
 
     private List<Reference> retrieve(String text, String actualMode, List<TechVectorClient.Candidate> candidates,
-                                     Map<String, Double> timings) {
+                                     Map<String, Double> timings, DiagnosticsBuilder diagnostics) {
         long start = System.nanoTime();
         List<Reference> keywords = actualMode.equals("vector") ? List.of() : keyword.search(text);
         timings.put("keyword", TechVectorClient.elapsed(start));
-        if (actualMode.equals("keyword")) return keywords;
         start = System.nanoTime();
         Set<Integer> ids = candidates.stream().map(TechVectorClient.Candidate::id).collect(Collectors.toSet());
         keywords.forEach(ref -> ids.add(ref.id()));
         Map<Integer, CommunityPost> current = posts.findAllById(ids).stream()
-                .filter(post -> post.getCategory() == CommunityCategory.TECH)
                 .collect(Collectors.toMap(CommunityPost::getId, post -> post));
         Map<Integer, Double> scores = new HashMap<>();
-        for (var candidate : candidates) {
+        for (int index = 0; index < candidates.size(); index++) {
+            var candidate = candidates.get(index);
             CommunityPost post = current.get(candidate.id());
-            if (post != null && candidate.score() >= 0.8470636 && candidate.hash().equals(hash(post))) {
+            CandidateStatus status = vectorStatus(candidate, post);
+            if (status == CandidateStatus.ELIGIBLE) {
                 scores.merge(candidate.id(), candidate.score(), Math::max);
+            }
+            if (diagnostics != null && index < DIAGNOSTIC_VECTOR_LIMIT) {
+                diagnostics.vectorCandidates.add(new CandidateDiagnostic(candidate.id(), index + 1, status));
             }
         }
         List<Integer> vectorIds = ranked(scores);
         timings.put("sourceValidation", TechVectorClient.elapsed(start));
         List<Integer> result = vectorIds;
+        String identifier = null;
         start = System.nanoTime();
         if (actualMode.equals("hybrid")) {
             var matcher = IDENTIFIER.matcher(text.toLowerCase(Locale.ROOT));
-            String identifier = matcher.find() ? matcher.group() : null;
+            identifier = matcher.find() ? matcher.group() : null;
             Map<Integer, Double> combined = new HashMap<>();
             for (List<Integer> ranking : List.of(keywords.stream().map(Reference::id).toList(), vectorIds)) {
                 for (int index = 0; index < ranking.size(); index++) {
                     int id = ranking.get(index);
                     CommunityPost post = current.get(id);
-                    if (post != null && matches(post, identifier)) combined.merge(id, 1.0 / (61 + index), Double::sum);
+                    if (fusionStatus(post, identifier) == CandidateStatus.ELIGIBLE) {
+                        combined.merge(id, 1.0 / (61 + index), Double::sum);
+                    }
                 }
             }
             result = ranked(combined);
         }
         timings.put("fusion", TechVectorClient.elapsed(start));
+        if (diagnostics != null) {
+            diagnostics.keywordRanking = diagnoseRanking(
+                    keywords.stream().map(Reference::id).toList(), result, current, identifier);
+            diagnostics.vectorRanking = diagnoseRanking(vectorIds, result, current, identifier);
+        }
         return result.stream().map(current::get).map(Reference::from).toList();
+    }
+
+    private static CandidateStatus vectorStatus(TechVectorClient.Candidate candidate, CommunityPost post) {
+        CandidateStatus status = sourceStatus(post);
+        if (status != CandidateStatus.ELIGIBLE) return status;
+        if (!(candidate.score() >= 0.8470636)) return CandidateStatus.BELOW_VECTOR_THRESHOLD;
+        return candidate.hash().equals(hash(post)) ? CandidateStatus.ELIGIBLE : CandidateStatus.STALE_VECTOR_SOURCE;
+    }
+
+    private static CandidateStatus sourceStatus(CommunityPost post) {
+        if (post == null) return CandidateStatus.SOURCE_MISSING;
+        return post.getCategory() == CommunityCategory.TECH ? CandidateStatus.ELIGIBLE : CandidateStatus.SOURCE_NOT_TECH;
+    }
+
+    private static CandidateStatus fusionStatus(CommunityPost post, String identifier) {
+        CandidateStatus status = sourceStatus(post);
+        if (status != CandidateStatus.ELIGIBLE) return status;
+        return matches(post, identifier) ? CandidateStatus.ELIGIBLE : CandidateStatus.IDENTIFIER_MISMATCH;
+    }
+
+    private static List<CandidateDiagnostic> diagnoseRanking(List<Integer> ranking, List<Integer> result,
+                                                              Map<Integer, CommunityPost> current, String identifier) {
+        List<CandidateDiagnostic> diagnostics = new ArrayList<>(ranking.size());
+        for (int index = 0; index < ranking.size(); index++) {
+            int id = ranking.get(index);
+            CandidateStatus status = CandidateStatus.SELECTED;
+            if (!result.contains(id)) {
+                status = fusionStatus(current.get(id), identifier);
+                if (status == CandidateStatus.ELIGIBLE) status = CandidateStatus.OUTSIDE_RESULT_TOP_K;
+            }
+            diagnostics.add(new CandidateDiagnostic(id, index + 1, status));
+        }
+        return List.copyOf(diagnostics);
     }
 
     private static boolean matches(CommunityPost post, String identifier) {
@@ -154,5 +210,33 @@ public class TechRetrievalService {
     }
 
     public record Evaluation(String requestedMode, String effectiveMode, List<Reference> sources,
-                             Map<String, Double> timingsMs, String fallbackReason, String indexGeneration) { }
+                             Map<String, Double> timingsMs, String fallbackReason, String indexGeneration,
+                             @JsonInclude(JsonInclude.Include.NON_NULL) Diagnostics diagnostics) { }
+
+    public record Diagnostics(List<CandidateDiagnostic> keywordRanking, List<CandidateDiagnostic> vectorRanking,
+                              List<CandidateDiagnostic> vectorCandidates, int vectorCandidateCount,
+                              int omittedVectorCandidates) { }
+
+    public record CandidateDiagnostic(int postId, int rank, CandidateStatus status) { }
+
+    public enum CandidateStatus {
+        ELIGIBLE, SOURCE_MISSING, SOURCE_NOT_TECH, BELOW_VECTOR_THRESHOLD, STALE_VECTOR_SOURCE,
+        IDENTIFIER_MISMATCH, OUTSIDE_RESULT_TOP_K, SELECTED
+    }
+
+    private static class DiagnosticsBuilder {
+        private final int vectorCandidateCount;
+        private final List<CandidateDiagnostic> vectorCandidates = new ArrayList<>();
+        private List<CandidateDiagnostic> keywordRanking = List.of();
+        private List<CandidateDiagnostic> vectorRanking = List.of();
+
+        private DiagnosticsBuilder(int vectorCandidateCount) {
+            this.vectorCandidateCount = vectorCandidateCount;
+        }
+
+        private Diagnostics build() {
+            return new Diagnostics(keywordRanking, vectorRanking, List.copyOf(vectorCandidates),
+                    vectorCandidateCount, vectorCandidateCount - vectorCandidates.size());
+        }
+    }
 }

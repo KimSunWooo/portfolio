@@ -30,8 +30,8 @@ public class AdminAiSearchVerificationController {
         } catch (DataAccessException exception) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Authorization database unavailable");
         }
-        return search.evaluate(input.query(), input.mode());
+        return search.evaluate(input.query(), input.mode(), Boolean.TRUE.equals(input.diagnostics()));
     }
 
-    public record Query(String query, String mode) { }
+    public record Query(String query, String mode, Boolean diagnostics) { }
 }

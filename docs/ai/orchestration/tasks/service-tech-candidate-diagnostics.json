@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "id": "service-tech-candidate-diagnostics",
+  "workflow": "develop",
+  "request": "ROADMAP AI 4번의 격리 TECH 검색 후보 진단을 선택적으로 제공하고 기존 검색 순위와 권한을 회귀 검증한다.",
+  "files": [
+    "backend/src/main/java/com/project/backend_api/service/TechRetrievalService.java",
+    "backend/src/main/java/com/project/backend_api/controller/AdminAiSearchVerificationController.java",
+    "backend/src/test/java/com/project/backend_api/service/TechRetrievalServiceTest.java",
+    "backend/src/test/java/com/project/backend_api/controller/AdminAiSearchVerificationControllerTest.java"
+  ],
+  "execution_plan": {
+    "workflow": "develop",
+    "reason": "명시 작업 유형",
+    "roles": [
+      "developer",
+      "reviewer"
+    ],
+    "quick_check": false,
+    "difficulty": {
+      "requested": "MEDIUM",
+      "selected": "MEDIUM",
+      "reason": "명시 난이도"
+    },
+    "profiles": {
+      "developer": {
+        "primary": {
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        },
+        "fallback": {
+          "model": "gpt-6.1-sol",
+          "effort": "medium"
+        }
+      },
+      "reviewer": {
+        "primary": {
+          "model": "gpt-6.2-astra",
+          "effort": "medium"
+        },
+        "fallback": {
+          "model": "gpt-6.2-sol",
+          "effort": "medium"
+        }
+      }
+    },
+    "approval_required": false,
+    "evidence": [],
+    "evidence_complete": false
+  },
+  "approval": "사용자가 본 서비스의 다음 개발 단계 진행을 요청했다. 격리 기능 및 로컬 검증과 상태 기록 범위.",
+  "base_sha": "1ea93607c737b1bc0ea6ab5daba0dd903d08faab",
+  "created_at": "2026-12-07T04:53:50+00:00",
+  "status": "COMPLETED",
+  "stage_index": 1,
+  "stages": [
+    {
+      "role": "developer",
+      "status": "PASS",
+      "native_agent": {
+        "id": "/root/candidate_diagnostics",
+        "role": "developer",
+        "configured_model": "gpt-6.2-sol",
+        "configured_effort": "medium",
+        "observed_model": null,
+        "started_at": "2026-12-07T04:54:27+00:00",
+        "finished_at": "2026-12-07T04:59:13+00:00"
+      },
+      "result": {
+        "status": "PASS",
+        "git_sha": "1ea93607c737b1bc0ea6ab5daba0dd903d08faab",
+        "sources": [
+          {
+            "path": "backend/src/main/java/com/project/backend_api/service/TechRetrievalService.java",
+            "sha256": "98fe8a4ac4c1ee874c5dec2492f429aebc845422e440c24a11d77defc89bfbfb"
+          },
+          {
+            "path": "backend/src/main/java/com/project/backend_api/controller/AdminAiSearchVerificationController.java",
+            "sha256": "6549bb01acfca01eba8d2f25b34a47d12d5ec23f6e1d1d187f180afef1ce28f4"
+          },
+          {
+            "path": "backend/src/test/java/com/project/backend_api/service/TechRetrievalServiceTest.java",
+            "sha256": "bf236c315ef76b0d4073ed40c89c9f1fdd90f2bd7ad63167cf9707b307ada19f"
+          },
+          {
+            "path": "backend/src/test/java/com/project/backend_api/controller/AdminAiSearchVerificationControllerTest.java",
+            "sha256": "5dcda427285813daaa1f0040895d6e563b3a4b74f213ed4ba4800f6ceadb078a"
+          }
+        ],
+        "evidence": [
+          {
+            "path": "docs/ai/VERIFICATION.md",
+            "sha256": "b39427457415f6c2af9d29787a82dae5029935071a3c9b19956bdad85a87d526"
+          }
+        ],
+        "summary": "PM이 Java 21 컴파일 및 JUnit 5개 클래스 25건 통과를 확인했다. 실패·건너뜀 0건.",
+        "command": "python3 /tmp/portfolio-tech-junit-20261207/run-tests.py",
+        "exit_code": 0,
+        "other_checks": [
+          {
+            "command": "git diff --check",
+            "exit_code": 0
+          },
+          {
+            "command": "GRADLE_USER_HOME=/tmp/portfolio-tech-gradle-20261207 ./gradlew test --offline --no-daemon (지정 검색 테스트)",
+            "exit_code": 1,
+            "status": "ENVIRONMENT_FAILURE",
+            "summary": "샌드박스에서 Gradle 파일 잠금 네트워크 초기화 실패. Gradle 실행 밖에서 javac/JUnit 검증 완료."
+          }
+        ]
+      }
+    },
+    {
+      "role": "reviewer",
+      "status": "PASS",
+      "native_agent": {
+        "id": "/root/candidate_review",
+        "role": "reviewer",
+        "configured_model": "gpt-6.2-astra",
+        "configured_effort": "medium",
+        "observed_model": null,
+        "started_at": "2026-12-07T04:59:28+00:00",
+        "finished_at": "2026-12-07T07:07:55+00:00"
+      },
+      "result": {
+        "status": "PASS",
+        "git_sha": "1ea93607c737b1bc0ea6ab5daba0dd903d08faab",
+        "sources": [
+          {
+            "path": "backend/src/main/java/com/project/backend_api/service/TechRetrievalService.java",
+            "sha256": "98fe8a4ac4c1ee874c5dec2492f429aebc845422e440c24a11d77defc89bfbfb"
+          },
+          {
+            "path": "backend/src/main/java/com/project/backend_api/controller/AdminAiSearchVerificationController.java",
+            "sha256": "6549bb01acfca01eba8d2f25b34a47d12d5ec23f6e1d1d187f180afef1ce28f4"
+          },
+          {
+            "path": "backend/src/test/java/com/project/backend_api/service/TechRetrievalServiceTest.java",
+            "sha256": "bf236c315ef76b0d4073ed40c89c9f1fdd90f2bd7ad63167cf9707b307ada19f"
+          },
+          {
+            "path": "backend/src/test/java/com/project/backend_api/controller/AdminAiSearchVerificationControllerTest.java",
+            "sha256": "5dcda427285813daaa1f0040895d6e563b3a4b74f213ed4ba4800f6ceadb078a"
+          }
+        ],
+        "evidence": [
+          {
+            "path": "docs/ai/VERIFICATION.md",
+            "sha256": "b39427457415f6c2af9d29787a82dae5029935071a3c9b19956bdad85a87d526"
+          }
+        ],
+        "summary": "별도 Reviewer가 구현을 읽기 검수하고 독립 JUnit 실행 25건과 diff를 확인했다. 차단 결함 0건.",
+        "command": "python3 /tmp/portfolio-tech-junit-20261207/run-tests.py",
+        "exit_code": 0,
+        "other_checks": [
+          {
+            "command": "git diff --check",
+            "exit_code": 0
+          }
+        ]
+      }
+    }
+  ],
+  "reworks": 0,
+  "history": [
+    {
+      "at": "2026-12-07T04:53:50+00:00",
+      "action": "init",
+      "role": "developer"
+    },
+    {
+      "at": "2026-12-07T04:54:27+00:00",
+      "action": "native_delegation",
+      "role": "developer",
+      "agent": "/root/candidate_diagnostics"
+    },
+    {
+      "at": "2026-12-07T04:59:13+00:00",
+      "action": "native_implementation_returned",
+      "role": "developer",
+      "agent": "/root/candidate_diagnostics"
+    },
+    {
+      "at": "2026-12-07T04:59:13+00:00",
+      "action": "native_pm_verification",
+      "role": "developer",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-07T04:59:28+00:00",
+      "action": "native_delegation",
+      "role": "reviewer",
+      "agent": "/root/candidate_review"
+    },
+    {
+      "at": "2026-12-07T07:07:55+00:00",
+      "action": "native_review_returned",
+      "role": "reviewer",
+      "agent": "/root/candidate_review"
+    },
+    {
+      "at": "2026-12-07T07:07:55+00:00",
+      "action": "native_pm_verification",
+      "role": "reviewer",
+      "status": "PASS"
+    },
+    {
+      "at": "2026-12-07T07:07:55+00:00",
+      "action": "completed",
+      "role": "reviewer",
+      "status": "COMPLETED"
+    }
+  ],
+  "updated_at": "2026-12-07T07:07:55+00:00",
+  "execution_backend": "codex_native",
+  "next_step": "격리 독립 세트 오출처·비정답 후보의 유입 경로 조사",
+  "blockers": []
+}
