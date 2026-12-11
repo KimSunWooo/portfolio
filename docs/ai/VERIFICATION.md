@@ -1,5 +1,14 @@
 # 검증 기록과 실행 방법
 
+## 2026-12-08 h11 보완·신규 독립 평가 (12월 12일 문서 반영)
+
+- **PASS — 구현 검증:** 기준 `9f125a1` 위 미커밋 후보. 당시 bootJar와 검색 관련3개 테스트 클래스17건, 기본 꺼짐·verify 명시 활성화·prod 및 verify+prod 차단을 확인했다. 별도 Reviewer가 코드·입력/후보 해시와 결과를 대조했다.
+- **PASS — 평가 실행:** 실제 E5·Qdrant와 Spring MockMvc/합성 저장소·트랜잭션으로 개발·노출·신규 세트 각각60문항×3모드, 총540개 응답을 수집했다. 누락·중복·폴백0, h11 정답303은2위로 복구됐다. 과거 원시 진단 대조는 기존 각36/60문항에 한정된다.
+- **FAIL — 신규 독립 품질:** 직접12/12·조사12/12·의미Hit@3 24/24·MRR47/48은 유지됐고 의미 비정답쌍45→43이지만, 음성 오출처6/12로 절대 기준0/12를 위반했다. 미수록 조치 질문6개 모두 오출처를 반환했다. 운영 반영 보류.
+- **NOT_TESTED:** 실제 TCP HTTP·MySQL·운영 인증·반복/동시 부하·운영 질문 대표성. 오늘은 자료를 확인해 문서에 반영했으며 검색/테스트를 재실행하지 않았다.
+
+실행 명령·동결 순서·원시 결과 위치와 한계는 [단일 평가 원본](hybrid-h11-independent-evaluation.md)을 따른다. 수집/채점 종료0을 품질 PASS로 해석하지 않는다.
+
 ## 2026-12-07 격리 TECH 검색 후보 진단
 
 - **PASS** · `1ea9360` 위 작업 트리. Java 21 `javac`로 백엔드 전체 소스와 관련 테스트를 컴파일하고, 저장된 Gradle 의존성의 JUnit Platform Launcher로 5개 테스트 클래스 25건을 실행했다. 실패·건너뜀 0건이다. 대상은 `TechRetrievalServiceTest`, `AdminAiSearchVerificationControllerTest`, `TechPostSearchServiceTest`, `AdminAiChatServiceTest`, `AdminAccessWebTest`다.

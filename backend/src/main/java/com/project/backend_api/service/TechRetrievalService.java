@@ -7,6 +7,7 @@ import com.project.backend_api.repository.CommunityPostRepository;
 import com.project.backend_api.service.TechPostSearchService.Reference;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -34,14 +35,18 @@ public class TechRetrievalService {
     private final ObjectProvider<TechVectorClient> vectors;
     private final TransactionTemplate read;
     private final String mode;
+    private final boolean experimentalKeywordEvidence;
 
     public TechRetrievalService(TechPostSearchService keyword, CommunityPostRepository posts,
                                 ObjectProvider<TechVectorClient> vectors, PlatformTransactionManager transactions,
-                                @Value("${app.ai.search.mode:keyword}") String mode) {
+                                @Value("${app.ai.search.mode:keyword}") String mode,
+                                @Value("${app.ai.search.experimental-keyword-evidence:false}") boolean experimentalKeywordEvidence,
+                                Environment environment) {
         this.keyword = keyword;
         this.posts = posts;
         this.vectors = vectors;
         this.mode = mode;
+        this.experimentalKeywordEvidence = experimentalKeywordEvidence && environment.matchesProfiles("verify & !prod");
         this.read = new TransactionTemplate(transactions);
         read.setReadOnly(true);
         read.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
@@ -106,7 +111,11 @@ public class TechRetrievalService {
     private List<Reference> retrieve(String text, String actualMode, List<TechVectorClient.Candidate> candidates,
                                      Map<String, Double> timings, DiagnosticsBuilder diagnostics) {
         long start = System.nanoTime();
-        List<Reference> keywords = actualMode.equals("vector") ? List.of() : keyword.search(text);
+        boolean hybrid = actualMode.equals("hybrid");
+        var matcher = IDENTIFIER.matcher(text.toLowerCase(Locale.ROOT));
+        String identifier = hybrid && matcher.find() ? matcher.group() : null;
+        boolean filterKeywords = hybrid && identifier == null && experimentalKeywordEvidence;
+        List<Reference> keywords = hybrid && !filterKeywords ? keyword.search(text) : List.of();
         timings.put("keyword", TechVectorClient.elapsed(start));
         start = System.nanoTime();
         Set<Integer> ids = candidates.stream().map(TechVectorClient.Candidate::id).collect(Collectors.toSet());
@@ -127,12 +136,21 @@ public class TechRetrievalService {
         }
         List<Integer> vectorIds = ranked(scores);
         timings.put("sourceValidation", TechVectorClient.elapsed(start));
+        if (filterKeywords) {
+            start = System.nanoTime();
+            keywords = scores.isEmpty() ? keyword.search(text) : keyword.search(text, scores.keySet());
+            timings.put("keyword", TechVectorClient.elapsed(start));
+            Set<Integer> missing = keywords.stream().map(Reference::id)
+                    .filter(id -> !current.containsKey(id)).collect(Collectors.toSet());
+            if (!missing.isEmpty()) {
+                start = System.nanoTime();
+                posts.findAllById(missing).forEach(post -> current.put(post.getId(), post));
+                timings.merge("sourceValidation", TechVectorClient.elapsed(start), Double::sum);
+            }
+        }
         List<Integer> result = vectorIds;
-        String identifier = null;
         start = System.nanoTime();
-        if (actualMode.equals("hybrid")) {
-            var matcher = IDENTIFIER.matcher(text.toLowerCase(Locale.ROOT));
-            identifier = matcher.find() ? matcher.group() : null;
+        if (hybrid) {
             Map<Integer, Double> combined = new HashMap<>();
             for (List<Integer> ranking : List.of(keywords.stream().map(Reference::id).toList(), vectorIds)) {
                 for (int index = 0; index < ranking.size(); index++) {

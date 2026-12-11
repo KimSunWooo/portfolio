@@ -4,8 +4,11 @@ import com.project.backend_api.domain.community.CommunityCategory;
 import com.project.backend_api.domain.community.CommunityPost;
 import com.project.backend_api.repository.CommunityPostRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -26,7 +29,8 @@ class TechRetrievalServiceTest {
     @SuppressWarnings("unchecked")
     private final ObjectProvider<TechVectorClient> provider = mock(ObjectProvider.class);
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-    private final TechRetrievalService service = new TechRetrievalService(keyword, posts, provider, transactions, "keyword");
+    private final TechRetrievalService service = new TechRetrievalService(
+            keyword, posts, provider, transactions, "keyword", false, new MockEnvironment());
 
     @Test
     void keywordKeepsExistingTransactionBoundary() {
@@ -138,6 +142,61 @@ class TechRetrievalServiceTest {
         assertEquals(List.of(new TechRetrievalService.CandidateDiagnostic(21, 1, SELECTED)), diagnostics.vectorRanking());
         assertTrue(diagnostics.keywordRanking().isEmpty());
         verifyNoInteractions(keyword);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"verify", "prod", "verify,prod"})
+    void corroboratesWeakKeywordEvidenceOnlyInVerifyWithoutProd(String profiles) throws Exception {
+        var correct = CommunityPost.createTechLog("소비자 재수신으로 적립 금액이 두 번 기록됨",
+                "안정적인 이벤트 ID를 유일 키로 기록하고 적립과 처리 이력 저장을 하나의 트랜잭션에서 실행했다.",
+                null, false, null, null, null, "RabbitMQ Spring AMQP MySQL", "AckReplay-496",
+                "RabbitMQ 소비자가 적립 값을 커밋한 직후 메시지 확인을 보내기 전에 종료되자 같은 이벤트가 다시 배달됐다.");
+        ReflectionTestUtils.setField(correct, "id", 303);
+        var uncorroborated = CommunityPost.createTechLog("이벤트 다시 수신", "본문", null, false,
+                null, null, null, "Kafka", "SchemaRead-164", null);
+        ReflectionTestUtils.setField(uncorroborated, "id", 309);
+        var unrelated = List.of(tech(306, "Alpha-451"), tech(308, "Beta-572"), tech(310, "Gamma-683"));
+        when(posts.findByCategoryOrderByIsPinnedDescCreatedAtDesc(CommunityCategory.TECH))
+                .thenReturn(List.of(correct, uncorroborated));
+        var client = mock(TechVectorClient.class);
+        when(provider.getIfAvailable()).thenReturn(client);
+        when(transactions.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+        when(posts.findAllById(any())).thenReturn(List.of(
+                correct, uncorroborated, unrelated.get(0), unrelated.get(1), unrelated.get(2)));
+        var vectorResults = List.of(vector(unrelated.get(0), 0.90), vector(unrelated.get(1), 0.89),
+                vector(unrelated.get(2), 0.88), vector(correct, 0.87));
+        String question = "포인트는 이미 들어갔는데 처리 완료를 전달하기 직전에 작업기가 내려가면 "
+                + "다시 올라온 같은 알림이 한 번 더 더해져요.";
+        when(client.search(eq(question), anyMap())).thenReturn(vectorResults);
+        var environment = new MockEnvironment();
+        environment.setActiveProfiles(profiles.split(","));
+        var experimental = new TechRetrievalService(new TechPostSearchService(posts), posts, provider,
+                transactions, "keyword", true, environment);
+
+        var result = experimental.evaluate(question, "hybrid", true);
+
+        boolean verifyOnly = profiles.equals("verify");
+        assertEquals(verifyOnly ? List.of(306, 303, 308) : List.of(306, 303, 309),
+                result.sources().stream().map(TechPostSearchService.Reference::id).toList());
+        assertEquals(verifyOnly ? List.of(303) : List.of(303, 309),
+                result.diagnostics().keywordRanking().stream().map(TechRetrievalService.CandidateDiagnostic::postId).toList());
+        assertEquals(List.of(306, 308, 310),
+                result.diagnostics().vectorRanking().stream().map(TechRetrievalService.CandidateDiagnostic::postId).toList());
+        assertEquals(List.of(303, 309), experimental.evaluate(question, "keyword").sources().stream()
+                .map(TechPostSearchService.Reference::id).toList());
+        if (verifyOnly) {
+            when(client.search(eq(question), anyMap())).thenReturn(List.of(vectorResults.getFirst(),
+                    new TechVectorClient.Candidate(303, "0".repeat(64), 0.87)));
+            assertEquals(List.of(306), experimental.evaluate(question, "hybrid").sources().stream()
+                    .map(TechPostSearchService.Reference::id).toList());
+            when(client.search(eq(question), anyMap())).thenReturn(List.of());
+            assertEquals(List.of(303, 309), experimental.evaluate(question, "hybrid").sources().stream()
+                    .map(TechPostSearchService.Reference::id).toList());
+        }
+    }
+
+    private static TechVectorClient.Candidate vector(CommunityPost post, double score) {
+        return new TechVectorClient.Candidate(post.getId(), TechRetrievalService.hash(post), score);
     }
 
     private static CommunityPost tech(int id, String errorCode) {

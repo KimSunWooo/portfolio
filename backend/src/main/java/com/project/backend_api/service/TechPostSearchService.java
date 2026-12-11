@@ -34,6 +34,10 @@ public class TechPostSearchService {
 
     @Transactional(readOnly = true)
     public List<Reference> search(String question) {
+        return search(question, Set.of());
+    }
+
+    List<Reference> search(String question, Set<Integer> verifiedVectorIds) {
         Set<String> terms = terms(question);
         if (terms.isEmpty()) {
             return List.of();
@@ -42,11 +46,28 @@ public class TechPostSearchService {
                 .stream()
                 .map(post -> new ScoredPost(post, score(post, terms)))
                 .filter(candidate -> candidate.score() >= 5 && candidate.post().getId() != null)
+                .filter(candidate -> verifiedVectorIds.isEmpty()
+                        || verifiedVectorIds.contains(candidate.post().getId())
+                        || hasKeywordEvidence(candidate, terms))
                 .sorted(Comparator.comparingInt(ScoredPost::score).reversed()
                         .thenComparing(candidate -> candidate.post().getId(), Comparator.reverseOrder()))
                 .limit(MAX_REFERENCES)
                 .map(candidate -> Reference.from(candidate.post()))
                 .toList();
+    }
+
+    private static boolean hasKeywordEvidence(ScoredPost candidate, Set<String> terms) {
+        CommunityPost post = candidate.post();
+        int shortMatches = 0;
+        for (String term : terms) {
+            if (contains(post.getTitle(), term) || contains(post.getErrorMessage(), term)
+                    || contains(post.getSituation(), term) || contains(post.getTechStack(), term)
+                    || contains(post.getContent(), term)) {
+                if (term.length() >= 3) return true;
+                if (++shortMatches >= 2 && candidate.score() >= 8) return true;
+            }
+        }
+        return false;
     }
 
     private static Set<String> terms(String question) {

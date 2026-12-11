@@ -1,0 +1,21 @@
+# h11 회귀 보완 및 신규 독립 평가
+
+- 작업 ID: hybrid-h11-independent-20261208
+- 상태: COMPLETED (구현·격리 평가·운영 판단·문서 반영 범위), 독립 품질 FAIL / 운영 보류
+- 기준: main `9f125a1d95dfaa5c91d76c10d48bb991e59521fd`, 시작 작업 트리 clean
+- 사용자 요청: h11 회귀 원인 분석, 보완 및 새 독립 세트 사전 고정, 격리 재평가와 운영 반영 판단
+- 승인 범위: 로컬 격리 구현·자료 작성·재평가. 운영 적용/DB 변경/commit/push는 포함하지 않는다.
+- 역할: code 구현·기존 진단 분석, 별도 inspector 신규 fixture 작성, 메인 PM 상태 관리, 별도 Reviewer 자료·코드 PASS/품질 FAIL 검산 완료. 동시 2역할·재귀 위임 없음.
+- 모델: code Sol/medium, inspector Sol/medium(네이티브 역할 카탈로그). 사용량·비용은 미제공이며 추정하지 않는다.
+- 평가 오염 방지: h11은 공개된 회귀 사례. 신규 입력은 구현 담당자가 후보 freeze 전 열람하지 않는다. 신규 결과 확인 후 그 세트로 반복 tuning하지 않는다.
+- 사전 프로토콜: `tmp/work-comparisons/2026-12-08-hybrid-h11-independent-evaluation/protocol.md`, SHA256 `3ab7d5daf332e1f09b42c4080b0f50b3ce26ea313234681021a0f565d01ecf02`, 데이터 작성·후보 구현 전에 고정.
+- 원인 확정: 정답303은 raw vector4위이며 약한 키워드 근거로 B에서 제외돼 두 경로 모두 최종 후보에서 빠졌다. 후보는 검증된 전체 벡터 후보와 ID 중복 시 키워드 경로를 보존해 실제2위로 복구했다.
+- 완료: 신규 합성 사건12·질문60(exact12/particle12/semantic24/negative12) 입력 freeze. freeze.json SHA256 `ac19ed1ebc00403bba3fa4a84bce955f49c8125675c3ed4d8ceb1aff3089d7c8`. 별도 Reviewer가 결과 열람 전 60개 라벨/무근거 음성/중복/프로토콜 비완화·파일해시를 대조하여 PASS(검증 명령 종료0).
+- 완료 단계: 후보/입력 freeze → 격리 최초 평가 → 독립 코드/결과 검수 → 운영 보류 판단. 2026-12-12에 요약 문서 반영을 마쳤다. 평가/테스트 실행일은12월8일이며 오늘 재실행하지 않았다.
+- 다음: 미수록 조치의 근거 충분성/무응답 기준 설계, 별도 개발 자료·새 독립 평가 계획. 현재 세트는 노출 회귀 자료로 취급한다.
+- 증거: 위 tmp 디렉터리에 실제 명령/종료코드/입력·후보·모델 해시·품질 결과를 보관한다. 과거 FAIL 자료는 보존한다.
+- 중간 관측: 기존 진단 replay 종료0, h11 B `[306,308,310]` → 후보 `[306,303,308]`. 개발 Hit21→22/24, MRR .7847→.8056, 음성3→3, 의미 비정답쌍22→15. 노출 세트 Hit24→24, MRR .9306 유지, 음성5 유지, 비정답쌍35→27. 이것은 신규 독립 결과가 아니다.
+- 환경 복원: 기존 E5 정확 리비전 `/tmp/portfolio-hybrid-h11-e5-614241f`, 6개 파일의 크기·SHA가 12/07 manifest와 일치한다고 구현 담당자가 보고(복원 종료0). 새 유료API/소스 외부송신은 사용하지 않았다. 최종 Reviewer가 manifest를 대조한다.
+- 후보 freeze: `tmp/work-comparisons/2026-12-08-hybrid-h11-candidate-replay/candidate-frozen.sha256`, manifest SHA256 `1dad87e5dc6a851d4ca1106e7e7b0c5c45a30388a1029bee5240a2a5bdb34843`. PM이 독립 freeze SHA와 함께 실대조하여 입력 공개를 허용했다. 별도 Reviewer의 전수검산은 후보/평가코드/JAR 등 **13개** 해시 검사 종료0(구현자의 초기 12개 보고를 정정), 신규 입력은 그 전까지 미공개.
+- 구현 회귀: `./gradlew --offline --no-daemon bootJar test --tests '*TechRetrievalServiceTest' --tests '*TechPostSearchServiceTest' --tests '*AdminAiSearchVerificationControllerTest'` 17/17 종료0. verify명시옵션/defaultoff/prod·verify+prod차단/h11/stale/벡터없음 검증. 실검색은 E5+Qdrant이며 Spring 경로는 MockMvc+합성repo/transaction fixture다. 실제 TCP HTTP/MySQL/auth 검증과 혼동하지 않는다.
+- 최종 검수: 소스·manifest13개·17개 테스트·입력freeze4개·수집ID·품질을 별도 Reviewer가 확인했다. 과거 HTTP 원시 진단은 기존 각36/60만 있어 과거 전60개 문항별 동등성을 주장하지 않는다. 이번 각60×3모드 총540개 응답은 누락/중복/폴백0이며 전용 환경 정리 종료0. 신규 직접12/12·조사12/12·의미24/24, MRR47/48, 비정답쌍45→43이나 음성6/12로 **품질 FAIL**이다. 실제TCPHTTP/MySQL/운영인증/부하는 NOT_TESTED. [평가 원본](../../hybrid-h11-independent-evaluation.md)

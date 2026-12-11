@@ -26,6 +26,8 @@
 
 ## 관리자 AI
 
+`9f125a1` 위 미커밋 실험 후보는 `app.ai.search.experimental-keyword-evidence=false`가 기본이다. `verify & !prod`와 명시 true에서만 검증된 전체 벡터 후보의 ID를 약한 키워드 근거 보존에 사용하며 벡터 상위3/RRF는 유지한다. h11은 복구했지만 신규 독립 음성 품질 FAIL로 운영 채택을 보류했다. [동작·평가 경계](hybrid-h11-independent-evaluation.md)
+
 | 단계 | 구현 |
 | --- | --- |
 | 진입 | `app/admin/ai-chat/page.tsx`, `controller/AdminAiChatController.java`. `security/SecurityConfig.java`에서 관리자 권한을 요구한다. 저장형 POST·GET·DELETE는 JWT 주체를 DB의 관리자 역할과 추가 대조한다. ORDER의 `remember:false`는 비저장 경로다. |
