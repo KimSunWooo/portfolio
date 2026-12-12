@@ -91,7 +91,7 @@ final class ModelProfiles {
         String binding() {
             List<String> verifiedQuality = quality.entrySet().stream().map(Object::toString).sorted().toList();
             List<String> measuredRanges = measurements.stream().map(Measurement::toString).sorted().toList();
-            return ResponsesMock.hash(id + "|" + provider + "|" + adapter + "|" + artifact + "|" + profileVersion
+            return SalesModelProtocol.hash(id + "|" + provider + "|" + adapter + "|" + artifact + "|" + profileVersion
                     + "|" + priceVersion + "|" + policyVersion + "|" + location + "|" + data + "|" + region + "|"
                     + schemaVersion + "|" + toolVersion + "|" + fixtureHash + "|" + verifiedAt + "|"
                     + verificationExpires + "|" + priceExpires + "|" + deviceConfiguration + "|"

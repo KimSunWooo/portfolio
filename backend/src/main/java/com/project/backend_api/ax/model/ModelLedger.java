@@ -239,16 +239,27 @@ final class ModelLedger {
 
     private Dispatch insertReservation(Key key, Accounts accounts, String hash, Candidate candidate, String fallbackOf,
                                        List<String> fallbackBindings, String reasons, ModelBudget limit) {
-        Root root = key.root();
         var profile = candidate.profile();
-        var upper = candidate.measurement().upper();
+        var contract = new Contract(profile.id(), profile.binding(), profile.profileVersion(), profile.priceVersion(),
+                profile.policyVersion(), profile.schemaVersion(), profile.toolVersion(), profile.fixtureHash());
+        return insertReservation(key, accounts, hash, contract, candidate.measurement().upper(),
+                fallbackOf, fallbackBindings, reasons, limit);
+    }
+
+    private record Contract(String profileId, String binding, String profileVersion, String priceVersion,
+                            String policy, String schema, String tool, String fixture) {}
+
+    private Dispatch insertReservation(Key key, Accounts accounts, String hash, Contract contract, ModelBudget upper,
+                                       String fallbackOf, List<String> fallbackBindings, String reasons,
+                                       ModelBudget limit) {
+        Root root = key.root();
         Capacity capacity = accounts.capacity(limit, ModelBudget.ZERO);
         require(upper.calls() == 1 && capacity.remaining().covers(upper), "MODEL_BUDGET");
         require(capacity.slots() > 0, "MODEL_SLOT");
         int ordinal = validateOrdinal(key, accounts, hash, fallbackOf);
         if (fallbackOf != null) {
             Dispatch previous = required(new Key(root, fallbackOf));
-            require(!previous.profileId().equals(profile.id()) && previous.fallbackBindings().contains(profile.binding())
+            require(!previous.profileId().equals(contract.profileId()) && previous.fallbackBindings().contains(contract.binding())
                     && fallbackBindings.isEmpty(), "MODEL_FALLBACK");
         }
         hold(accounts, root, upper);
@@ -260,11 +271,114 @@ final class ModelLedger {
                     tool_version,fixture_hash,routing_reasons,epoch,state,
                     reserved_calls,reserved_input,reserved_output,reserved_micros)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'RESERVED',?,?,?,?)
-                """, root.owner(), root.key(), key.request(), ordinal, fallbackOf, hash, profile.id(), profile.binding(),
-                ResponsesMock.json(fallbackBindings), profile.profileVersion(), profile.priceVersion(),
-                profile.policyVersion(), profile.schemaVersion(), profile.toolVersion(), profile.fixtureHash(), reasons,
+                """, root.owner(), root.key(), key.request(), ordinal, fallbackOf, hash, contract.profileId(), contract.binding(),
+                SalesModelProtocol.json(fallbackBindings), contract.profileVersion(), contract.priceVersion(),
+                contract.policy(), contract.schema(), contract.tool(), contract.fixture(), reasons,
                 root.epoch(), upper.calls(), upper.inputTokens(), upper.outputTokens(), upper.micros());
         return required(key);
+    }
+
+    private static final String LIVE_PROFILE = "luna-synthetic-bootstrap";
+    private static final String LIVE_POLICY = "synthetic-sales-live.v1";
+
+    record LiveEvidence(String approval, String proof, List<String> calls, String argumentBinding,
+                        String servedModel, String servedTier,
+                        ResponsesHttp.Usage usage) {
+        LiveEvidence {
+            calls = List.copyOf(calls);
+        }
+
+        String receiptBinding() {
+            return SalesModelProtocol.hash("live-receipt|" + SalesModelProtocol.json(
+                    new LiveEvidence(approval, proof, calls, argumentBinding, servedModel, servedTier, null)));
+        }
+
+        String usageBinding() {
+            return usage == null ? null : SalesModelProtocol.hash("live-usage|" + SalesModelProtocol.json(usage));
+        }
+    }
+
+    Dispatch reserveLive(Key key, String hash, LiveApproval.Loaded approved) {
+        return transaction.execute(status -> {
+            Root root = key.root();
+            var approval = approved.approval();
+            ModelBudget cap = approval.cap();
+            ensureAccount(root.owner(), "", root.epoch(), null, cap, 1);
+            Account user = lockAccount(root.owner(), "");
+            require(user.active() && user.epoch() == root.epoch() && user.cap().equals(cap) && user.slotCap() == 1,
+                    "MODEL_AUTHORITY");
+            ensureAccount(root.owner(), root.key(), root.epoch(), root.deadline().toEpochMilli(), ResponsesHttp.UPPER, 1);
+            Accounts accounts = lockAccounts(root);
+            require(accounts.active(root), "MODEL_AUTHORITY");
+            Dispatch existing = find(key);
+            if (existing != null) {
+                verifyRequest(key, hash, null, existing);
+                require(existing.profileBinding().equals(approved.digest()) && existing.upper().equals(ResponsesHttp.UPPER),
+                        "MODEL_DISPATCH_CONFLICT");
+                return existing;
+            }
+            require(terminal(root) == null, "MODEL_ROOT_ALREADY_DISPATCHED");
+            var contract = new Contract(LIVE_PROFILE, approved.digest(), approval.profileVersion(), approval.priceVersion(),
+                    LIVE_POLICY, approval.schemaVersion(), approval.toolVersion(), approval.fixtureHash());
+            var evidence = new LiveEvidence(approved.digest(), null, List.of(), null, null, null, null);
+            return insertReservation(key, accounts, hash, contract, ResponsesHttp.UPPER, null, List.of(),
+                    SalesModelProtocol.json(evidence), cap);
+        });
+    }
+
+    Dispatch completeLive(Key key, LiveEvidence evidence, String actionHash, Supplier<ToolOutcome> action) {
+        return transaction.execute(status -> {
+            Root root = key.root();
+            Accounts accounts = lockAccounts(root);
+            Dispatch before = required(key);
+            require(LIVE_PROFILE.equals(before.profileId()) && before.profileBinding().equals(evidence.approval()),
+                    "MODEL_DISPATCH_CONFLICT");
+            require(before.state() == State.SENDING || before.state() == State.UNKNOWN || before.state() == State.SETTLED,
+                    "MODEL_RECEIPT_STATE");
+            require(evidence.proof() != null && LiveSalesEvaluation.isHash(evidence.argumentBinding()), "MODEL_RECEIPT_STATE");
+            // The approved owner row remains locked. A locking read observes receipts committed by earlier holders.
+            var prior = jdbc.query("""
+                    SELECT proof_key,routing_reasons FROM ax_model_dispatch
+                    WHERE owner_id=? AND profile_id=? AND proof_key IS NOT NULL
+                        AND (root_key<>? OR request_key<>?) FOR UPDATE
+                    """, (row, index) -> SalesModelProtocol.decode(row.getString("routing_reasons"), LiveEvidence.class),
+                    root.owner(), LIVE_PROFILE, root.key(), key.request());
+            for (LiveEvidence other : prior) {
+                require(!evidence.proof().equals(other.proof())
+                        && evidence.calls().stream().noneMatch(other.calls()::contains), "MODEL_RECEIPT_CONFLICT");
+            }
+            if (before.proof() != null) {
+                LiveEvidence saved = SalesModelProtocol.decode(before.routing(), LiveEvidence.class);
+                require(saved.approval().equals(evidence.approval()) && saved.proof().equals(evidence.proof())
+                        && saved.calls().equals(evidence.calls()) && saved.argumentBinding().equals(evidence.argumentBinding())
+                        && Objects.equals(saved.servedModel(), evidence.servedModel())
+                        && Objects.equals(saved.servedTier(), evidence.servedTier())
+                        && (saved.usage() == null || saved.usage().equals(evidence.usage())), "MODEL_RECEIPT_CONFLICT");
+            }
+            var receipt = new Receipt(Resolution.COMPLETED, evidence.proof(),
+                    evidence.usage() == null ? null : evidence.usage().actual());
+            reconcileLocked(key, accounts, before, receipt);
+            if (before.state() == State.SENDING) {
+                ToolOutcome outcome = accounts.active(root) ? action.get() : new ToolOutcome("MODEL_AUTHORITY", null);
+                saveAction(key, actionHash, outcome);
+            } else if (before.actionHash() != null && before.actual() != null) {
+                replayLocked(accounts, root, before, actionHash);
+            } else if (before.actionCode() == null) {
+                saveAction(key, null, UNCONFIRMED);
+            }
+            jdbc.update("""
+                    UPDATE ax_model_dispatch SET routing_reasons=? WHERE owner_id=? AND root_key=? AND request_key=?
+                    """, SalesModelProtocol.json(evidence), root.owner(), root.key(), key.request());
+            return required(key);
+        });
+    }
+
+    private void ensureAccount(long owner, String root, long epoch, Long deadline, ModelBudget cap, int slots) {
+        jdbc.update("""
+                INSERT INTO ax_model_account
+                    (owner_id,root_key,epoch,deadline_ms,cap_calls,cap_input,cap_output,cap_micros,slot_cap)
+                VALUES (?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE owner_id=ax_model_account.owner_id
+                """, owner, root, epoch, deadline, cap.calls(), cap.inputTokens(), cap.outputTokens(), cap.micros(), slots);
     }
 
     boolean beginSend(Key key, Function<Capacity, Boolean> stillEligible) {
@@ -290,6 +404,20 @@ final class ModelLedger {
                     root.owner(), root.key(), key.request());
             return true;
         }));
+    }
+
+    Dispatch voidLiveBeforeTransport(Key key, String approvalDigest) {
+        return transaction.execute(status -> {
+            Accounts accounts = lockAccounts(key.root());
+            Dispatch dispatch = required(key);
+            require(LIVE_PROFILE.equals(dispatch.profileId()) && approvalDigest.equals(dispatch.profileBinding())
+                    && dispatch.epoch() == key.root().epoch(), "MODEL_DISPATCH_CONFLICT");
+            if (dispatch.state() == State.VOID && dispatch.resolution() == Resolution.RESERVE_VOID) return dispatch;
+            require((dispatch.state() == State.RESERVED || dispatch.state() == State.SENDING)
+                    && dispatch.proof() == null && dispatch.actual() == null, "MODEL_RECEIPT_STATE");
+            voidReserve(key, accounts, dispatch);
+            return required(key);
+        });
     }
 
     void releaseUnsent(Key key) {
@@ -472,10 +600,22 @@ final class ModelLedger {
         return dispatch;
     }
 
+    Dispatch lookupForAccounting(Key key) {
+        return find(key, """
+                SELECT dispatch_no,fallback_of,request_hash,profile_id,profile_binding,fallback_bindings,
+                       routing_reasons,epoch,state,slot_held,reserved_calls,reserved_input,reserved_output,reserved_micros,
+                       actual_calls,actual_input,actual_output,actual_micros,resolution,proof_key,action_hash,action_code,
+                       NULL AS projected_result
+                FROM ax_model_dispatch WHERE owner_id=? AND root_key=? AND request_key=?
+                """);
+    }
+
     private Dispatch find(Key key) {
-        var rows = jdbc.query("""
-                SELECT * FROM ax_model_dispatch WHERE owner_id=? AND root_key=? AND request_key=?
-                """, (row, index) -> {
+        return find(key, "SELECT * FROM ax_model_dispatch WHERE owner_id=? AND root_key=? AND request_key=?");
+    }
+
+    private Dispatch find(Key key, String query) {
+        var rows = jdbc.query(query, (row, index) -> {
             String resolution = row.getString("resolution");
             return new Dispatch(row.getInt("dispatch_no"), row.getString("fallback_of"), row.getString("request_hash"),
                     row.getString("profile_id"), row.getString("profile_binding"), bindings(row),
@@ -490,7 +630,7 @@ final class ModelLedger {
 
     private static List<String> bindings(ResultSet row) throws SQLException {
         var bindings = new ArrayList<String>();
-        for (var value : ResponsesMock.tree(row.getString("fallback_bindings"))) bindings.add(value.asString());
+        for (var value : SalesModelProtocol.tree(row.getString("fallback_bindings"))) bindings.add(value.asString());
         return List.copyOf(bindings);
     }
 

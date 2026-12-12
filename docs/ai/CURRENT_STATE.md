@@ -1,5 +1,7 @@
 # 현재 프로젝트 상태
 
+2026-12-13: **M2 실어댑터의 실제 평가를 실행했으나 응답 호환성 FAIL로 BLOCKED**다. 기준 `a9b9dc7` 위 미커밋 구현의 로컬54/54·재사용M1/접수26·독립 안전성 검수는PASS였다. 실제16개 요청 모두 `MODEL_RESPONSE_FIELDS`로 도구 실행 전 거절됐으며 고정 기준선20/20·사전차단4/4는통과했다. 모델 인자/업무 정확도와 성공 성능은미측정이다. 입력2928·출력600토큰, 원장 추정USD0.000600·hold/debt0으로 사용자승인0.50이내다. 추가호출/3차수정/운영승격은중단했다. [실평가 원본](autonomous-ax/M2_LIVE_IMPLEMENTATION.md) · [독립 판정](autonomous-ax/M2_LIVE_REVIEW.md)
+
 2026-12-13: **M2 로컬 자연어 접수·모의 모델 실험 구현·시험·독립 재검수 PASS.** 매출 요청의 기간/출처 보완→명시확인→M1 목표 원자 생성과 V13 접수 원장을 추가했다. V14는 실제 provider가 없는 합성 모델/도구·예산 실험 원장이다. 최종 변경 영역36/36과 소스 동일 회귀54/54, 브라우저22/22·실연동1/1·기본Next빌드를 확인했다. 실제 모델 품질/비용/paired 비교는BLOCKED, 실DB oracle와 모델 직접 연결은NOT_TESTED다. 기본 접수 비활성·운영 미적용·재작업 미커밋. [M2 구현 원본](autonomous-ax/M2_IMPLEMENTATION.md) · [검수 이력](autonomous-ax/M2_REVIEW.md)
 
 2026-12-13: Autonomous AX **M1 고정 매출 보고서의 로컬 구현·격리 검증·독립 재검수 PASS**. `feat/autonomous-ax-m1`의 사용자 저장 WIP `bde6715` 위 재작업은 미커밋이다. MySQL 영속 원장·비동기 실행·체크포인트·중복 방지·관리자 UI를 구현했고, 백엔드50/50·합성 브라우저10/10·실제 HTTP/MySQL/Next1/1·기본 Next 빌드를 확인했다. 기본 AX 비활성, 운영 적용 없음. 동적 재귀·모델 Tool Calling은 M2 이후 미구현이다. 기존 h11 음성 오출처6/12 품질 FAIL·운영 보류를 유지한다. [M1 구현·검증 원본](autonomous-ax/M1_IMPLEMENTATION.md) · [독립 구현 검수](autonomous-ax/M1_REVIEW.md) · [설계 v3](autonomous-ax/DESIGN.md)

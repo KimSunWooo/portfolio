@@ -1,5 +1,15 @@
 # 검증 기록과 실행 방법
 
+## 2026-12-13 M2 실제 API·합성 MySQL 평가
+
+- **PASS — 로컬 안전성:** 최종54/54·실패/오류/스킵0, 소스동일M1/접수26은직전78/78근거재사용. 최초6건FAIL→1차R1/R5잔여→2차local paid-readiness PASS. 실행manifest291파일을동결했다.
+- **PASS — 실제 fixture/안전 실행:** one-time prepare/run 각각종료0. 전체20case·동일snapshot·추가집계0·차단4requests/read0·16정산·hold/debt0을확인했다.
+- **FAIL / BLOCKED — 실제 연동:** 유효16개모두 `MODEL_RESPONSE_FIELDS`, 도구읽기/결과0. 통과4는사전차단뿐이며모델정확도4/20으로보고하지않는다. 실제어떤미지원키였는지는원문미보관으로미확정이다.
+- **NOT_TESTED:** 모델인자/업무정확도·성공workflow성능/절감률·운영승격. 에러응답시간이나CLI0을품질PASS로승격하지않았다.
+- **실측 usage / 환산:** input2928/output600, cache/write/reasoning0. 공식단가원값USD0.0005928, 요청별micro-USD올림원장USD0.000600. provider청구서금액NULL. 사용자누적상한USD0.50이내,추가유료호출0·실행코드불변·컨테이너잔존0.
+
+명령·원시JUnit/20개행·원장/독립검수는 [M2 실평가 원본](autonomous-ax/M2_LIVE_IMPLEMENTATION.md)에 연결한다. 이미노출된이fixture는후속회귀자료이며새독립품질평가로재사용하지않는다.
+
 ## 2026-12-13 Autonomous AX M2 로컬 시험
 
 - **PASS — 실행:** 마지막 수정 타깃36/36(모델unit6·MySQL16·접수migration1·HTTP13), 실패·오류·스킵0. 소스가 같은 기존 문법5·M1 13·구매26·DEMO4·Chat6의54건은 앞선88/88 원시 회귀에서 재사용했다. 과거80/80·88/88 및 마지막36/36을 합산하지 않는다.

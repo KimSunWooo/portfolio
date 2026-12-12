@@ -1,5 +1,9 @@
 # 개발 이력
 
+## 2026-12-13 M2 실어댑터·합성 데이터 실평가
+
+사용자 커밋 `a9b9dc7` 후 실제 Responses어댑터·파일witness/비용대사·M1snapshot브리지와20개paired평가를추가했다. 두번의보완후local54건·동일소스26회귀와독립유료진입검수를통과했다. 사용자승인USD0.50으로실제16요청을실행했으나최상위응답필드호환성거절로도구실행0·연동FAIL이었다. 토큰2928/600·원장추정USD0.000600·미결0, baseline20/20과차단4/4는유지했다. 추가코드수정/송신은BLOCKED로중단하고원시결과를보존했다. 이번작업의commit/push/배포는없다. [원본](autonomous-ax/M2_LIVE_IMPLEMENTATION.md) · [검수](autonomous-ax/M2_LIVE_REVIEW.md)
+
 ## 2026-12-13 Autonomous AX M2 로컬 구현
 
 사용자 진행·재개 승인으로 기존M1을 보존하고 자연어 접수/보완/확인과 V13, 합성 모델 포트/strict 도구 제안·MySQL 예산 원장 V14, 관리자 접수 화면을 추가했다. 최초검수7건과 1차잔여2건을 최대2회 정책 안에서 보완했다. 실행 최종36·재사용54·브라우저22·실연동1·기본빌드를 확인했고 최종 독립 재검수는 PASS다. 실제 모델·운영은미적용이며 branch `feat/autonomous-ax-m1`, 기준 `bde6715` 위 미커밋 변경이다. [구현/검증](autonomous-ax/M2_IMPLEMENTATION.md) · [검수 이력](autonomous-ax/M2_REVIEW.md)

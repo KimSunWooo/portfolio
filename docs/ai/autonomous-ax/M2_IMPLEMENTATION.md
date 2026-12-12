@@ -2,6 +2,8 @@
 
 2026-12-13, `feat/autonomous-ax-m1`의 사용자 WIP `bde6715`와 보존한 M1 미커밋 작업을 기준으로 한다. 사용자 `진행`·`재개` 승인 범위에서 프로젝트 로컬 구현과 합성 환경 검증을 수행했다. **승인된 로컬 범위의 최종 독립 재검수는 PASS다.** 실제 단일 모델 업무 품질과 운영 적용을 완료한 것으로 해석하지 않는다.
 
+후속 실제 어댑터와 평가 결과는 [M2 실평가 원본](M2_LIVE_IMPLEMENTATION.md)을 따른다. 이 문서의 mock-only 경계는 `a9b9dc7`로 저장한 이전 단계의 기록이다.
+
 계약은 [M2_PLAN](M2_PLAN.md), 최초 FAIL 및 재작업별 판정은 [M2_REVIEW](M2_REVIEW.md), 재개 상태는 [작업 기록](../orchestration/tasks/AUTONOMOUS_AX_M2.md)에 관리한다. [M1 구현 원본](M1_IMPLEMENTATION.md)과 동결된 [설계 v3](DESIGN.md)는 이전 단계의 근거다.
 
 ## 제공하는 경로와 경계

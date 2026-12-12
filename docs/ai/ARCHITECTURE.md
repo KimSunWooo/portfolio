@@ -1,5 +1,9 @@
 # 아키텍처와 실행 경로
 
+## M2 실제 Responses 평가 경로 — 운영 미연결
+
+평가 전용 `LiveSalesEvaluation`과 실제M1 checkpoint의 `AxFrozenSalesBridge`를 연결했다. `ResponsesHttp`는 합성목표·공개함수 명세만 고정API로 송신하며 vendor ID/정형인자·동결권한·기한을 검증한다. 승인별 파일witness/원자내구기록과 V14 계정을 함께 사용하고 비용전용대사는 업무읽기와 분리한다. 정상서비스·접수·M1 worker의 모델0·운영VERIFIED빈목록과V12–14는유지했다. 로컬검증후실행한16응답은최상위필드검사에서거절되어현재실연동BLOCKED다. [구현·평가·제한](autonomous-ax/M2_LIVE_IMPLEMENTATION.md)
+
 ## Autonomous AX M2 접수와 합성 모델 실험
 
 `/api/admin/ax/goal-intakes`는 결정적 문법의 후보·보완·확인 원장을 관리하며 확인 전에는 업무를 시작하지 않는다. 명시 확인 TX가 기존 M1 생성 helper로 goal/root/감사를 원자적으로 연결한다. V13 접수3테이블과 V14 합성 모델 원장3테이블은 서로 다른 책임이며, 기존 V12는 M2 시작 원문을 보존했다. `ax/model/`의 strict Responses mock·프로필 선택·예산/슬롯·영수증은 합성 실험 경로에만 있고 실제 업무 API/worker에 자동 연결하지 않는다. 실제 provider 및 모델의 실DB oracle 직접 연결은 후속이다. 접수 활성화는 `app.ax.enabled && app.ax.intake-enabled`, 기본 비활성이다. [경계·API·복구·검증](autonomous-ax/M2_IMPLEMENTATION.md)

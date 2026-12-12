@@ -1,0 +1,12 @@
+fixture=m2-sales-v1
+base_commit=a9b9dc7
+reference_day_seoul=2025-05-13
+order_seed=20261213
+cases=20
+repetitions=1
+concurrency=1
+model_opportunities=16
+comparison_output_cap=512
+tool=read_sales_summary
+tool_choice=forced
+source_database=synthetic_testcontainers_mysql

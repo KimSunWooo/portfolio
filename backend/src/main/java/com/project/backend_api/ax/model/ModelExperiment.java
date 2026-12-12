@@ -15,20 +15,21 @@ import java.util.function.Supplier;
 import static com.project.backend_api.ax.model.ModelLedger.*;
 import static com.project.backend_api.ax.model.ModelProfiles.*;
 import static com.project.backend_api.ax.model.ResponsesMock.*;
+import static com.project.backend_api.ax.model.SalesModelProtocol.*;
 
 final class ModelExperiment {
     private static final String POLICY = "synthetic-sales.v1";
     private static final String NO_PROFILE = "NO_ELIGIBLE_PROFILE";
     private final ModelLedger ledger;
-    private final ModelPort model;
+    private final ModelPort<Request, Reply> model;
     private final FrozenProfiles frozen;
     private final Supplier<Map<String, Availability>> availability;
     private final Fixture fixture;
 
-    ModelExperiment(ModelLedger ledger, ResponsesMock mock, FrozenProfiles frozen,
+    ModelExperiment(ModelLedger ledger, ModelPort<Request, Reply> model, FrozenProfiles frozen,
                     Supplier<Map<String, Availability>> availability, Fixture fixture) {
         this.ledger = ledger;
-        this.model = mock;
+        this.model = model;
         this.frozen = frozen;
         this.availability = availability;
         this.fixture = fixture;
@@ -54,7 +55,7 @@ final class ModelExperiment {
 
         String hash() {
             // Plain values keep the fixture fingerprint independent of mapper date modules.
-            return ResponsesMock.hash(lines.toString() + "|" + readFailure);
+            return SalesModelProtocol.hash(lines.toString() + "|" + readFailure);
         }
 
         Summary summarize(Goal goal) {
@@ -163,7 +164,7 @@ final class ModelExperiment {
 
     private static List<Exclusion> exclusions(String routing) {
         List<Exclusion> exclusions = new ArrayList<>();
-        for (var item : ResponsesMock.tree(routing)) {
+        for (var item : SalesModelProtocol.tree(routing)) {
             String reason = item.path("reason").asString();
             if (!reason.equals("SELECTED") && !reason.equals("ELIGIBLE")) {
                 exclusions.add(new Exclusion(item.path("profileId").asString(), reason));

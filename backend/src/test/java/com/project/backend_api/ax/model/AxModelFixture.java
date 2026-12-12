@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 
 import static com.project.backend_api.ax.model.ModelProfiles.*;
 import static com.project.backend_api.ax.model.ResponsesMock.*;
+import static com.project.backend_api.ax.model.SalesModelProtocol.*;
 
 final class AxModelFixture {
     static final LocalDate DAY = LocalDate.of(2026, 1, 2);

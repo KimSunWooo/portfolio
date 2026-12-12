@@ -28,6 +28,7 @@ import static com.project.backend_api.ax.model.AxModelFixture.*;
 import static com.project.backend_api.ax.model.ModelLedger.*;
 import static com.project.backend_api.ax.model.ModelProfiles.*;
 import static com.project.backend_api.ax.model.ResponsesMock.*;
+import static com.project.backend_api.ax.model.SalesModelProtocol.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @Testcontainers
