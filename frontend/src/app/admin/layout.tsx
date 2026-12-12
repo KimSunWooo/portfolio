@@ -75,7 +75,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const isActive = (path: string) => pathname.startsWith(path);
 
-  if (loading || !isAuthorized) {
+  if (loading || !isAuthorized || (!isFullAdmin && !pathname.startsWith("/admin/purchases"))) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#f9f9f9]">
         <p className="text-[11px] tracking-[0.14em] text-[#777]">
@@ -107,6 +107,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </Link>
                 <Link href="/admin/ai-chat" className={`transition hover:text-white ${isActive("/admin/ai-chat") ? "text-white font-bold" : ""}`}>
                   AI CHAT
+                </Link>
+                <Link href="/admin/ax" className={`transition hover:text-white ${isActive("/admin/ax") ? "text-white font-bold" : ""}`}>
+                  AX 업무
                 </Link>
               </>
             )}

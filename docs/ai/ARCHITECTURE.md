@@ -1,5 +1,11 @@
 # 아키텍처와 실행 경로
 
+## Autonomous AX 목표 아키텍처 (미구현 설계)
+
+기준 `05b2a25`의 [현행 분석](autonomous-ax/AS_IS.md)과 [상세 설계 v3](autonomous-ax/DESIGN.md)를 분리한다. AX 목표 구조는 동일 Spring 애플리케이션의 비동기 워커와 MySQL 상태/작업 트리·형제 DAG·임대·예산 원장을 중심으로 한다. 모델은 제안만 하며 상태 전이·도구 인가·완료 판정은 서버가 통제한다. Redis는 선택적 알림 캐시이고 새 브로커·모델 서버·MCP는 초기 전제가 아니다. [독립 검수](autonomous-ax/REVIEW.md)는 설계에 대한 PASS이며 런타임 검증은 아니다. 아래 기존 운영 경로 기록과 구분하며 이번 설계 작업에서 운영을 재조회하지 않았다.
+
+## 기존 실행 경로
+
 기준 소스와 운영 애플리케이션은 `acfb170`이다. CMS 기반 랜딩과 격리 하이브리드 검증 코드를 포함하며 운영 검색 모드는 keyword다. 표의 Java 경로는 [backend/src/main/java/com/project/backend_api](../../backend/src/main/java/com/project/backend_api), 화면 경로는 [frontend/src](../../frontend/src) 기준이다. 테스트 근거는 [VERIFICATION](VERIFICATION.md)에 있다.
 
 ## 서비스와 데이터
