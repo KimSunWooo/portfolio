@@ -67,9 +67,9 @@ class AxWorker {
                     return;
                 }
                 Object payload = op.kind() == Kind.SALES_SUMMARY
-                        ? sales.capture(op.goal(), op.timeoutSeconds())
+                        ? sales.capture(op, runtime)
                         : sales.render(op.goal(), op.snapshot());
-                if (!runtime.complete(op, payload) || op.kind() == Kind.REPORT_RENDER) {
+                if (payload == null || !runtime.complete(op, payload) || op.kind() == Kind.REPORT_RENDER) {
                     return;
                 }
             }

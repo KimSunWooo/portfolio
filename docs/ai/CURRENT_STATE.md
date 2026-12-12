@@ -1,6 +1,8 @@
 # 현재 프로젝트 상태
 
-Autonomous AX Platform은 `05b2a25`의 현행 분석을 바탕으로 설계 v3의 독립 문서 검수를 완료했다. 최초 구현 후보는 업무 데이터를 읽는 매출 분석·보고서이며, MySQL 영속 작업 상태·서버 통제 도구·유한 작업 분해·예산/권한·근거 충분성의 설계를 [상세 설계](autonomous-ax/DESIGN.md)에 정리했다. **AX 기능은 미구현이며 구현·운영 승인은 별도다.** 기존 h11 품질 FAIL/운영 보류를 유지하고 구조화 업무의 도입 경로와 분리했다. [현행 분석](autonomous-ax/AS_IS.md) · [독립 검수](autonomous-ax/REVIEW.md)
+2026-12-13: **M2 로컬 자연어 접수·모의 모델 실험 구현·시험·독립 재검수 PASS.** 매출 요청의 기간/출처 보완→명시확인→M1 목표 원자 생성과 V13 접수 원장을 추가했다. V14는 실제 provider가 없는 합성 모델/도구·예산 실험 원장이다. 최종 변경 영역36/36과 소스 동일 회귀54/54, 브라우저22/22·실연동1/1·기본Next빌드를 확인했다. 실제 모델 품질/비용/paired 비교는BLOCKED, 실DB oracle와 모델 직접 연결은NOT_TESTED다. 기본 접수 비활성·운영 미적용·재작업 미커밋. [M2 구현 원본](autonomous-ax/M2_IMPLEMENTATION.md) · [검수 이력](autonomous-ax/M2_REVIEW.md)
+
+2026-12-13: Autonomous AX **M1 고정 매출 보고서의 로컬 구현·격리 검증·독립 재검수 PASS**. `feat/autonomous-ax-m1`의 사용자 저장 WIP `bde6715` 위 재작업은 미커밋이다. MySQL 영속 원장·비동기 실행·체크포인트·중복 방지·관리자 UI를 구현했고, 백엔드50/50·합성 브라우저10/10·실제 HTTP/MySQL/Next1/1·기본 Next 빌드를 확인했다. 기본 AX 비활성, 운영 적용 없음. 동적 재귀·모델 Tool Calling은 M2 이후 미구현이다. 기존 h11 음성 오출처6/12 품질 FAIL·운영 보류를 유지한다. [M1 구현·검증 원본](autonomous-ax/M1_IMPLEMENTATION.md) · [독립 구현 검수](autonomous-ax/M1_REVIEW.md) · [설계 v3](autonomous-ax/DESIGN.md)
 
 2026-12-12 문서 반영: `9f125a1` 위 미커밋 작업에서 h11 회귀 보완과 12월 8일 격리 재평가를 완료했다. h11 정답303은 2위로 복구됐고 코드 검수·관련 테스트17건은 PASS지만, 신규 독립60문항의 음성 오출처6/12가 사전 기준0/12를 위반해 **품질 FAIL·운영 도입 보류**다. 후보는 기본 꺼짐이며 `verify & !prod`와 명시 옵션에서만 활성화된다. 오늘 테스트·운영 상태를 재확인한 것은 아니다. [최종 평가 원본](hybrid-h11-independent-evaluation.md) · [다음 절차](ROADMAP.md#ai-assistant-후속-계획)
 
@@ -11,7 +13,7 @@ Autonomous AX Platform은 `05b2a25`의 현행 분석을 바탕으로 설계 v3�
 | 웹·API·CMS·커뮤니티 | App Router, Spring Boot, 관리자 API, 프로젝트 설명 이력, 커뮤니티 게시일·표시번호 구현 | 기존 CI 요약 확인. 커뮤니티 게시일 변경의 해당 SHA 성공 여부는 [VERIFICATION](VERIFICATION.md) 참조 |
 | 인증·장바구니 | Refresh 회전·폐기, 클라이언트 단일 갱신, MySQL 병합 멱등성 | 기존 CI 및 테스트 코드 확인. 이번 프런트 Node 테스트 PASS |
 | 데모 주문·재고·캐시·테스트 결제 | 잠금 및 조건부 전이, 커밋 후 캐시 무효화, DB 결제 클레임 구현 | 기존 MySQL·브라우저 검증 기록 확인. 실 Toss 운영 장애 재검증은 NOT RUN |
-| Flyway·구매 분석 | V1–V11, prod·verify 설정, DEMO 경계와 SQL 집계 | 기존 MySQL 테스트 및 로컬 측정 확인. 운영 Flyway baseline 0 및 V1–V11 모두 성공 |
+| Flyway·구매 분석 | 기존 V1–V11 및 격리 검증한 AX 가산 V12, prod·verify 설정, DEMO 경계와 SQL 집계 | 기존 MySQL 테스트 및 로컬 측정 확인. 운영 Flyway baseline 0 및 V1–V11 모두 성공 |
 | AI 오류 검색·운영 Chat | TECH·정형 DB·GitHub 근거와 Responses API 호출 구현 | 오류 식별자 뒤 조사 검색 누락을 `5f0f7be`로 수정·배포했다. 백엔드 전체 회귀와 격리 실제 모델 재평가를 완료했다. 결과·비교 한계는 [VERIFICATION](VERIFICATION.md)의 전체 회귀·재평가 절을 따른다. 실제 청구 금액과 운영 TECH 목록은 미확인. |
 | Redis AI 대화 | 관리자별 저장·삭제·복원, TTL·임대 구현 | 기존 격리 Compose의 재시작·교차 인스턴스 성공 확인. 운영 `/data`에 영속 볼륨 연결. AOF 복원, 키 5 → 5 및 관리자 대화 조회 확인 |
 | Vector DB / 모델 Tool Calling | verify 전용 E5·Qdrant 경로와 공통 TECH 검색 코드가 `acfb170`에 포함됨. 운영 keyword, 모델 Tool Calling 미구현 | 공개 HTTP 순위 26/26 재검증. 독립 60문항 및 혼합 동시성 1·4의 10,800회 부하 PASS. 오출처·비정답 후보 잔존, 운영 하이브리드 미활성. [검증 기록](VERIFICATION.md#2026-12-04-독립-질문반복-부하-검증) |

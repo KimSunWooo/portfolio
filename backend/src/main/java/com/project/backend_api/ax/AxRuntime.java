@@ -36,11 +36,18 @@ class AxRuntime {
             Goal goal = root.goal();
             Task task = root.task();
             LocalDateTime now = store.now();
+            if (goal.control().draining()) {
+                if (!hasActiveRead(task)) {
+                    settleControl(goal, task, goal.control() == Control.PAUSING ? Action.PAUSE : Action.CANCEL,
+                            null, now);
+                }
+                return null;
+            }
             if (closeIfForbidden(root, now) || goal.control() != Control.RUN) {
                 return null;
             }
             if (task.status() == Status.RUNNING) {
-                if (!task.leaseUntil().isAfter(now)) {
+                if (!task.leaseUntil().isAfter(now) && !hasActiveRead(task)) {
                     retry(root, now, "LEASE_EXPIRED", "ABANDONED");
                 }
                 return null;
@@ -93,10 +100,8 @@ class AxRuntime {
                 return null;
             }
             Task task = root.task();
-            int timeout = (int) Math.min(3, java.time.Duration.between(now, task.leaseUntil()).toSeconds());
-            if (timeout < 1) {
-                return null;
-            }
+            long nanos = java.time.Duration.between(now, task.leaseUntil()).toNanos();
+            int timeout = (int) Math.min(3, Math.ceilDiv(nanos, 1_000_000_000L));
             Artifact snapshot = store.checkpoint(task, Kind.SALES_SUMMARY);
             Kind kind = snapshot == null ? Kind.SALES_SUMMARY : Kind.REPORT_RENDER;
             int sent = countInvocations(task, null);
@@ -120,6 +125,44 @@ class AxRuntime {
         });
     }
 
+    boolean admitRead(Operation op, long sessionId) {
+        if (op.kind() != Kind.SALES_SUMMARY) {
+            return false;
+        }
+        return store.tx(() -> {
+            Claim claim = op.claim();
+            Locked root = lock(claim.goalId());
+            if (!valid(root, claim, store.now()) || !guardOwned(op.invocationId(), sessionId)) {
+                return false;
+            }
+            return store.jdbc.update("""
+                    UPDATE ax_invocation SET read_session_id=? WHERE id=? AND task_id=? AND attempt_no=?
+                      AND kind='SALES_SUMMARY' AND status='RUNNING' AND read_session_id IS NULL
+                    """, sessionId, op.invocationId(), claim.taskId(), claim.attemptNo()) == 1;
+        });
+    }
+
+    private boolean guardOwned(String invocationId, long sessionId) {
+        Long owner = store.jdbc.queryForObject("SELECT IS_USED_LOCK(?)", Long.class, readLock(invocationId));
+        return owner != null && owner == sessionId;
+    }
+
+    private boolean hasActiveRead(Task task) {
+        if (task.status() != Status.RUNNING) {
+            return false;
+        }
+        String active = one(store.jdbc.queryForList("""
+                SELECT id FROM ax_invocation WHERE task_id=? AND attempt_no=?
+                    AND kind='SALES_SUMMARY' AND status='RUNNING' AND read_session_id IS NOT NULL
+                    AND IS_USED_LOCK(CONCAT('ax:sales:', id)) = read_session_id
+                """, String.class, task.id(), task.attemptNo()));
+        return active != null;
+    }
+
+    static String readLock(String invocationId) {
+        return "ax:sales:" + invocationId;
+    }
+
     boolean complete(Operation operation, Object output) {
         return store.tx(() -> {
             Claim claim = operation.claim();
@@ -130,6 +173,9 @@ class AxRuntime {
             }
             Task task = root.task();
             Kind kind = operation.kind();
+            if (hasActiveRead(task)) {
+                return false;
+            }
             Artifact existing = store.checkpoint(task, kind);
             if (existing != null) {
                 return existing.hash().equals(AxJson.hash(json.write(output)));
@@ -146,7 +192,10 @@ class AxRuntime {
             if (store.jdbc.update("""
                     UPDATE ax_invocation SET status='SUCCEEDED', ended_at=?
                     WHERE id=? AND task_id=? AND attempt_no=? AND kind=? AND status='RUNNING'
-                    """, now, operation.invocationId(), task.id(), claim.attemptNo(), kind.name()) != 1) {
+                      AND (kind <> 'SALES_SUMMARY' OR read_session_id IS NOT NULL)
+                      AND UTC_TIMESTAMP(6) < LEAST(?, ?)
+                    """, now, operation.invocationId(), task.id(), claim.attemptNo(), kind.name(),
+                    task.leaseUntil(), root.goal().deadline()) != 1) {
                 return false;
             }
             String artifactId = id();
@@ -172,12 +221,10 @@ class AxRuntime {
         store.tx(() -> {
             Locked root = lock(claim.goalId());
             LocalDateTime now = store.now();
-            if (!valid(root, claim, now)) {
+            if (!valid(root, claim, now) || hasActiveRead(root.task())) {
                 return null;
             }
-            if (error instanceof AxSalesWorkflow.PermissionRevoked) {
-                close(root, Status.FAILED, "PERMISSION_REVOKED", now);
-            } else if (error instanceof AxSalesWorkflow.IntegrityFailure) {
+            if (error instanceof AxSalesWorkflow.IntegrityFailure) {
                 close(root, Status.FAILED, "ARTIFACT_INTEGRITY", now);
             } else if (error instanceof DataAccessException || error instanceof TransactionException) {
                 retry(root, now, "TOOL_TEMPORARY_FAILURE", "FAILED");
@@ -189,18 +236,36 @@ class AxRuntime {
     }
 
     Control applyControl(Goal goal, Task task, Action action, long actor, LocalDateTime now) {
+        if (goal.control() == Control.CANCELLING) {
+            throw AxGoalService.error(HttpStatus.CONFLICT, "INVALID_STATE");
+        }
+        if (action == Action.PAUSE) {
+            requireControl(goal, Control.RUN);
+        } else if (action == Action.RESUME) {
+            requireControl(goal, Control.PAUSED);
+        }
+        if (action != Action.RESUME && hasActiveRead(task)) {
+            Control draining = action == Action.PAUSE ? Control.PAUSING : Control.CANCELLING;
+            store.jdbc.update("UPDATE ax_goal SET control=? WHERE id=?", draining.name(), goal.id());
+            store.jdbc.update("UPDATE ax_task SET next_run_at=? WHERE id=?", now, task.id());
+            store.audit(goal.id(), actor, "GOAL_" + draining.name(), task.status(), task.status(),
+                    null, task.id(), null, now);
+            return draining;
+        }
+        return settleControl(goal, task, action, actor, now);
+    }
+
+    private Control settleControl(Goal goal, Task task, Action action, Long actor, LocalDateTime now) {
         Control control;
         Status next;
         switch (action) {
             case PAUSE -> {
-                requireControl(goal, Control.RUN);
                 finishAttempt(task, "ABANDONED", "PAUSED", now);
                 next = Status.READY;
                 control = Control.PAUSED;
                 saveTask(task, next, null, task.error(), goal.deadline());
             }
             case RESUME -> {
-                requireControl(goal, Control.PAUSED);
                 next = Status.READY;
                 control = Control.RUN;
                 saveTask(task, next, now, null, goal.deadline());
@@ -248,11 +313,15 @@ class AxRuntime {
 
     private boolean closeIfForbidden(Locked root, LocalDateTime now) {
         if (!AxAccess.matches(root.actor(), root.goal().epoch())) {
-            close(root, Status.FAILED, "PERMISSION_REVOKED", now);
+            if (!hasActiveRead(root.task())) {
+                close(root, Status.FAILED, "PERMISSION_REVOKED", now);
+            }
             return true;
         }
         if (!root.goal().deadline().isAfter(now)) {
-            close(root, Status.EXPIRED, "DEADLINE", now);
+            if (!hasActiveRead(root.task())) {
+                close(root, Status.EXPIRED, "DEADLINE", now);
+            }
             return true;
         }
         return false;

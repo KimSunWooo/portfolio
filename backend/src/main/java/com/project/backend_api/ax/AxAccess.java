@@ -18,6 +18,14 @@ class AxAccess {
     }
 
     Actor requireAdmin() {
+        Actor actor = currentRequestActor();
+        if (actor == null || !actor.admin()) {
+            throw denied();
+        }
+        return actor;
+    }
+
+    Actor currentRequestActor() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || auth.getAuthorities().stream()
                 .noneMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()))) {
@@ -25,10 +33,7 @@ class AxAccess {
         }
         var actors = jdbc.query("SELECT id, role, session_epoch FROM users WHERE email = ? FOR SHARE",
                 (rs, row) -> new Actor(rs.getLong(1), rs.getString(2), rs.getInt(3)), auth.getName());
-        if (actors.isEmpty() || !actors.getFirst().admin()) {
-            throw denied();
-        }
-        return actors.getFirst();
+        return actors.isEmpty() ? null : actors.getFirst();
     }
 
     Actor current(long id, boolean lock) {

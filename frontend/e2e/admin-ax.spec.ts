@@ -48,13 +48,15 @@ function reply(route: Route, json: unknown, status = 200) {
     : route.fulfill({ status, headers, json });
 }
 
-async function mockAx(page: Page, handler: (route: Route, path: string) => Promise<void>, role = "ROLE_ADMIN") {
-  const payload = Buffer.from(JSON.stringify({ sub: "fixture@example.test", role, exp: 4_102_444_800 })).toString("base64url");
-  const mockToken = `eyJhbGciOiJub25lIn0.${payload}.fixture`;
+async function mockAx(page: Page, handler: (route: Route, path: string) => Promise<void>,
+  role = "ROLE_ADMIN", actor = () => "fixture@example.test") {
   await page.route("**/api/**", async (route) => {
     if (route.request().method() === "OPTIONS") return reply(route, null, 204);
     const path = new URL(route.request().url()).pathname;
-    if (path === "/api/users/refresh") return reply(route, { accessToken: mockToken });
+    if (path === "/api/users/refresh") {
+      const payload = Buffer.from(JSON.stringify({ sub: actor(), role, exp: 4_102_444_800 })).toString("base64url");
+      return reply(route, { accessToken: `eyJhbGciOiJub25lIn0.${payload}.fixture` });
+    }
     if (!path.startsWith(goalPath)) return reply(route, {}, 404);
     await handler(route, path);
   });
@@ -148,7 +150,8 @@ test("control refreshes a conflict, separates acceptance from state, and stops p
         current = { ...current, version: 2 };
         return reply(route, { message: "STALE_VERSION" }, 409);
       }
-      return reply(route, { commandId: `command-${commands.length}`, control: "PAUSED" }, 202);
+      const acceptedControl = { PAUSE: "PAUSING", RESUME: "RUN", CANCEL: "CANCELLING" };
+      return reply(route, { commandId: `command-${commands.length}`, control: acceptedControl[command.action as keyof typeof acceptedControl] }, 202);
     }
     if (path === `${goalPath}/${current.goalId}` || path === `${goalPath}/${expired.goalId}`) detailReads += 1;
     if (path.startsWith(`${goalPath}/${expired.goalId}`)) return detailFixture(route, path, expired);
@@ -167,20 +170,31 @@ test("control refreshes a conflict, separates acceptance from state, and stops p
   await expect(detail.getByText("일시정지됨")).toHaveCount(0);
   expect(commands).toEqual([{ action: "PAUSE", expectedVersion: 1 }, { action: "PAUSE", expectedVersion: 2 }]);
 
-  current = { ...current, version: 3, control: "PAUSED", status: "READY", taskStatus: "READY" };
+  current = { ...current, version: 3, control: "PAUSING" };
+  await page.clock.fastForward(10_100);
+  await expect(detail.getByText("일시정지 처리 중", { exact: true })).toBeVisible();
+  await expect(detail.getByRole("button", { name: "취소", exact: true })).toBeEnabled();
+  await expect(detail.getByRole("button", { name: "재개" })).toHaveCount(0);
+
+  current = { ...current, version: 4, control: "PAUSED", status: "READY", taskStatus: "READY" };
   await page.clock.fastForward(10_100);
   await expect(detail.getByText("일시정지됨", { exact: true })).toBeVisible();
   await detail.getByRole("button", { name: "재개" }).click();
   await expect(detail.getByText("재개 요청을 접수했습니다.")).toBeVisible();
-  expect(commands.at(-1)).toEqual({ action: "RESUME", expectedVersion: 3 });
+  expect(commands.at(-1)).toEqual({ action: "RESUME", expectedVersion: 4 });
 
-  current = { ...current, version: 4, control: "RUN", status: "RUNNING", taskStatus: "RUNNING" };
+  current = { ...current, version: 5, control: "RUN", status: "RUNNING", taskStatus: "RUNNING" };
   await page.clock.fastForward(10_100);
   await detail.getByRole("button", { name: "취소", exact: true }).click();
   await expect(detail.getByText("취소 요청을 접수했습니다.")).toBeVisible();
-  expect(commands.at(-1)).toEqual({ action: "CANCEL", expectedVersion: 4 });
+  expect(commands.at(-1)).toEqual({ action: "CANCEL", expectedVersion: 5 });
 
-  current = { ...current, version: 5, status: "CANCELLED", taskStatus: "CANCELLED", control: "CANCELLED" };
+  current = { ...current, version: 6, control: "CANCELLING" };
+  await page.clock.fastForward(10_100);
+  await expect(detail.getByText("취소 처리 중", { exact: true })).toBeVisible();
+  await expect(detail.getByRole("button", { name: /^(취소|일시정지|재개)$/ })).toHaveCount(0);
+
+  current = { ...current, version: 7, status: "CANCELLED", taskStatus: "CANCELLED", control: "CANCELLED" };
   await page.clock.fastForward(10_100);
   await expect(detail.getByText("취소됨", { exact: true })).toBeVisible();
   const terminalReads = detailReads;
@@ -219,22 +233,35 @@ test("an empty report shows zero totals and hides results when access is removed
   }
 });
 
-test("a lost command response retries the original key and polling ends on navigation", async ({ page }) => {
+test("a lost command receipt survives a detail 503 and retries the original command once recovered", async ({ page }) => {
   let current = goal("fixture-1");
   let detailReads = 0;
+  let unavailable = false;
   const posted: { key: string; body: unknown }[] = [];
+  const accepted = new Map<string, { body: unknown; commandId: string }>();
   await page.clock.install();
   await mockAx(page, async (route, path) => {
     if (path === goalPath) return reply(route, { items: [current], nextCursor: null });
     if (path.endsWith("/commands")) {
-      posted.push({ key: route.request().headers()["idempotency-key"], body: route.request().postDataJSON() });
-      if (posted.length === 1) {
-        current = { ...current, version: 2, control: "PAUSED", status: "READY", taskStatus: "READY" };
-        return route.abort("failed");
+      const body = route.request().postDataJSON();
+      const key = route.request().headers()["idempotency-key"];
+      posted.push({ key, body });
+      const receipt = accepted.get(key);
+      if (receipt) {
+        return JSON.stringify(body) === JSON.stringify(receipt.body)
+          ? reply(route, { commandId: receipt.commandId, control: "PAUSED" }, 202)
+          : reply(route, { message: "IDEMPOTENCY_CONFLICT" }, 409);
       }
-      return reply(route, { commandId: "command-1", control: "PAUSED" }, 202);
+      if (body.expectedVersion !== current.version) return reply(route, { message: "STALE_VERSION" }, 409);
+      accepted.set(key, { body, commandId: "command-1" });
+      current = { ...current, version: 2, control: "PAUSED", status: "READY", taskStatus: "READY" };
+      unavailable = true;
+      return route.abort("failed");
     }
-    if (path === `${goalPath}/${current.goalId}`) detailReads += 1;
+    if (path === `${goalPath}/${current.goalId}`) {
+      detailReads += 1;
+      if (unavailable) return reply(route, { message: "AX_TEMPORARILY_UNAVAILABLE" }, 503);
+    }
     return detailFixture(route, path, current);
   });
 
@@ -242,13 +269,25 @@ test("a lost command response retries the original key and polling ends on navig
   await page.getByRole("button", { name: /2025-11-01/ }).click();
   const detail = page.getByRole("region", { name: "업무 상세" });
   await detail.getByRole("button", { name: "일시정지", exact: true }).click();
-  await expect(detail.getByRole("alert")).toContainText("요청 처리 결과를 확인하지 못했습니다.");
+  await expect(detail.getByRole("alert").filter({ hasText: "요청 처리 결과를 확인하지 못했습니다." })).toBeVisible();
   await detail.getByRole("button", { name: "상세 새로고침" }).click();
+  await expect(detail.getByRole("alert").filter({ hasText: "현재 매출 보고 기능을 이용할 수 없습니다." })).toBeVisible();
+  const retry = detail.getByRole("button", { name: "같은 일시정지 요청 다시 시도" });
+  await expect(retry).toBeDisabled();
+  unavailable = false;
+  await page.clock.fastForward(10_100);
   await expect(detail.getByText("일시정지됨", { exact: true })).toBeVisible();
-  await detail.getByRole("button", { name: "같은 일시정지 요청 다시 시도" }).click();
+  const replayedReceipt = page.waitForResponse((response) => response.url().endsWith("/commands")
+    && response.request().method() === "POST");
+  await retry.click();
+  const replayed = await replayedReceipt;
+  expect(replayed.status()).toBe(202);
+  expect(await replayed.json()).toEqual({ commandId: "command-1", control: "PAUSED" });
   await expect(detail.getByText("일시정지 요청을 접수했습니다.")).toBeVisible();
   expect(posted[0].key).toBeTruthy();
   expect(posted[1]).toEqual(posted[0]);
+  expect(posted[1].body).toEqual({ action: "PAUSE", expectedVersion: 1 });
+  expect(accepted.size).toBe(1);
 
   await page.getByRole("link", { name: "AI CHAT", exact: true }).click();
   await expect(page.getByRole("heading", { name: "AI Chat", exact: true })).toBeVisible();
@@ -256,6 +295,57 @@ test("a lost command response retries the original key and polling ends on navig
   await page.clock.fastForward(30_000);
   expect(detailReads).toBe(readsAfterNavigation);
 });
+
+for (const denied of [403, 404, 401]) {
+  test(`pending command and cached details are removed after access changes (${denied})`, async ({ page }) => {
+    const current = goal("private-goal");
+    const originalActor = "fixture@example.test";
+    let actor = originalActor;
+    let deny = false;
+    let posts = 0;
+    let oldGoalReadsAsNewActor = 0;
+    await mockAx(page, async (route, path) => {
+      if (path === goalPath) return reply(route, { items: actor === originalActor ? [current] : [], nextCursor: null });
+      if (path.endsWith("/commands")) {
+        posts += 1;
+        return route.abort("failed");
+      }
+      if (path === `${goalPath}/${current.goalId}` && deny) {
+        if (actor !== originalActor) oldGoalReadsAsNewActor += 1;
+        if (denied === 401) actor = "different-fixture@example.test";
+        return reply(route, {}, denied);
+      }
+      return detailFixture(route, path, current);
+    }, "ROLE_ADMIN", () => actor);
+
+    await page.goto("/admin/ax");
+    await page.getByRole("button", { name: /2025-11-01/ }).click();
+    const detail = page.getByRole("region", { name: "업무 상세" });
+    await expect(detail.getByText("SALES_SUMMARY", { exact: true })).toBeVisible();
+    const pause = detail.getByRole("button", { name: "일시정지", exact: true });
+    const retry = detail.getByRole("button", { name: "같은 일시정지 요청 다시 시도" });
+    const refresh = detail.getByRole("button", { name: "상세 새로고침" });
+    await pause.click();
+    await expect(retry).toBeEnabled();
+    deny = true;
+    await refresh.click();
+
+    await expect(retry).toHaveCount(0);
+    await expect(detail.getByText("SALES_SUMMARY", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /2025-11-01/ })).toHaveCount(0);
+    if (denied === 401) {
+      await expect(page.getByText("등록된 업무가 없습니다.")).toBeVisible();
+      expect(oldGoalReadsAsNewActor).toBe(0);
+    } else {
+      await expect(detail.getByRole("alert")).toContainText(denied === 403 ? "접근할 권한이 없습니다" : "업무를 찾을 수 없거나");
+      deny = false;
+      await refresh.click();
+      await expect(pause).toBeEnabled();
+      await expect(retry).toHaveCount(0);
+    }
+    expect(posts).toBe(1);
+  });
+}
 
 for (const status of [404, 503]) {
   test(`feature unavailable (${status}) disables registration and preserves admin navigation`, async ({ page }) => {

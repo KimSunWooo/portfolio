@@ -1,5 +1,13 @@
 # 개발 이력
 
+## 2026-12-13 Autonomous AX M2 로컬 구현
+
+사용자 진행·재개 승인으로 기존M1을 보존하고 자연어 접수/보완/확인과 V13, 합성 모델 포트/strict 도구 제안·MySQL 예산 원장 V14, 관리자 접수 화면을 추가했다. 최초검수7건과 1차잔여2건을 최대2회 정책 안에서 보완했다. 실행 최종36·재사용54·브라우저22·실연동1·기본빌드를 확인했고 최종 독립 재검수는 PASS다. 실제 모델·운영은미적용이며 branch `feat/autonomous-ax-m1`, 기준 `bde6715` 위 미커밋 변경이다. [구현/검증](autonomous-ax/M2_IMPLEMENTATION.md) · [검수 이력](autonomous-ax/M2_REVIEW.md)
+
+## 2026-12-13 Autonomous AX M1 구현·1차 재작업
+
+설계v3를 바탕으로 고정 매출 보고·MySQL 원장/비동기 실행/checkpoint·관리자 UI를 구현했다. 사용자가 WIP를 `feat/autonomous-ax-m1`의 `bde6715`에 저장한 뒤 재개했으며, 그 위 미커밋 재작업으로 조회 drain·서명 커서·일시 DB503·UI 원 명령 보존·subsecond 기한을 보완했다. 최종 backend50/50·합성 browser10/10·실 연동1/1·Next build와 독립 재검수 PASS를 확인했다. 이 작업에서 commit/push/운영 배포는 하지 않았다. [변경 및 검증](autonomous-ax/M1_IMPLEMENTATION.md) · [검수 FAIL→PASS 이력](autonomous-ax/M1_REVIEW.md)
+
 ## Autonomous AX 현행 분석·상세 설계
 
 기준 `05b2a25` 위 문서 작업이다. 기존 구매·상품·발주·AI·인가·인프라·Codex 실행기를 조사하고 17종 설계 산출물, 도식4개, 도구8종, 세 업무별8개 시나리오와 단계별 인수 기준을 작성했다. v1 FAIL(R1–R5)→1차 보완 v2 FAIL(R6)→2차 보완 v3 PASS의 독립 검수 이력을 보존했다. 사용량 제한으로 중단한 R6의 저장본을 재개해 확인했으며 기능 구현·테스트 실행·운영 변경·설치는 하지 않았다. [현행 분석](autonomous-ax/AS_IS.md) · [설계](autonomous-ax/DESIGN.md) · [검수](autonomous-ax/REVIEW.md)

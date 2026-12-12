@@ -25,13 +25,24 @@ export function isAxTerminal(status: AxStatus) {
 }
 
 export function axStatusLabel(goal: AxGoal) {
-  return goal.control === "PAUSED" && !isAxTerminal(goal.status) ? "일시정지됨" : statusLabel[goal.status];
+  if (!isAxTerminal(goal.status)) {
+    if (goal.control === "PAUSING") return "일시정지 처리 중";
+    if (goal.control === "PAUSED") return "일시정지됨";
+    if (goal.control === "CANCELLING") return "취소 처리 중";
+  }
+  return statusLabel[goal.status];
 }
 
 export function isAxAccessError(error: unknown) {
   return error instanceof ApiRequestError && (
     error.kind === "forbidden" || error.kind === "unauthenticated"
-    || error.status === 404 || error.status === 503
+    || error.status === 403 || error.status === 404
+  );
+}
+
+export function isAxTemporaryReadError(error: unknown) {
+  return error instanceof ApiRequestError && (
+    error.kind === "network" || error.kind === "recovery_failed" || (error.status ?? 0) >= 500
   );
 }
 

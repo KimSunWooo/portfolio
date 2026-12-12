@@ -5,11 +5,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 
 import static com.project.backend_api.ax.AxStore.*;
@@ -28,13 +26,15 @@ class AxGoalService {
     private final AxJson json;
     private final AxRuntime runtime;
     private final AxSalesWorkflow sales;
+    private final AxCursor cursors;
 
-    AxGoalService(AxStore store, AxAccess access, AxJson json, AxRuntime runtime, AxSalesWorkflow sales) {
+    AxGoalService(AxStore store, AxAccess access, AxJson json, AxRuntime runtime, AxSalesWorkflow sales, AxCursor cursors) {
         this.store = store;
         this.access = access;
         this.json = json;
         this.runtime = runtime;
         this.sales = sales;
+        this.cursors = cursors;
     }
 
     Created create(CreateRequest request, String key) {
@@ -59,24 +59,33 @@ class AxGoalService {
                 owned(actor, command.goalId(), false);
                 return json.read(command.response(), Created.class);
             }
-            String goalId = id();
-            String taskId = id();
-            LocalDateTime deadline = now.plusSeconds(seconds);
-            store.jdbc.update("""
-                    INSERT INTO ax_goal(id, owner_id, policy_epoch, template, from_day, to_day, source, version,
-                                        created_at, deadline_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
-                    """, goalId, actor.id(), actor.epoch(), TEMPLATE, input.from(), input.to(), input.source().name(),
-                    now, deadline);
-            store.jdbc.update("""
-                    INSERT INTO ax_task(id, goal_id, status, next_run_at, expires_at)
-                    VALUES (?, ?, 'READY', ?, ?)
-                    """, taskId, goalId, now, deadline);
-            store.audit(goalId, actor.id(), "GOAL_CREATED", null, Status.READY, null, taskId, hash, now);
-            var response = new Created(goalId, taskId, Status.READY, 1);
-            finishCommand(command.id(), goalId, response);
+            var response = createInCurrentTransaction(actor, input, seconds, hash, now);
+            finishCommand(command.id(), response.goalId(), response);
             return response;
         });
+    }
+
+    Created createInCurrentTransaction(AxAccess.Actor actor, Parameters input, int seconds, String hash,
+                                       LocalDateTime now) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("AX goal creation requires a transaction");
+        }
+        sales.validateInput(input, instant(now).atZone(AxSalesWorkflow.SEOUL).toLocalDate());
+        String goalId = id();
+        String taskId = id();
+        LocalDateTime deadline = now.plusSeconds(seconds);
+        store.jdbc.update("""
+                INSERT INTO ax_goal(id, owner_id, policy_epoch, template, from_day, to_day, source, version,
+                                    created_at, deadline_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+                """, goalId, actor.id(), actor.epoch(), TEMPLATE, input.from(), input.to(), input.source().name(),
+                now, deadline);
+        store.jdbc.update("""
+                INSERT INTO ax_task(id, goal_id, status, next_run_at, expires_at)
+                VALUES (?, ?, 'READY', ?, ?)
+                """, taskId, goalId, now, deadline);
+        store.audit(goalId, actor.id(), "GOAL_CREATED", null, Status.READY, null, taskId, hash, now);
+        return new Created(goalId, taskId, Status.READY, 1);
     }
 
     CommandAccepted control(String goalId, CommandRequest request, String key) {
@@ -133,6 +142,9 @@ class AxGoalService {
                 throw error(HttpStatus.BAD_REQUEST, "INVALID_FILTER");
             }
             int size = size(limit);
+            var scope = new AxCursor.Scope(actor.id(), actor.epoch(), "goals", null, null,
+                    json.write(new GoalFilters(status, template, from, to)), "createdAt:desc,id:desc", size);
+            LocalDateTime now = store.now();
             var query = new StringBuilder(GOAL_WITH_TASK).append(" WHERE g.owner_id = ? AND g.policy_epoch = ?");
             var args = new ArrayList<Object>(List.of(actor.id(), actor.epoch()));
             if (status != null) {
@@ -152,14 +164,17 @@ class AxGoalService {
                 args.add(seoulStart(to.plusDays(1)));
             }
             if (cursor != null) {
-                Cursor decoded = decode(cursor);
+                AxCursor.Key decoded = cursors.verify(cursor, scope, now);
                 query.append(" AND (g.created_at < ? OR (g.created_at = ? AND g.id < ?))");
                 args.addAll(List.of(decoded.at(), decoded.at(), decoded.id()));
             }
             query.append(" ORDER BY g.created_at DESC, g.id DESC LIMIT ?");
             args.add(size + 1);
             List<GoalView> rows = store.jdbc.query(query.toString(), AxGoalService::view, args.toArray());
-            String next = rows.size() > size ? encode(rows.get(size - 1)) : null;
+            GoalView last = rows.size() > size ? rows.get(size - 1) : null;
+            String next = last == null ? null : cursors.issue(scope,
+                    new AxCursor.Key(0, LocalDateTime.ofInstant(last.createdAt(), java.time.ZoneOffset.UTC), last.goalId()),
+                    now);
             return new Page<>(rows.subList(0, Math.min(size, rows.size())), next);
         });
     }
@@ -225,32 +240,36 @@ class AxGoalService {
 
     Page<InvocationView> invocations(String goalId, String taskId, String cursor, Integer limit) {
         return store.tx(() -> {
-            owned(access.requireAdmin(), goalId, false);
+            AxAccess.Actor actor = access.requireAdmin();
+            owned(actor, goalId, false);
             Task task = store.task(goalId, false);
             if (!task.id().equals(taskId)) {
                 throw notFound();
             }
             int size = size(limit);
-            int after = 0;
-            if (cursor != null) {
-                try {
-                    after = Integer.parseInt(cursor);
-                    if (after < 1 || after > MAX_INVOCATIONS) {
-                        throw new IllegalArgumentException();
-                    }
-                } catch (IllegalArgumentException invalid) {
-                    throw error(HttpStatus.BAD_REQUEST, "INVALID_CURSOR");
-                }
-            }
-            var rows = store.jdbc.query("""
+            var scope = new AxCursor.Scope(actor.id(), actor.epoch(), "invocations", goalId, taskId, "",
+                    "attemptNo:asc,startedAt:asc,id:asc", size);
+            LocalDateTime now = store.now();
+            var query = new StringBuilder("""
                     SELECT id,attempt_no,kind,tool_version,status,args_hash,started_at,ended_at
-                    FROM ax_invocation WHERE task_id = ? ORDER BY attempt_no, started_at, id LIMIT ? OFFSET ?
-                    """, (rs, row) -> new InvocationView(rs.getString("id"), rs.getInt("attempt_no"),
-                    Kind.valueOf(rs.getString("kind")), rs.getString("tool_version"), rs.getString("status"),
-                    rs.getString("args_hash"), instant(time(rs, "started_at")), instant(time(rs, "ended_at"))),
-                    taskId, size + 1, after);
-            return new Page<>(rows.subList(0, Math.min(size, rows.size())),
-                    rows.size() > size ? Integer.toString(after + size) : null);
+                    FROM ax_invocation WHERE task_id = ?
+                    """);
+            var args = new ArrayList<Object>(List.of(taskId));
+            if (cursor != null) {
+                AxCursor.Key after = cursors.verify(cursor, scope, now);
+                query.append(" AND (attempt_no, started_at, id) > (?, ?, ?)");
+                args.addAll(List.of(after.attempt(), after.at(), after.id()));
+            }
+            query.append(" ORDER BY attempt_no, started_at, id LIMIT ?");
+            args.add(size + 1);
+            var rows = store.jdbc.query(query.toString(), (rs, row) -> new InvocationView(
+                    rs.getString("id"), rs.getInt("attempt_no"), Kind.valueOf(rs.getString("kind")),
+                    rs.getString("tool_version"), rs.getString("status"), rs.getString("args_hash"),
+                    instant(time(rs, "started_at")), instant(time(rs, "ended_at"))), args.toArray());
+            InvocationView last = rows.size() > size ? rows.get(size - 1) : null;
+            String next = last == null ? null : cursors.issue(scope, new AxCursor.Key(last.attemptNo(),
+                    LocalDateTime.ofInstant(last.startedAt(), java.time.ZoneOffset.UTC), last.invocationId()), now);
+            return new Page<>(rows.subList(0, Math.min(size, rows.size())), next);
         });
     }
 
@@ -313,30 +332,6 @@ class AxGoalService {
         return LocalDateTime.ofInstant(date.atStartOfDay(AxSalesWorkflow.SEOUL).toInstant(), java.time.ZoneOffset.UTC);
     }
 
-    private static String encode(GoalView goal) {
-        String text = LocalDateTime.ofInstant(goal.createdAt(), java.time.ZoneOffset.UTC) + "|" + goal.goalId();
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(text.getBytes(StandardCharsets.US_ASCII));
-    }
-
-    private static Cursor decode(String cursor) {
-        try {
-            if (cursor.length() > 120) {
-                throw new IllegalArgumentException();
-            }
-            String[] tokens = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.US_ASCII).split("\\|", -1);
-            if (tokens.length != 2 || !validId(tokens[1])) {
-                throw new IllegalArgumentException();
-            }
-            LocalDateTime at = LocalDateTime.parse(tokens[0]);
-            if (at.getYear() < 1000 || at.getYear() > 9999) {
-                throw new IllegalArgumentException();
-            }
-            return new Cursor(at, tokens[1]);
-        } catch (IllegalArgumentException | java.time.DateTimeException invalid) {
-            throw error(HttpStatus.BAD_REQUEST, "INVALID_CURSOR");
-        }
-    }
-
     private static void noCursor(String cursor) {
         if (cursor != null) {
             throw error(HttpStatus.BAD_REQUEST, "INVALID_CURSOR");
@@ -369,5 +364,5 @@ class AxGoalService {
     }
 
     private record CommandRow(String id, String hash, String goalId, String response) {}
-    private record Cursor(LocalDateTime at, String id) {}
+    private record GoalFilters(Status status, String template, LocalDate from, LocalDate to) {}
 }

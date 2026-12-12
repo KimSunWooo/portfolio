@@ -87,8 +87,12 @@ class AxStore {
                     (SELECT goal_id, 2, next_run_at FROM ax_task
                      WHERE status IN ('READY','BACKOFF') AND next_run_at <= UTC_TIMESTAMP(6)
                      ORDER BY next_run_at, id LIMIT ?)
+                    UNION ALL
+                    (SELECT goal_id, 1, next_run_at FROM ax_task
+                     WHERE status = 'RUNNING' AND next_run_at <= UTC_TIMESTAMP(6)
+                     ORDER BY next_run_at, id LIMIT ?)
                 ) candidates ORDER BY priority, due, goal_id LIMIT ?
-                """, String.class, limit, limit, limit, limit);
+                """, String.class, limit, limit, limit, limit, limit);
     }
 
     void audit(String goalId, Long actor, String type, Status from, Status to, String reason,

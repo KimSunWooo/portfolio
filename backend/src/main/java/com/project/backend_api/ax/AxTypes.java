@@ -19,7 +19,9 @@ final class AxTypes {
     private AxTypes() {}
 
     enum Source { LIVE, DEMO }
-    enum Control { RUN, PAUSED, CANCELLED }
+    enum Control { RUN, PAUSING, PAUSED, CANCELLING, CANCELLED;
+        boolean draining() { return this == PAUSING || this == CANCELLING; }
+    }
     enum Action { PAUSE, RESUME, CANCEL }
     enum Status {
         READY, RUNNING, BACKOFF, SUCCEEDED, FAILED, CANCELLED, EXPIRED;

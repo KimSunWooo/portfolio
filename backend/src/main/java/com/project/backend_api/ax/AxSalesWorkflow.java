@@ -3,17 +3,22 @@ package com.project.backend_api.ax;
 import com.project.backend_api.purchase.PurchaseAnalyticsQuery;
 import com.project.backend_api.purchase.PurchaseAnalyticsService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Objects;
 
 import static com.project.backend_api.ax.AxStore.*;
 import static com.project.backend_api.ax.AxTypes.*;
@@ -25,15 +30,13 @@ class AxSalesWorkflow {
     private static final String SOURCE_TYPE = "PURCHASE_ANALYTICS";
     private final PurchaseAnalyticsService purchase;
     private final PlatformTransactionManager transactions;
-    private final AxAccess access;
     private final AxStore store;
     private final AxJson json;
 
-    AxSalesWorkflow(PurchaseAnalyticsService purchase, PlatformTransactionManager transactions, AxAccess access,
+    AxSalesWorkflow(PurchaseAnalyticsService purchase, PlatformTransactionManager transactions,
                     AxStore store, AxJson json) {
         this.purchase = purchase;
         this.transactions = transactions;
-        this.access = access;
         this.store = store;
         this.json = json;
     }
@@ -46,43 +49,102 @@ class AxSalesWorkflow {
         }
     }
 
-    SalesSnapshot capture(Goal goal, int timeoutSeconds) {
+    SalesSnapshot capture(AxRuntime.Operation op, AxRuntime runtime) {
         // The nested purchase query joins this read-only REPEATABLE READ transaction.
         var snapshot = new TransactionTemplate(transactions);
         snapshot.setReadOnly(true);
         snapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
         snapshot.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        snapshot.setTimeout(timeoutSeconds);
-        return snapshot.execute(ignored -> {
-            if (!AxAccess.matches(access.current(goal.ownerId(), false), goal.epoch())) {
-                throw new PermissionRevoked();
+        snapshot.setTimeout(op.timeoutSeconds());
+        return snapshot.execute(ignored -> readOnGuardedSession(op, runtime));
+    }
+
+    private SalesSnapshot readOnGuardedSession(AxRuntime.Operation op, AxRuntime runtime) {
+        var source = Objects.requireNonNull(store.jdbc.getDataSource());
+        Connection connection = DataSourceUtils.getConnection(source);
+        String name = AxRuntime.readLock(op.invocationId());
+        boolean acquired = false;
+        try {
+            long session;
+            try (var acquire = connection.prepareStatement("SELECT GET_LOCK(?, 0), CONNECTION_ID()")) {
+                DataSourceUtils.applyTransactionTimeout(acquire, source);
+                acquire.setString(1, name);
+                try (var rows = acquire.executeQuery()) {
+                    if (!rows.next() || rows.getInt(1) != 1) {
+                        return null;
+                    }
+                    acquired = true;
+                    session = rows.getLong(2);
+                }
             }
-            Parameters input = goal.parameters();
-            var response = purchase.query(new PurchaseAnalyticsQuery(input.from(), input.to(), "DAY", "SALES_AMOUNT",
-                    1, List.of(), List.of(), List.of(), input.source().name()));
-            if (response == null || !response.available() || !"DATABASE".equals(response.dataBasis())
-                    || !input.from().toString().equals(response.rangeStartInclusive())
-                    || !input.to().plusDays(1).toString().equals(response.rangeEndExclusive())
-                    || response.filters() == null || !input.source().name().equals(response.filters().get("recordSource"))
-                    || response.includesDemoRecords() != (input.source() == Source.DEMO) || response.summary() == null
-                    || !SEOUL.getId().equals(response.timezone())) {
-                throw new IntegrityFailure();
+            if (!runtime.admitRead(op, session)) {
+                return null;
             }
-            var raw = response.summary();
-            var summary = new MoneySummary(raw.orderCount(), raw.quantity(), Long.toString(raw.salesAmount()),
-                    raw.cancelledQuantity(), Long.toString(raw.cancelledAmount()),
-                    raw.refundedQuantity(), Long.toString(raw.refundedAmount()));
-            String asOf;
+            return captureSnapshot(op.goal());
+        } catch (SQLException failure) {
+            // The server might have acquired the lock before the driver lost the response.
+            acquired = false;
+            throw discardGuardSession(connection, failure);
+        } finally {
             try {
-                asOf = LocalDateTime.parse(response.aggregatedAt()).atZone(SEOUL).toOffsetDateTime().toString();
-            } catch (RuntimeException invalidTime) {
-                throw new IntegrityFailure();
+                if (acquired) {
+                    releaseReadLock(connection, name);
+                }
+            } finally {
+                DataSourceUtils.releaseConnection(connection, source);
             }
-            var artifact = new SalesSnapshot(input.from(), input.to(), input.to().plusDays(1), input.source(),
-                    SEOUL.getId(), asOf, "KRW", 0, empty(summary), summary);
-            checkSnapshot(goal, artifact);
-            return artifact;
-        });
+        }
+    }
+
+    // This statement runs on the query's own session, after the purchase SQL has returned.
+    private void releaseReadLock(Connection connection, String name) {
+        try (var release = connection.prepareStatement("SELECT RELEASE_LOCK(?)")) {
+            release.setString(1, name);
+            try (var rows = release.executeQuery()) {
+                if (!rows.next() || rows.getInt(1) != 1) {
+                    throw new SQLException("AX read guard release failed");
+                }
+            }
+        } catch (SQLException failure) {
+            throw discardGuardSession(connection, failure);
+        }
+    }
+
+    private static DataAccessResourceFailureException discardGuardSession(Connection connection, SQLException failure) {
+        try {
+            connection.abort(Runnable::run);
+        } catch (SQLException abortFailure) {
+            failure.addSuppressed(abortFailure);
+        }
+        return new DataAccessResourceFailureException("AX read guard unavailable", failure);
+    }
+
+    private SalesSnapshot captureSnapshot(Goal goal) {
+        Parameters input = goal.parameters();
+        var response = purchase.query(new PurchaseAnalyticsQuery(input.from(), input.to(), "DAY", "SALES_AMOUNT",
+                1, List.of(), List.of(), List.of(), input.source().name()));
+        if (response == null || !response.available() || !"DATABASE".equals(response.dataBasis())
+                || !input.from().toString().equals(response.rangeStartInclusive())
+                || !input.to().plusDays(1).toString().equals(response.rangeEndExclusive())
+                || response.filters() == null || !input.source().name().equals(response.filters().get("recordSource"))
+                || response.includesDemoRecords() != (input.source() == Source.DEMO) || response.summary() == null
+                || !SEOUL.getId().equals(response.timezone())) {
+            throw new IntegrityFailure();
+        }
+        var raw = response.summary();
+        var summary = new MoneySummary(raw.orderCount(), raw.quantity(), Long.toString(raw.salesAmount()),
+                raw.cancelledQuantity(), Long.toString(raw.cancelledAmount()),
+                raw.refundedQuantity(), Long.toString(raw.refundedAmount()));
+        String asOf;
+        try {
+            asOf = LocalDateTime.parse(response.aggregatedAt()).atZone(SEOUL).toOffsetDateTime().toString();
+        } catch (RuntimeException invalidTime) {
+            throw new IntegrityFailure();
+        }
+        var artifact = new SalesSnapshot(input.from(), input.to(), input.to().plusDays(1), input.source(),
+                SEOUL.getId(), asOf, "KRW", 0, empty(summary), summary);
+        checkSnapshot(goal, artifact);
+        return artifact;
     }
 
     SalesReport render(Goal goal, Artifact stored) {
@@ -176,5 +238,4 @@ class AxSalesWorkflow {
     }
 
     static final class IntegrityFailure extends RuntimeException {}
-    static final class PermissionRevoked extends RuntimeException {}
 }

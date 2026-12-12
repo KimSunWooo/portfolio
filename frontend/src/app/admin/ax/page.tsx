@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { ApiRequestError } from "@/lib/api";
-import { createSalesReport, listAxGoals, type AxGoal, type AxSource, type SalesReportParameters } from "@/lib/axApi";
+import { createSalesReport, getAxActor, listAxGoals, subscribeAxActor, type AxGoal, type AxSource, type SalesReportParameters } from "@/lib/axApi";
 import AxGoalDetail from "./AxGoalDetail";
+import AxIntakeForm from "./AxIntakeForm";
 import { axButton, axErrorMessage, axStatusLabel, isAxAccessError, retainAxRequest, sourceLabel } from "./presentation";
 
 const emptyForm: SalesReportParameters = { from: "", to: "", source: "DEMO" };
@@ -26,6 +27,11 @@ interface PendingSubmission {
 const inputClass = "mt-1 min-h-10 w-full border border-[#ccc] bg-white px-2 text-sm disabled:opacity-60";
 
 export default function AxPage() {
+  const actor = useSyncExternalStore(subscribeAxActor, getAxActor, () => null);
+  return actor ? <AxWorkspace key={actor} /> : null;
+}
+
+function AxWorkspace() {
   const [form, setForm] = useState(emptyForm);
   const [pendingSubmission, setPendingSubmission] = useState<PendingSubmission | null>(null);
   const [saving, setSaving] = useState(false);
@@ -163,6 +169,11 @@ export default function AxPage() {
             </div>
           </form>
         </section>
+
+        <AxIntakeForm onCreated={(goalId) => {
+          setSelected(goalId);
+          loadList();
+        }} />
 
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <section aria-labelledby="goal-list" className="border border-[#deddd7] bg-white p-4">

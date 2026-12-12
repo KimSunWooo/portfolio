@@ -11,7 +11,16 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import tools.jackson.databind.JsonNode;
 
+import java.io.File;
 import java.net.URI;
+import java.net.URLClassLoader;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.time.Duration;
+import java.util.LinkedHashSet;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -24,6 +33,8 @@ import java.util.concurrent.Executors;
 
 import static com.project.backend_api.ax.AxTypes.*;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "app.ax.enabled=true", "app.ax.worker-enabled=false"
@@ -38,6 +49,8 @@ class AxSalesMySqlTest extends AxTestFixture {
     @Autowired AxSalesWorkflow workflow;
     @Autowired AxStore store;
     @Autowired AxJson json;
+    @Autowired AxCursor cursors;
+    @Autowired org.springframework.transaction.PlatformTransactionManager transactionManager;
 
     @Test
     void httpCreatesReportsAndPreservesAmountsBoundariesAndSource() throws Exception {
@@ -109,10 +122,34 @@ class AxSalesMySqlTest extends AxTestFixture {
                 null, null, 200).get("items").get(1).get("type").asString());
         JsonNode page = response(admin, "GET", GOALS + "?status=SUCCEEDED&limit=2", null, null, 200);
         assertEquals(2, page.get("items").size());
-        assertEquals(1, response(admin, "GET", GOALS + "?status=SUCCEEDED&limit=2&cursor="
-                + page.get("nextCursor").asString(), null, null, 200).get("items").size());
-        assertEquals(12, jdbc.queryForObject("SELECT MAX(CAST(version AS UNSIGNED)) FROM flyway_schema_history",
-                Integer.class));
+        String next = page.get("nextCursor").asString();
+        JsonNode following = response(admin, "GET", GOALS + "?status=SUCCEEDED&limit=2&cursor="
+                + next, null, null, 200).get("items");
+        assertEquals(1, following.size());
+        assertNotEquals(page.get("items").get(0).get("goalId"), following.get(0).get("goalId"));
+        assertNotEquals(page.get("items").get(1).get("goalId"), following.get(0).get("goalId"));
+        response(admin, "GET", GOALS + "?status=READY&limit=2&cursor=" + next, null, null, 400);
+        response(admin, "GET", GOALS + "?status=SUCCEEDED&limit=2&cursor=" + tamper(next), null, null, 400);
+        response(user("ROLE_ADMIN"), "GET", GOALS + "?status=SUCCEEDED&limit=2&cursor=" + next, null, null, 400);
+        String invocations = GOALS + "/" + demo + "/tasks/" + task.get("taskId").asString() + "/invocations?limit=1";
+        JsonNode firstInvocation = response(admin, "GET", invocations, null, null, 200);
+        String nextInvocation = firstInvocation.get("nextCursor").asString();
+        JsonNode secondInvocation = response(admin, "GET", invocations + "&cursor=" + nextInvocation, null, null, 200);
+        assertEquals("SALES_SUMMARY", firstInvocation.get("items").get(0).get("kind").asString());
+        assertEquals("REPORT_RENDER", secondInvocation.get("items").get(0).get("kind").asString());
+        assertTrue(secondInvocation.get("nextCursor").isNull());
+        String otherTask = detail(admin, live).get("rootTaskId").asString();
+        response(admin, "GET", GOALS + "/" + live + "/tasks/" + otherTask + "/invocations?limit=1&cursor="
+                + nextInvocation, null, null, 400);
+        jdbc.update("UPDATE users SET session_epoch=session_epoch+1 WHERE id=?", admin.id());
+        response(admin, "GET", GOALS + "?status=SUCCEEDED&limit=2&cursor=" + next, null, null, 400);
+        assertEquals(1, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version='12' AND success=TRUE", Integer.class));
+        assertEquals(9, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name IN
+                  ('ax_goal','ax_task','ax_attempt','ax_invocation','ax_artifact','ax_checkpoint','ax_audit',
+                   'ax_command','ax_worker_slot')
+                """, Integer.class));
         assertEquals(0, usedSlots());
     }
 
@@ -138,7 +175,7 @@ class AxSalesMySqlTest extends AxTestFixture {
         AxRuntime.Claim claim = runtime.claim(id, AxStore.id());
         assertNotNull(claim);
         AxRuntime.Operation op = runtime.begin(claim);
-        SalesSnapshot beforeRevocation = workflow.capture(op.goal(), op.timeoutSeconds());
+        SalesSnapshot beforeRevocation = workflow.capture(op, runtime);
         jdbc.update("UPDATE users SET role='ROLE_USER',session_epoch=session_epoch+1 WHERE id=?", admin.id());
         response(admin, "GET", GOALS, null, null, 403);
         assertFalse(runtime.complete(op, beforeRevocation));
@@ -188,7 +225,7 @@ class AxSalesMySqlTest extends AxTestFixture {
         String id = create(admin, "checkpoint", DAY.minusDays(2), DAY.minusDays(2), "LIVE", 90);
         AxRuntime.Claim first = runtime.claim(id, AxStore.id());
         AxRuntime.Operation read = runtime.begin(first);
-        SalesSnapshot snapshot = workflow.capture(read.goal(), read.timeoutSeconds());
+        SalesSnapshot snapshot = workflow.capture(read, runtime);
         assertTrue(runtime.complete(read, snapshot));
         assertEquals(1, count(id, "ax_checkpoint"));
 
@@ -254,7 +291,7 @@ class AxSalesMySqlTest extends AxTestFixture {
         String id = create(admin, "controls", DAY, DAY, "DEMO", 90);
         AxRuntime.Claim first = runtime.claim(id, AxStore.id());
         AxRuntime.Operation op = runtime.begin(first);
-        SalesSnapshot output = workflow.capture(op.goal(), op.timeoutSeconds());
+        SalesSnapshot output = workflow.capture(op, runtime);
         long version = detail(admin, id).get("version").asLong();
         JsonNode paused = commandAt(admin, id, "PAUSE", "pause-once", version, 202);
         assertEquals("PAUSED", paused.get("control").asString());
@@ -283,7 +320,7 @@ class AxSalesMySqlTest extends AxTestFixture {
         String id = create(admin, "tamper", DAY, DAY, "LIVE", 90);
         AxRuntime.Claim claim = runtime.claim(id, AxStore.id());
         AxRuntime.Operation read = runtime.begin(claim);
-        assertTrue(runtime.complete(read, workflow.capture(read.goal(), read.timeoutSeconds())));
+        assertTrue(runtime.complete(read, workflow.capture(read, runtime)));
         jdbc.update("UPDATE ax_artifact SET payload='{}' WHERE task_id=?", claim.taskId());
         AxRuntime.Operation render = runtime.begin(claim);
         var error = assertThrows(AxSalesWorkflow.IntegrityFailure.class,
@@ -301,7 +338,7 @@ class AxSalesMySqlTest extends AxTestFixture {
         String id = create(admin, "atomic-report", DAY, DAY, "LIVE", 90);
         AxRuntime.Claim claim = runtime.claim(id, AxStore.id());
         AxRuntime.Operation read = runtime.begin(claim);
-        assertTrue(runtime.complete(read, workflow.capture(read.goal(), read.timeoutSeconds())));
+        assertTrue(runtime.complete(read, workflow.capture(read, runtime)));
         AxRuntime.Operation render = runtime.begin(claim);
         SalesReport payload = workflow.render(render.goal(), render.snapshot());
 
@@ -323,6 +360,239 @@ class AxSalesMySqlTest extends AxTestFixture {
         assertEquals(0, usedSlots());
     }
 
+    @Test
+    void controlBetweenIntentAndCapturePreventsPurchaseSql() throws Exception {
+        FixtureUser admin = user("ROLE_ADMIN");
+        String id = create(admin, "stop-before-query", DAY, DAY, "DEMO", 90);
+        AxRuntime.Claim claim = runtime.claim(id, AxStore.id());
+        AxRuntime.Operation intent = runtime.begin(claim);
+        assertNotNull(intent);
+        assertEquals("PAUSED", command(admin, id, "PAUSE", "before-query-pause", 202).get("control").asString());
+        PurchaseAnalyticsService purchase = mock(PurchaseAnalyticsService.class);
+        var delayedWorker = new AxSalesWorkflow(purchase, transactionManager, store, json);
+        assertNull(delayedWorker.capture(intent, runtime));
+        verifyNoInteractions(purchase);
+        assertEquals(0, usedSlots());
+        assertNull(jdbc.queryForObject("SELECT read_session_id FROM ax_invocation WHERE id=?",
+                Long.class, intent.invocationId()));
+        command(admin, id, "CANCEL", "before-query-cancel", 202);
+    }
+
+    @Test
+    void realPurchaseSqlDrainsOnSameMySqlSessionAndHoldsBothGlobalSlots() throws Exception {
+        FixtureUser admin = user("ROLE_ADMIN");
+        String first = create(admin, "drain-first", DAY, DAY, "DEMO", 90);
+        String second = create(admin, "drain-second", DAY, DAY, "DEMO", 90);
+        String third = create(admin, "drain-third", DAY, DAY, "DEMO", 90);
+        var a = runtime.begin(runtime.claim(first, AxStore.id()));
+        var b = runtime.begin(runtime.claim(second, AxStore.id()));
+        try (Connection blocker = testConnection(); var sql = blocker.createStatement();
+             var pool = Executors.newFixedThreadPool(2)) {
+            sql.execute("LOCK TABLES purchase_orders WRITE");
+            var firstRead = pool.submit(() -> workflow.capture(a, runtime));
+            var secondRead = pool.submit(() -> workflow.capture(b, runtime));
+            try {
+                await(() -> runningPurchaseSql(a) && runningPurchaseSql(b), Duration.ofSeconds(2));
+                jdbc.update("UPDATE ax_task SET lease_until=" + NOW + " - INTERVAL 1 SECOND WHERE goal_id IN (?, ?)",
+                        first, second);
+                assertNull(runtime.claim(first, AxStore.id()));
+                assertNull(runtime.claim(second, AxStore.id()));
+                assertEquals(2, usedSlots());
+                long version = detail(admin, first).get("version").asLong();
+                JsonNode pause = commandAt(admin, first, "PAUSE", "during-query-pause", version, 202);
+                assertEquals("PAUSING", pause.get("control").asString());
+                assertEquals(pause, commandAt(admin, first, "PAUSE", "during-query-pause", version, 202));
+                command(admin, first, "RESUME", "during-query-resume", 409);
+                assertEquals("PAUSING", command(admin, second, "PAUSE", "during-query-second", 202)
+                        .get("control").asString());
+                assertEquals("CANCELLING",
+                        command(admin, second, "CANCEL", "during-query-cancel", 202).get("control").asString());
+                assertEquals(2, usedSlots());
+                System.out.println("AX drain: 2 matching MySQL reader sessions held 2 slots after lease expiry");
+                assertNull(runtime.claim(first, AxStore.id()));
+                assertNull(runtime.claim(second, AxStore.id()));
+                assertNull(runtime.claim(third, AxStore.id()));
+                assertEquals(2, usedSlots());
+            } finally {
+                sql.execute("UNLOCK TABLES");
+            }
+            assertFalse(runtime.complete(a, firstRead.get(4, TimeUnit.SECONDS)));
+            assertFalse(runtime.complete(b, secondRead.get(4, TimeUnit.SECONDS)));
+        }
+        assertNull(runtime.claim(first, AxStore.id()));
+        assertNull(runtime.claim(second, AxStore.id()));
+        assertNull(runtime.claim(first, AxStore.id()));
+        assertNull(runtime.claim(second, AxStore.id()));
+        assertEquals("PAUSED", detail(admin, first).get("control").asString());
+        assertEquals(Status.CANCELLED, status(admin, second));
+        assertEquals(0, count(first, "ax_artifact"));
+        assertEquals(0, count(second, "ax_artifact"));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM ax_audit WHERE goal_id=? AND event_type='GOAL_PAUSED'",
+                Integer.class, first));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM ax_audit WHERE goal_id=? AND event_type='GOAL_CANCELLED'",
+                Integer.class, second));
+        assertEquals(0, usedSlots());
+        command(admin, first, "CANCEL", "drained-first", 202);
+        command(admin, third, "CANCEL", "drained-third", 202);
+    }
+
+    @Test
+    void workerJvmDiesAfterCheckpointAndDifferentJvmReusesIt() throws Exception {
+        FixtureUser admin = user("ROLE_ADMIN");
+        String id = create(admin, "real-jvm-restart", DAY, DAY, "LIVE", 90);
+        Process original = workerProcess(id, "read");
+        try {
+            await(() -> count(id, "ax_checkpoint") == 1 || !original.isAlive(), Duration.ofSeconds(12));
+            assertTrue(original.isAlive(), () -> processLog(original));
+            assertEquals(1, count(id, "ax_checkpoint"));
+            original.destroyForcibly();
+            assertTrue(original.waitFor(5, TimeUnit.SECONDS));
+            assertNotEquals(0, original.exitValue());
+            System.out.println("AX process recovery: killed worker exit " + original.exitValue());
+            assertEquals(Status.RUNNING, status(admin, id));
+            assertEquals(1, usedSlots());
+        } finally {
+            original.destroyForcibly();
+        }
+        jdbc.update("UPDATE ax_task SET lease_until=" + NOW + " - INTERVAL 1 SECOND WHERE goal_id=?", id);
+        assertNull(freshRuntime().claim(id, AxStore.id()));
+        makeReady(id);
+        Process replacement = workerProcess(id, "report");
+        try {
+            assertTrue(replacement.waitFor(12, TimeUnit.SECONDS));
+            assertEquals(0, replacement.exitValue(), () -> processLog(replacement));
+            System.out.println("AX process recovery: replacement worker exit " + replacement.exitValue());
+        } finally {
+            replacement.destroyForcibly();
+        }
+        assertEquals(Status.SUCCEEDED, status(admin, id));
+        assertEquals(2, count(id, "ax_invocation"));
+        assertEquals(2, count(id, "ax_checkpoint"));
+        assertEquals(0, usedSlots());
+    }
+
+    @Test
+    void expiryRejectsSignedCursorAndSubsecondDeadlineAllowsOnlyTimelyDispatchAndWrite() throws Exception {
+        FixtureUser admin = user("ROLE_ADMIN");
+        String emptyFilters = json.write(new EmptyFilters(null, null, null, null));
+        var scope = new AxCursor.Scope(admin.id(), 0, "goals", null, null, emptyFilters, "createdAt:desc,id:desc", 1);
+        var key = new AxCursor.Key(0, store.now(), AxStore.id());
+        var issued = store.now();
+        String token = cursors.issue(scope, key, issued);
+        assertEquals(key, cursors.verify(token, scope, issued.plusMinutes(14)));
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> cursors.verify(token, scope, issued.plusMinutes(15)));
+        response(admin, "GET", GOALS + "?limit=1&cursor=" + token, null, null, 200);
+        response(admin, "GET", GOALS + "?limit=1&cursor=" + cursors.issue(scope, key, issued.minusMinutes(16)),
+                null, null, 400);
+
+        String goalId = create(admin, "subsecond-gate", DAY, DAY, "LIVE", 90);
+        var claim = runtime.claim(goalId, AxStore.id());
+        jdbc.update("UPDATE ax_task SET lease_until=" + NOW + " + INTERVAL 750000 MICROSECOND WHERE goal_id=?", goalId);
+        var op = runtime.begin(claim);
+        assertNotNull(op);
+        assertEquals(1, op.timeoutSeconds());
+        SalesSnapshot payload = workflow.capture(op, runtime);
+        assertNotNull(payload);
+        jdbc.update("UPDATE ax_goal SET deadline_at=" + NOW + " - INTERVAL 1 MICROSECOND WHERE id=?", goalId);
+        assertFalse(runtime.complete(op, payload));
+        assertEquals(0, count(goalId, "ax_artifact"));
+        assertEquals(Status.EXPIRED, status(admin, goalId));
+
+        String late = create(admin, "late-dispatch-gate", DAY, DAY, "LIVE", 90);
+        var lateOp = runtime.begin(runtime.claim(late, AxStore.id()));
+        jdbc.update("UPDATE ax_goal SET deadline_at=" + NOW + " - INTERVAL 1 MICROSECOND WHERE id=?", late);
+        PurchaseAnalyticsService purchase = mock(PurchaseAnalyticsService.class);
+        assertNull(new AxSalesWorkflow(purchase, transactionManager, store, json).capture(lateOp, runtime));
+        verifyNoInteractions(purchase);
+        assertEquals(Status.EXPIRED, status(admin, late));
+    }
+
+    @Test
+    void transientDatabaseLockReturnsSafe503AndCreateReplaysOnceAfterRecovery() throws Exception {
+        FixtureUser admin = user("ROLE_ADMIN");
+        try (Connection blocker = testConnection(); var sql = blocker.prepareStatement(
+                "SELECT id FROM users WHERE id=? FOR UPDATE")) {
+            blocker.setAutoCommit(false);
+            sql.setLong(1, admin.id());
+            sql.executeQuery().close();
+            String payload = body(DAY, DAY, "LIVE", 90);
+            try (var pool = Executors.newFixedThreadPool(2)) {
+                var read = pool.submit(() -> response(admin, "GET", GOALS, null, null, 503));
+                var write = pool.submit(() -> response(admin, "POST", GOALS, "locked-then-replay", payload, 503));
+                for (var attempt : List.of(read, write)) {
+                    JsonNode reply = attempt.get(12, TimeUnit.SECONDS);
+                    assertEquals("AX_TEMPORARILY_UNAVAILABLE", reply.get("message").asString());
+                    assertEquals(4, reply.size());
+                }
+            } finally {
+                blocker.rollback();
+            }
+        }
+        String created = create(admin, "locked-then-replay", DAY, DAY, "LIVE", 90);
+        assertEquals(created, create(admin, "locked-then-replay", DAY, DAY, "LIVE", 90));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM ax_goal WHERE owner_id=?", Integer.class, admin.id()));
+        response(admin, "POST", GOALS, "locked-then-replay", body(DAY, DAY, "DEMO", 90), 409);
+        command(admin, created, "CANCEL", "after-locked", 202);
+    }
+
+    private boolean runningPurchaseSql(AxRuntime.Operation operation) {
+        var reads = jdbc.queryForList("""
+                SELECT p.info FROM ax_invocation i JOIN information_schema.processlist p ON p.id=i.read_session_id
+                WHERE i.id=? AND IS_USED_LOCK(CONCAT('ax:sales:', i.id))=p.id AND p.info LIKE '%purchase_orders%'
+                """, String.class, operation.invocationId());
+        return !reads.isEmpty();
+    }
+
+    private Connection testConnection() throws Exception {
+        return DriverManager.getConnection(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
+    }
+
+    private static void await(BooleanSupplier condition, Duration timeout) throws Exception {
+        long deadline = System.nanoTime() + timeout.toNanos();
+        while (System.nanoTime() < deadline) {
+            if (condition.getAsBoolean()) {
+                return;
+            }
+            Thread.sleep(10);
+        }
+        assertTrue(condition.getAsBoolean(), "Expected DB observation did not arrive");
+    }
+
+    private Process workerProcess(String id, String step) throws Exception {
+        var classpath = new LinkedHashSet<String>();
+        classpath.add(Path.of(AxWorkerProcessFixture.class.getProtectionDomain().getCodeSource()
+                .getLocation().toURI()).toString());
+        classpath.addAll(List.of(System.getProperty("java.class.path").split(java.util.regex.Pattern.quote(File.pathSeparator))));
+        for (ClassLoader loader = getClass().getClassLoader(); loader != null; loader = loader.getParent()) {
+            if (loader instanceof URLClassLoader urls) {
+                for (var entry : urls.getURLs()) {
+                    classpath.add(Path.of(entry.toURI()).toString());
+                }
+            }
+        }
+        var command = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-cp", String.join(File.pathSeparator, classpath), AxWorkerProcessFixture.class.getName(), id, step);
+        command.environment().put("AX_TEST_JDBC", MYSQL.getJdbcUrl());
+        command.environment().put("AX_TEST_DB_USER", MYSQL.getUsername());
+        command.environment().put("AX_TEST_DB_CREDENTIAL", MYSQL.getPassword());
+        return command.redirectErrorStream(true).start();
+    }
+
+    private static String processLog(Process process) {
+        try {
+            return new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException ignored) {
+            return "Child JVM output unavailable";
+        }
+    }
+
+    private record EmptyFilters(Status status, String template, LocalDate from, LocalDate to) {}
+
+    private static String tamper(String token) {
+        return (token.charAt(0) == 'A' ? "B" : "A") + token.substring(1);
+    }
+
     private AxRuntime freshRuntime() {
         var dataSource = new DriverManagerDataSource(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword());
         var connection = new JdbcTemplate(dataSource);
@@ -330,7 +600,7 @@ class AxSalesMySqlTest extends AxTestFixture {
         var replacementStore = new AxStore(connection, transactions);
         var access = new AxAccess(connection);
         var purchase = new PurchaseAnalyticsService(connection, PurchaseAnalyticsService.snapshotOperations(transactions));
-        var sales = new AxSalesWorkflow(purchase, transactions, access, replacementStore, json);
+        var sales = new AxSalesWorkflow(purchase, transactions, replacementStore, json);
         return new AxRuntime(replacementStore, access, sales, json);
     }
 

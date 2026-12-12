@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiRequestError } from "@/lib/api";
 import { formatAxWon } from "@/lib/axMoney";
 import {
@@ -9,7 +9,7 @@ import {
   type SalesSnapshot,
 } from "@/lib/axApi";
 import {
-  axButton, axErrorMessage, axStatusLabel, formatAxTime, isAxAccessError, isAxTerminal,
+  axButton, axErrorMessage, axStatusLabel, formatAxTime, isAxAccessError, isAxTemporaryReadError, isAxTerminal,
   retainAxRequest, sourceLabel, statusLabel,
 } from "./presentation";
 
@@ -155,6 +155,7 @@ export default function AxGoalDetail({ goalId, onStatus, onAccessLost }: {
   const [goal, setGoal] = useState<AxGoal | null>(null);
   const [traceRead, setTraceRead] = useState<{ version: number; eventAfter: number; trace: GoalTrace } | null>(null);
   const [error, setError] = useState("");
+  const [accessLost, setAccessLost] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [loadedRefresh, setLoadedRefresh] = useState(-1);
   const [eventAfter, setEventAfter] = useState(0);
@@ -166,14 +167,29 @@ export default function AxGoalDetail({ goalId, onStatus, onAccessLost }: {
 
   useEffect(() => () => commandController.current?.abort(), []);
 
+  const discardDetail = useCallback(() => {
+    commandController.current?.abort();
+    commandController.current = null;
+    setAccessLost(true);
+    setGoal(null);
+    setTraceRead(null);
+    setSending(false);
+    setPendingCommand(null);
+    setMessage("");
+    setCommandError("");
+    onAccessLost(goalId);
+  }, [goalId, onAccessLost]);
+
   useEffect(() => {
+    if (accessLost) return;
     const controller = new AbortController();
     const { signal } = controller;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     async function poll() {
       let terminal = false;
-      let accessLost = false;
+      let retryRead = false;
+      let accessDenied = false;
       try {
         const current = await getAxGoal(goalId, signal);
         if (signal.aborted) return;
@@ -188,20 +204,12 @@ export default function AxGoalDetail({ goalId, onStatus, onAccessLost }: {
       } catch (caught) {
         if (signal.aborted) return;
         setError(axErrorMessage(caught, "detail"));
-        accessLost = isAxAccessError(caught);
-        if (accessLost) {
-          commandController.current?.abort();
-          commandController.current = null;
-          setGoal(null);
-          setTraceRead(null);
-          setSending(false);
-          setPendingCommand(null);
-          setMessage("");
-          setCommandError("");
-          onAccessLost(goalId);
-        }
+        setTraceRead(null);
+        accessDenied = isAxAccessError(caught);
+        retryRead = isAxTemporaryReadError(caught);
+        if (accessDenied) discardDetail();
       } finally {
-        if (!signal.aborted && !terminal && !accessLost) {
+        if (!signal.aborted && !accessDenied && (!terminal || retryRead)) {
           timer = setTimeout(poll, document.hidden ? 10_000 : 2_000);
         }
       }
@@ -212,10 +220,15 @@ export default function AxGoalDetail({ goalId, onStatus, onAccessLost }: {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [eventAfter, goalId, onAccessLost, onStatus, refresh]);
+  }, [accessLost, discardDetail, eventAfter, goalId, onStatus, refresh]);
+
+  function refreshDetail() {
+    setAccessLost(false);
+    setRefresh((current) => current + 1);
+  }
 
   async function control(action: AxAction) {
-    if (!goal || loadedRefresh !== refresh || commandController.current) return;
+    if (!goal || error || accessLost || loadedRefresh !== refresh || commandController.current) return;
     const request = pendingCommand ?? { action, version: goal.version, key: crypto.randomUUID() };
     const controller = new AbortController();
     commandController.current = controller;
@@ -230,10 +243,14 @@ export default function AxGoalDetail({ goalId, onStatus, onAccessLost }: {
       setRefresh((current) => current + 1);
     } catch (caught) {
       if (controller.signal.aborted) return;
-      setPendingCommand(retainAxRequest(caught) ? request : null);
-      setCommandError(axErrorMessage(caught, "command"));
-      if (caught instanceof ApiRequestError && (caught.status === 409 || isAxAccessError(caught))) {
-        setRefresh((current) => current + 1);
+      const failure = axErrorMessage(caught, "command");
+      if (isAxAccessError(caught)) {
+        discardDetail();
+        setError(failure);
+      } else {
+        setPendingCommand(retainAxRequest(caught) ? request : null);
+        setCommandError(failure);
+        if (caught instanceof ApiRequestError && caught.status === 409) refreshDetail();
       }
     } finally {
       if (!controller.signal.aborted) setSending(false);
@@ -241,21 +258,22 @@ export default function AxGoalDetail({ goalId, onStatus, onAccessLost }: {
     }
   }
 
-  const canControl = goal && !isAxTerminal(goal.status);
+  const canControl = goal && !isAxTerminal(goal.status) && goal.control !== "CANCELLING" && goal.control !== "CANCELLED";
   const refreshing = loadedRefresh !== refresh;
   const trace = traceRead && goal?.version === traceRead.version && eventAfter === traceRead.eventAfter
     ? traceRead.trace : null;
-  const actions: AxAction[] = goal?.control === "PAUSED" ? ["RESUME", "CANCEL"] : ["PAUSE", "CANCEL"];
+  const actions: AxAction[] = goal?.control === "PAUSED" ? ["RESUME", "CANCEL"]
+    : goal?.control === "PAUSING" ? ["CANCEL"] : ["PAUSE", "CANCEL"];
 
   return (
     <section aria-labelledby="goal-details" className="min-w-0 border border-[#deddd7] bg-white p-4 md:p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 id="goal-details" className="text-base font-bold">업무 상세</h2>
-        <button type="button" className={axButton} disabled={sending} onClick={() => setRefresh((current) => current + 1)}>상세 새로고침</button>
+        <button type="button" className={axButton} disabled={sending} onClick={refreshDetail}>상세 새로고침</button>
       </div>
       {!goal && !error && <p role="status" className="mt-3 text-sm text-[#555]">업무 상세를 불러오는 중…</p>}
       {error && <p role="alert" className="mt-3 text-sm text-[#992121]">{error}</p>}
-      {goal && (
+      {goal && !accessLost && (
         <>
           <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
             <div><dt className="text-xs text-[#555]">상태</dt><dd className="font-semibold">{axStatusLabel(goal)}</dd></div>
@@ -273,7 +291,7 @@ export default function AxGoalDetail({ goalId, onStatus, onAccessLost }: {
             </div>
           )}
           {pendingCommand && (
-            <button type="button" className={`mt-3 ${axButton}`} disabled={sending || refreshing}
+            <button type="button" className={`mt-3 ${axButton}`} disabled={sending || refreshing || !!error}
               onClick={() => void control(pendingCommand.action)}>같은 {actionLabel[pendingCommand.action]} 요청 다시 시도</button>
           )}
           {sending && <p role="status" className="mt-2 text-xs">제어 요청을 보내는 중…</p>}

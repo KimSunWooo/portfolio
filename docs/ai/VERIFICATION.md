@@ -1,5 +1,23 @@
 # 검증 기록과 실행 방법
 
+## 2026-12-13 Autonomous AX M2 로컬 시험
+
+- **PASS — 실행:** 마지막 수정 타깃36/36(모델unit6·MySQL16·접수migration1·HTTP13), 실패·오류·스킵0. 소스가 같은 기존 문법5·M1 13·구매26·DEMO4·Chat6의54건은 앞선88/88 원시 회귀에서 재사용했다. 과거80/80·88/88 및 마지막36/36을 합산하지 않는다.
+- **PASS — 프런트:** 타입·변경lint·Node6, 기본Next빌드, 합성브라우저22/22·실제HTTP/MySQL/worker/Next1/1. 실제 브라우저와 backend 지원fixture는 같은 흐름이다. 두 새fixture의 정상연동 관측을 독립 모델 품질표본으로 세지 않는다.
+- **PASS — 최종 독립 검수:** 최초R1–R7 FAIL→1차R1/R5 잔여FAIL→마지막2차PASS. 원시JUnit·파일SHA·전용Docker잔존0을대조했고열린필수지적0이다.
+- **BLOCKED/NOT_TESTED:** 실제provider/모델 품질·비용·p95·paired비교, 모델-실DB oracle 직접연결, 운영migration/rollback·장애전환·지속부하·절감률. h11품질FAIL·운영보류 유지.
+
+명령·분모·초기 실패·변경별 근거는 [M2 원본](autonomous-ax/M2_IMPLEMENTATION.md), 독립 판정은 [검수 원본](autonomous-ax/M2_REVIEW.md)에 관리한다.
+
+## 2026-12-13 Autonomous AX M1 구현·격리 검증
+
+- **PASS:** 최종 백엔드50/50(AX MySQL13·실 브라우저 지원1·기존 구매/Chat36), 실패·오류·스킵0. 물리 구매 SQL2개와 공유2슬롯의 drain, 별도 JVM 종료137→새 JVM 종료0·checkpoint 재사용, 인가·중복·실패 경계를 확인했다.
+- **PASS:** 합성 Playwright10/10·실제 HTTP→MySQL→worker→Next1/1, 프런트 타입/변경lint/Node6·기본 Next build. 실제 브라우저와 backend fixture는 같은 흐름이다.
+- **PASS:** 별도 Reviewer의 최초 FAIL5건을1차 재작업 후 종결했다. 초기 JVM 하네스 실패와 과거 실행도 보존한다.
+- **NOT_TESTED:** 운영 migration/rollback·네트워크 분할/DB failover·지속부하 p50/p95. 전체 저장소 테스트를 전부 실행했다는 의미가 아니다. 기존 h11 품질 FAIL·운영 보류 유지.
+
+명령·분모·실행 로그·manifest·미검증 환경은 [M1 검증 원본](autonomous-ax/M1_IMPLEMENTATION.md#실제-검증-결과), 독립 판정은 [구현 검수](autonomous-ax/M1_REVIEW.md)에 한 번 기록한다. 아래 설계 정적 검수의 NOT_TESTED는 설계 단계 당시의 기록이다.
+
 ## Autonomous AX 설계 정적 검수
 
 - **PASS — 문서/설계:** 기준 `05b2a25`, 설계 v3 SHA256 `8b0fd093cd5bdc991f86b1f0998fc569dd5ea7057fd1a894b640bd523e6bec00`. Inspector의 코드·과거 근거 조사, Architect의17절·Mermaid4·JSON3·도구8·세 업무별8시나리오 정적 검사, 별도 Reviewer의 R1–R6 반례 대조와17항목 최종 coverage를 확인했다. 검수자의 정적 명령 종료0이며 수정2회 후 설계 PASS다.

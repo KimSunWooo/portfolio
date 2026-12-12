@@ -1,8 +1,8 @@
-import { api, ApiRequestError, authorizedFetch } from "./api";
+import { api, ApiRequestError, authorizedFetch, getAccessTokenPayload, isAdminFromToken } from "./api";
 
 export type AxSource = "DEMO" | "LIVE";
 export type AxStatus = "READY" | "RUNNING" | "BACKOFF" | "SUCCEEDED" | "FAILED" | "CANCELLED" | "EXPIRED";
-export type AxControl = "RUN" | "PAUSED" | "CANCELLED";
+export type AxControl = "RUN" | "PAUSING" | "PAUSED" | "CANCELLING" | "CANCELLED";
 export type AxAction = "PAUSE" | "RESUME" | "CANCEL";
 
 export interface SalesReportParameters {
@@ -107,15 +107,34 @@ function goalPath(goalId: string) {
   return `${basePath}/goals/${encodeURIComponent(goalId)}`;
 }
 
+export function getAxActor() {
+  return isAdminFromToken() ? getAccessTokenPayload()?.sub ?? null : null;
+}
+
+export function subscribeAxActor(listener: () => void) {
+  window.addEventListener("authStateChanged", listener);
+  return () => window.removeEventListener("authStateChanged", listener);
+}
+
 async function axRequest<T>(path: string, options?: RequestInit, params?: Record<string, string | number>) {
-  const response = await authorizedFetch(api.getUri({ url: path, params }), options);
-  if (!response.ok) {
-    const body = await response.json().catch(() => null) as { message?: unknown } | null;
-    const code = typeof body?.message === "string" && /^[A-Z][A-Z0-9_]*$/.test(body.message)
-      ? body.message : "";
-    throw new ApiRequestError(code, "failed", response.status);
+  const actor = getAxActor();
+  const actorChange = new AbortController();
+  const unsubscribe = subscribeAxActor(() => {
+    if (getAxActor() !== actor) actorChange.abort();
+  });
+  const signal = options?.signal ? AbortSignal.any([options.signal, actorChange.signal]) : actorChange.signal;
+  try {
+    const response = await authorizedFetch(api.getUri({ url: path, params }), { ...options, signal });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null) as { message?: unknown } | null;
+      const code = typeof body?.message === "string" && /^[A-Z][A-Z0-9_]*$/.test(body.message)
+        ? body.message : "";
+      throw new ApiRequestError(code, "failed", response.status);
+    }
+    return await response.json() as T;
+  } finally {
+    unsubscribe();
   }
-  return response.json() as Promise<T>;
 }
 
 export function createSalesReport(parameters: SalesReportParameters, key: string, signal: AbortSignal) {

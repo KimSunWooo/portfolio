@@ -1,6 +1,14 @@
 # 아키텍처와 실행 경로
 
-## Autonomous AX 목표 아키텍처 (미구현 설계)
+## Autonomous AX M2 접수와 합성 모델 실험
+
+`/api/admin/ax/goal-intakes`는 결정적 문법의 후보·보완·확인 원장을 관리하며 확인 전에는 업무를 시작하지 않는다. 명시 확인 TX가 기존 M1 생성 helper로 goal/root/감사를 원자적으로 연결한다. V13 접수3테이블과 V14 합성 모델 원장3테이블은 서로 다른 책임이며, 기존 V12는 M2 시작 원문을 보존했다. `ax/model/`의 strict Responses mock·프로필 선택·예산/슬롯·영수증은 합성 실험 경로에만 있고 실제 업무 API/worker에 자동 연결하지 않는다. 실제 provider 및 모델의 실DB oracle 직접 연결은 후속이다. 접수 활성화는 `app.ax.enabled && app.ax.intake-enabled`, 기본 비활성이다. [경계·API·복구·검증](autonomous-ax/M2_IMPLEMENTATION.md)
+
+## Autonomous AX M1 실행 경로
+
+M1은 동일 Spring 앱의 `ax/` 모듈에서 기존 구매 집계를 재사용하는 고정 `SALES_REPORT_V1`이다. `/api/admin/ax/goals` → MySQL 원장 → 비동기 AxWorker → 읽기 스냅샷 → 결정론적 보고서 검증을 수행한다. V12의9테이블, 프로세스 공통2슬롯·fence·물리 조회 세션의 named lock으로 중복·조회 drain을 통제한다. `/admin/ax`는 등록·상태·근거·제어를 제공한다. 기본 `app.ax.enabled=false`, 모델 호출 경로 없음. 구현/복구/권한의 상세와 환경 제한은 [M1 원본](autonomous-ax/M1_IMPLEMENTATION.md)에 있다. 아래의 작업 트리·재귀·모델 구성은 M2 이후 목표 설계이며 구현 경로와 구분한다.
+
+## Autonomous AX 전체 목표 아키텍처 (M2 이후 포함)
 
 기준 `05b2a25`의 [현행 분석](autonomous-ax/AS_IS.md)과 [상세 설계 v3](autonomous-ax/DESIGN.md)를 분리한다. AX 목표 구조는 동일 Spring 애플리케이션의 비동기 워커와 MySQL 상태/작업 트리·형제 DAG·임대·예산 원장을 중심으로 한다. 모델은 제안만 하며 상태 전이·도구 인가·완료 판정은 서버가 통제한다. Redis는 선택적 알림 캐시이고 새 브로커·모델 서버·MCP는 초기 전제가 아니다. [독립 검수](autonomous-ax/REVIEW.md)는 설계에 대한 PASS이며 런타임 검증은 아니다. 아래 기존 운영 경로 기록과 구분하며 이번 설계 작업에서 운영을 재조회하지 않았다.
 
