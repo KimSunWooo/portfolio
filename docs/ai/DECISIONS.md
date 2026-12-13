@@ -1,5 +1,9 @@
 # 기술 결정과 근거
 
+## 검증한 실행 출력의 재사용
+
+소스경로검사만으로키인계뒤재컴파일되는입력과의동일성을보장하지않는다. 무키JVM이검증한Flyway출력15개digest를인계하고키를받는run에서는재빌드를제외했다. 실제루프백실행과동일출력을확인한로컬판정이며임의동일UID공격의OS격리보장이나provider품질성공을뜻하지않는다. [결정근거·독립반례](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md)
+
 ## UNKNOWN 전액 노출 유지와 복구 실행 입력 게이트
 
 과거 미정산의 실제비용/사용량을 만들지 않고 최대예약230884microUSD를 유지한다. 기존0.50달러 안의 잔여268516microUSD·최대7회만 별도후속범위에서 검토한다. 두 penalty 수신호환은 한정계약으로 통과했지만, 실제평가 JVM의 test클래스패스 입력 추가를 현재source검사가 포괄하지 못한다. 회귀PASS를 유료실행 승인으로 대체하지 않고 최대2회재작업후BLOCKED로 종료한다. [결정·검수·미검증](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md)

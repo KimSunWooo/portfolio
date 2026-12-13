@@ -119,7 +119,9 @@ class AxMetadataRecoveryLiveEvaluationTest {
     @Test
     @EnabledIfEnvironmentVariable(named = "AX_M2_RECOVERY_MODE", matches = "start")
     void consumeStartWithoutCredentialsOrTransport() throws IOException {
-        recovery(selected(AxContinuationManifest.load())).consumeStart(System.getenv("AX_M2_RECOVERY_HANDOFF"));
+        var recovery = recovery(selected(AxContinuationManifest.load()));
+        recovery.consumeStart(System.getenv("AX_M2_RECOVERY_HANDOFF"));
+        System.out.println("recovery-fixture-output-sha256=" + recovery.fixtureOutputSha256());
     }
 
     @Test
@@ -127,6 +129,7 @@ class AxMetadataRecoveryLiveEvaluationTest {
     void runOrderedSyntheticEvaluation() throws IOException {
         var original = AxContinuationManifest.load();
         var recovery = recovery(selected(original));
+        recovery.requireFixtureOutput(System.getenv("AX_M2_RECOVERY_FIXTURE_OUTPUT_SHA256"));
         try (var mysql = new MySQLContainer("mysql:8.4").withLabel("portfolio.ax.fixture", "m2-metadata-recovery-opt-in")) {
             mysql.start();
             var result = evaluate(mysql, recovery, original, EVIDENCE, System.getenv("AX_M2_RECOVERY_HANDOFF"),

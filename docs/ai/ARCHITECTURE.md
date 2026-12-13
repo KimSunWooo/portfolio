@@ -1,5 +1,9 @@
 # 아키텍처와 실행 경로
 
+## M2 클래스패스 입력·출력 인계 후속 — 격리 검증만
+
+Python과실제Flyway loader의입력집합을대조하고무키start의출력digest를키공급전과실행JVM에인계한다. key-bearing run은Java컴파일·리소스재생성4작업을제외하여검증한출력을사용한다. 애플리케이션기능과공유DB fixture의기본동작은바꾸지않았다. 격리LOCAL_SCOPE PASS이며 실제공급자연동·권한의OS강제·운영승격과구분한다. [구조·검증·제약](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md)
+
 ## M2 metadata 호환·보수적 복구 후보 — 실제 실행 보류
 
 Responses 수신에서 두 penalty metadata만 정확십진수[-2,2]로 검증한다. 금융 복구 fixture는 기존UNKNOWN을 전액예산노출로 유지한 별도잔여cap, 최종송신/투영허가, 무키단일start→승자credential handoff, 불변완료checkpoint를 사용한다. 정상서비스·RAG·M1고정업무 연결은 유지한다. 로컬116건은통과했으나 test클래스패스의 추가Flyway입력 검증이 미충족하여 실제복구는BLOCKED다. [후보 구조·제한](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md)

@@ -1,5 +1,7 @@
 # 현재 프로젝트 상태
 
+2026-12-14 최신: **클래스패스 실행입력 검증 후속 LOCAL_SCOPE PASS**. 회귀31건·모의25건·재빌드없는M1 1건(동일시나리오재실행), 독립재작업1/2PASS를확인했다. 기존상태는a1f4ca0으로작업브랜치에push했고새후속도사용자요청으로별도커밋에보존한다. Git제외Python2개의검수소스는연결한TXT자료에남긴다. 추가실제API0·UNKNOWN예약230884/누적노출231484microUSD보존,실제공급자재평가는NOT_TESTED다. 요청받은로컬서버는기동·HTTP확인뒤중지완료했다. 운영/M3/h11FAIL보류유지. [후속결과](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md) · [검수](autonomous-ax/M2_CLASSPATH_INPUT_REVIEW.md)
+
 2026-12-13 후속 최종: **metadata 계약 로컬PASS·금융 복구 독립검수BLOCKED**다. 최종회귀116/116·모의래퍼16건은통과했으나 test클래스패스의 추가Flyway입력 검사1건이남아 재작업2/2후종료했다. 새실제prepare/키읽기/유료POST0, 누적17POST·600microUSD추정+230884UNKNOWN예약=노출231484microUSD를보존한다. 실제응답·업무정확도·운영은NOT_TESTED, h11FAIL/운영보류유지다. [진행 원본](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md) · [독립 검수](autonomous-ax/M2_METADATA_RECOVERY_REVIEW.md) · [상태](orchestration/tasks/AUTONOMOUS_AX_M2_METADATA_RECOVERY.md)
 
 2026-12-13 이전 후속 실행: **누적 예산 연속 구현·87/87·독립 안전성 검수 PASS, 실제 스모크 FAIL/BLOCKED**다. 후속1회가 MODEL_RESPONSE_FIELDS로 차단돼 도구0·나머지7건 NOT_TESTED다. 숫자형 지문2개가 frequency_penalty/presence_penalty와 일치했다. 누적17POST, 기존 정산추정600microUSD + 신규UNKNOWN예약230884 = 노출231484microUSD로 승인500000 이내다. 예약은 청구액이 아니며 신규 실비용은NULL이다. gate를닫고원장/표식을보존했다. 운영/Git반영0. [실제결과·다음조건](autonomous-ax/M2_CONTINUATION_IMPLEMENTATION.md) · [재개 상태](orchestration/tasks/AUTONOMOUS_AX_M2_CONTINUATION.md)

@@ -1,11 +1,15 @@
 package com.project.backend_api.ax.model;
 
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -93,10 +97,23 @@ public class AxMetadataRecoveryTest {
         }
         verifySources(directory, hashes);
         for (String added : List.of("backend/src/main/resources/db/migration/V15__fixture.sql",
-                "backend/src/main/java/db/migration/V15__Fixture.java")) {
-            Path extra = Files.writeString(directory.resolve(added), "unexpected fixture migration");
-            assertThrows(LiveApproval.Rejected.class, () -> verifySources(directory, hashes));
+                "backend/src/main/java/db/migration/V15__Fixture.java",
+                "backend/src/test/java/db/migration/nested/V15__Fixture.java",
+                "backend/src/test/resources/db/migration/nested/V15__fixture.sql",
+                "backend/src/test/resources/db/schema/current-schema.sql")) {
+            Path extra = directory.resolve(added);
+            Files.createDirectories(extra.getParent());
+            if (added.endsWith("current-schema.sql")) {
+                Files.copy(directory.resolve("backend/src/main/resources/db/schema/current-schema.sql"), extra);
+            } else {
+                Files.writeString(extra, "unexpected fixture migration");
+            }
+            assertThrows(LiveApproval.Rejected.class, () -> verifySources(directory, hashes), added);
             Files.delete(extra);
+            if (added.contains("/nested/")) {
+                Files.delete(extra.getParent());
+                Files.delete(extra.getParent().getParent());
+            }
         }
         for (String name : hashes.keySet()) {
             Path copy = directory.resolve(name);
@@ -105,6 +122,38 @@ public class AxMetadataRecoveryTest {
             Files.copy(ROOT.resolve(name), copy, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         }
         verifySources(directory, hashes);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"db/migration/nested/V15__Fixture.class", "db/migration/nested/V15__fixture.sql",
+            "db/schema/current-schema.sql"})
+    void migrationClasspathFenceRejectsAdditionalFlywayInputs(String name) throws IOException {
+        var hashes = new LinkedHashMap<String, String>();
+        for (String source : migrationPaths()) hashes.put(source, fileSha(ROOT.resolve(source)));
+        var loader = Flyway.configure().getClassLoader();
+        verifyFixtureClasspath(ROOT, hashes, loader);
+
+        Path extra = directory.resolve(name);
+        Files.createDirectories(extra.getParent());
+        if (name.endsWith("current-schema.sql")) {
+            Files.copy(ROOT.resolve("backend/src/main/resources").resolve(name), extra);
+        } else {
+            Files.writeString(extra, "unexpected fixture migration");
+        }
+        try (var expanded = new URLClassLoader(new URL[]{directory.toUri().toURL()}, loader)) {
+            assertThrows(LiveApproval.Rejected.class, () -> verifyFixtureClasspath(ROOT, hashes, expanded), name);
+        }
+    }
+
+    @Test
+    void fixtureOutputHandoffRequiresTheVerifiedClasspathDigest() throws IOException {
+        var recovery = new Fixture(directory, 9999).recovery();
+        String digest = recovery.fixtureOutputSha256();
+        assertTrue(digest.matches("[a-f0-9]{64}"));
+        assertDoesNotThrow(() -> recovery.requireFixtureOutput(digest));
+        assertThrows(LiveApproval.Rejected.class, () -> recovery.requireFixtureOutput(hash(digest)));
+        assertThrows(LiveApproval.Rejected.class, () -> recovery.requireFixtureOutput(null));
+        System.out.println("recovery-fixture-output-sha256=" + digest);
     }
 
     @Test

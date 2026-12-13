@@ -1,5 +1,9 @@
 # 검증 기록과 실행 방법
 
+## 2026-12-14 클래스패스 입력 검증 후속
+
+키 전달 뒤 재빌드하던 경계를 제거하고 검증한15개 Flyway출력의digest를무키start→Python키공급전→실행JVM에인계했다. 변경영향31/31·모의25/25, 실제run명령dry-run과재빌드없는M1 local1/1을확인했고 독립재작업1/2 LOCAL_SCOPE PASS다. 실제prepare/키인계/유료POST0이며 기존UNKNOWN전액예약·누적0.50달러한도를보존한다. 이전2/2BLOCKED검수는별도역사로유지한다. [최종변경·명령·원시근거·한계](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md) · [독립검수](autonomous-ax/M2_CLASSPATH_INPUT_REVIEW.md)
+
 ## 2026-12-13 metadata 복구 · 로컬PASS / 최종 게이트BLOCKED
 
 최종13suite116/116·실패/오류/skip0·Gradle0, Python래퍼16건모의PASS다. metadata27건과 독립parser47개 단언은 별도 범위이며 중복 합산하지 않는다. 금융초도104→재작업113→최종116의 원시XML·후보별SHA를 보존했다. 최종 독립검수에서는 Gradle test 클래스패스의 추가Flyway입력 검사가 미충족이라 필수1건이 남았다. 재작업2/2를 소진하여 실제prepare/key/paid0, 실응답·업무정확도/성공지연은NOT_TESTED다. 과거17POST·600microUSD추정+230884UNKNOWN예약을 유지한다. [명령·원시증거·판정](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md) · [독립검수](autonomous-ax/M2_METADATA_RECOVERY_REVIEW.md)

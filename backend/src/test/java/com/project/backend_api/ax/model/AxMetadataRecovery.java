@@ -80,6 +80,12 @@ public final class AxMetadataRecovery {
 
     public UUID runId() { return evidence.runId; }
 
+    public String fixtureOutputSha256() { return evidence.fixtureOutputSha256(); }
+
+    public void requireFixtureOutput(String digest) {
+        require(fixtureOutputSha256().equals(digest), REJECTED);
+    }
+
     public record Issuance(String approvalSha256, String issuanceId, String lockId, long generation,
                            String checksum, String witnessSha256, String claimSha256) {}
 

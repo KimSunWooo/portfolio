@@ -1,8 +1,11 @@
 package com.project.backend_api.ax.model;
 
+import db.migration.V4__CreateCurrentSchemaWhenEmpty;
+import org.flywaydb.core.Flyway;
 import tools.jackson.databind.JsonNode;
 
 import java.io.IOException;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,11 +13,13 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 import static com.project.backend_api.ax.model.LiveApproval.require;
@@ -41,9 +46,11 @@ final class AxMetadataRecoveryEvidence {
     private static final String RESOURCE = "/ax/m2-metadata-recovery/ancestors.sha256";
     private static final String PINS_SHA = "21992691c76e69bb621d1db9479996a111e349e28886739af760a58912099f0b";
     private static final String REJECTED = "MODEL_RECOVERY_EVIDENCE";
-    private static final String JAVA_MIGRATIONS = "backend/src/main/java/db/migration";
-    private static final String SQL_MIGRATIONS = "backend/src/main/resources/db/migration";
-    private static final String CURRENT_SCHEMA = "backend/src/main/resources/db/schema/current-schema.sql";
+    private static final String MIGRATIONS = "db/migration";
+    private static final String SCHEMA = "db/schema/current-schema.sql";
+    private static final String JAVA_MIGRATIONS = "backend/src/main/java/" + MIGRATIONS;
+    private static final String SQL_MIGRATIONS = "backend/src/main/resources/" + MIGRATIONS;
+    private static final String CURRENT_SCHEMA = "backend/src/main/resources/" + SCHEMA;
     private static final List<String> JAVA_MIGRATION_FILES = List.of(
             "V2__AddCartItemColor.java", "V3__AddUserSessionEpoch.java", "V4__CreateCurrentSchemaWhenEmpty.java");
     private static final List<String> SQL_MIGRATION_FILES = List.of(
@@ -120,7 +127,12 @@ final class AxMetadataRecoveryEvidence {
         verifyFile(dir.resolve("recovery-bundle.json"), bundleSha);
         approvals.forEach(AxMetadataRecoveryEvidence::verifyFile);
         verifySources(root, sources);
+        fixtureOutputSha256();
         requireCurrentGate();
+    }
+
+    String fixtureOutputSha256() {
+        return verifyFixtureClasspath(root, sources, Flyway.configure().getClassLoader());
     }
 
     void requireCurrentGate() {
@@ -209,7 +221,59 @@ final class AxMetadataRecoveryEvidence {
     static void verifySources(Path root, Map<String, String> sources) {
         verifyMigrationDirectory(root.resolve(JAVA_MIGRATIONS), JAVA_MIGRATION_FILES);
         verifyMigrationDirectory(root.resolve(SQL_MIGRATIONS), SQL_MIGRATION_FILES);
+        for (String testRoot : List.of("backend/src/test/java/", "backend/src/test/resources/")) {
+            require(Files.notExists(root.resolve(testRoot + MIGRATIONS), NOFOLLOW_LINKS)
+                    && Files.notExists(root.resolve(testRoot + SCHEMA), NOFOLLOW_LINKS), REJECTED);
+        }
         sources.forEach((file, digest) -> verifyFile(root.resolve(file), digest));
+    }
+
+    // The paired fixture uses Flyway's default classloader and classpath:db/migration location.
+    static String verifyFixtureClasspath(Path root, Map<String, String> sources, ClassLoader loader) {
+        Path classes = root.resolve("backend/build/classes/java/main/" + MIGRATIONS);
+        Path resources = root.resolve("backend/build/resources/main");
+        Path sql = resources.resolve(MIGRATIONS);
+        Path schema = resources.resolve(SCHEMA);
+        var classFiles = JAVA_MIGRATION_FILES.stream().map(file -> file.replace(".java", ".class")).toList();
+        require(classpathEntries(loader, MIGRATIONS).equals(Set.of(classes, sql)), REJECTED);
+        verifyMigrationDirectory(classes, classFiles);
+        verifyMigrationDirectory(sql, SQL_MIGRATION_FILES);
+        var hashes = new TreeMap<String, String>();
+        for (String name : classFiles) {
+            Path expected = classes.resolve(name);
+            String resource = MIGRATIONS + "/" + name;
+            require(classpathEntries(loader, resource).equals(Set.of(expected)), REJECTED);
+            hashes.put(resource, fileSha(expected));
+        }
+        for (String name : SQL_MIGRATION_FILES) {
+            Path expected = sql.resolve(name);
+            String resource = MIGRATIONS + "/" + name;
+            require(classpathEntries(loader, resource).equals(Set.of(expected)), REJECTED);
+            String digest = fileSha(expected);
+            require(digest.equals(sources.get(SQL_MIGRATIONS + "/" + name)), REJECTED);
+            hashes.put(resource, digest);
+        }
+        require(classpathEntries(loader, SCHEMA).equals(Set.of(schema))
+                && classpathEntries(V4__CreateCurrentSchemaWhenEmpty.class.getClassLoader(), SCHEMA).equals(Set.of(schema)), REJECTED);
+        String schemaSha = fileSha(schema);
+        require(schemaSha.equals(sources.get(CURRENT_SCHEMA)), REJECTED);
+        hashes.put(SCHEMA, schemaSha);
+        var manifest = new StringBuilder();
+        hashes.forEach((path, digest) -> manifest.append(digest).append("  ").append(path).append('\n'));
+        return hash(manifest.toString());
+    }
+
+    private static Set<Path> classpathEntries(ClassLoader loader, String name) {
+        try {
+            var urls = Collections.list(loader.getResources(name));
+            var paths = new java.util.HashSet<Path>();
+            for (var url : urls) {
+                require(url.getProtocol().equals("file") && paths.add(Path.of(url.toURI())), REJECTED);
+            }
+            return paths;
+        } catch (IOException | URISyntaxException failure) {
+            throw new LiveApproval.Rejected(REJECTED);
+        }
     }
 
     private static void verifyMigrationDirectory(Path directory, List<String> expected) {

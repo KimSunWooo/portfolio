@@ -1,5 +1,9 @@
 # 트러블슈팅 색인
 
+## 2026-12-14 로컬해결 · Flyway 입력·키전검증과 재빌드의 불일치
+
+test클래스패스추가입력누락에대응한뒤무키start와key-bearing run사이재빌드가남는문제를독립검수로확인했다. 같은출력digest인계와run컴파일제외를보완해31건·모의25건·무빌드local1건및독립검수PASS다. 실제Responses호환성문제는재평가하지않아해결완료로닫지않는다. [원인·보완·증거](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md)
+
 ## 미해결 · metadata 복구의 실행 입력 검증 게이트
 
 후속1건에서 보존된 숫자형 지문은 frequency_penalty/presence_penalty와 일치한다. 두필드의 한정수신계약은 로컬·독립검사를 통과했지만 공급자 실제값은 미확인이고, 이전16건의원인도같다고단정하지않는다. 금융fixture의마지막검수에서 Gradle test클래스패스에 추가되는Flyway입력을거절하는검사가남아 유료재평가는BLOCKED다. 현재추가된migration발견이나운영장애를의미하지않는다. 최종회귀116건통과·추가유료0, UNKNOWN은전액유지한다. [원인·보완이력·다음조건](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md)

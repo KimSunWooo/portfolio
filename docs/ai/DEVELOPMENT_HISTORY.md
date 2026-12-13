@@ -1,5 +1,9 @@
 # 개발 이력
 
+## 2026-12-14 클래스패스 입력 검증 후속
+
+키 전달 뒤 재빌드하던 경계를 제거하고 검증한15개 Flyway출력의digest를무키start→Python키공급전→실행JVM에인계했다. 변경영향31/31·모의25/25, 실제run명령dry-run과재빌드없는M1 local1/1을확인했고 독립재작업1/2 LOCAL_SCOPE PASS다. 실제prepare/키인계/유료POST0이며 기존UNKNOWN전액예약·누적0.50달러한도를보존한다. 이전2/2BLOCKED검수는별도역사로유지한다. [최종변경·명령·원시근거·한계](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md) · [독립검수](autonomous-ax/M2_CLASSPATH_INPUT_REVIEW.md)
+
 ## 2026-12-13 metadata 복구 재개와 최종 검수 보류
 
 사용자1b163d8 위 기존작업을보존했다. metadata4파일의로컬27건·독립47단언PASS후 보수예산복구의113건·최종116건회귀와래퍼16건모의를검증했다. 초도금융FAIL5→1차FAIL2→마지막필수1건잔존으로BLOCKED다. main Flyway입력과원시완료증거는보완했지만 test클래스패스 추가입력검사계약이남았다. 새실제prepare/키읽기/POST0, 과거UNKNOWN230884예약·600추정·17POST보존, commit/push/배포없음. [실행·변경·후속](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md)
