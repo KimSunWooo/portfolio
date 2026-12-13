@@ -1,5 +1,7 @@
 # M2 실어댑터·합성 MySQL 평가 결과
 
+후속 기록: 사용자 커밋 `1b163d8` 이후의 [응답 호환성 수정](M2_RESPONSE_COMPATIBILITY.md)을 별도 관리한다. 아래 실제 평가 결과와 당시 판정은 변경하지 않는다.
+
 2026-12-13, 사용자 커밋 `a9b9dc7`의 `feat/autonomous-ax-m1`에서 진행했다. **로컬 안전성·유료 진입 검수는 PASS였으나 실제 Responses 연동은 FAIL이며 최종 상태는 BLOCKED다.** 추가 호출·구현 변경·운영 적용은 중단했다.
 
 계약은 [실행 계획](M2_LIVE_PLAN.md), 독립 판정과 최초 FAIL→1차 FAIL→2차 로컬 PASS→실연동 FAIL 이력은 [검수 원본](M2_LIVE_REVIEW.md), 재개 지점은 [작업 상태](../orchestration/tasks/AUTONOMOUS_AX_M2_LIVE.md)에 관리한다. 이전 [M2 로컬 구현](M2_IMPLEMENTATION.md)의 mock 검증과 이번 실제 모델 실행을 구분한다.

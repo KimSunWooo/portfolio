@@ -59,9 +59,70 @@ public final class LiveSalesEvaluation {
 
     public record Reconciliation(String code, Accounting accounting) {}
 
+    /** Permit checks for the isolated evaluation runner. Reject by throwing a runtime exception. */
+    public interface DispatchPermit {
+        void requireStart(RunContext context, Goal goal, Binding binding);
+        void requireSend(RunContext context, Goal goal, Binding binding);
+        void requireProjection(RunContext context, Goal goal, Binding binding);
+    }
+
     public record Accounting(String state, String servedModel, String servedTier, String priceVersion,
                              Long inputTokens, Long outputTokens, Long cachedTokens, Long cacheWriteTokens,
                              Long reasoningTokens, Long estimatedMicros, Long heldMicros, Long debtMicros) {}
+
+    public record ContinuationParent(Path journalFile) {
+        public ContinuationParent { Objects.requireNonNull(journalFile); }
+    }
+
+    public record ContinuationSpec(UUID runId, UUID issuanceId, long ownerId, int epoch,
+                                   Instant expiresAt, Instant priceExpiresAt, String fixtureHash,
+                                   Map<String, Goal> allowedCases, String frozenSpecSha256, String executionEvidenceSha256) {
+        public ContinuationSpec {
+            Objects.requireNonNull(runId);
+            Objects.requireNonNull(issuanceId);
+            Objects.requireNonNull(expiresAt);
+            Objects.requireNonNull(priceExpiresAt);
+            allowedCases = Map.copyOf(allowedCases);
+            if (!isHash(fixtureHash) || !isHash(frozenSpecSha256) || !isHash(executionEvidenceSha256)) {
+                throw new IllegalArgumentException("MODEL_CONTINUATION_SPEC");
+            }
+        }
+    }
+
+    public record ContinuationPermit(Path approvalFile, Path journalFile, String approvalSha256,
+                                     boolean alreadyIssued) {}
+
+    public record Budget(long calls, long inputTokens, long outputTokens, long micros) {
+        static Budget of(ModelBudget budget) {
+            return new Budget(budget.calls(), budget.inputTokens(), budget.outputTokens(), budget.micros());
+        }
+    }
+
+    public record ContinuationTotals(Budget parentActual, Budget childActual, Budget totalActual,
+                                     Budget childCap, Budget held, Budget debt) {}
+
+    /** Issues the single successor of the pinned completed evaluation. No credential is used. */
+    public static ContinuationPermit prepareContinuation(ContinuationParent parent, ContinuationSpec spec) {
+        return LiveContinuation.live(parent, spec).prepare();
+    }
+
+    /** Consumes the one-time start marker before constructing a transport-enabled runner. */
+    public static LiveSalesEvaluation openContinuation(DataSource dataSource, FrozenSalesRead read,
+                                                       ContinuationParent parent, ContinuationSpec spec,
+                                                       Supplier<String> credentials) {
+        Objects.requireNonNull(dataSource);
+        Objects.requireNonNull(read);
+        Objects.requireNonNull(credentials);
+        return new LiveSalesEvaluation(LiveModelRun.continuation(dataSource, read,
+                LiveContinuation.live(parent, spec).open(), credentials, null));
+    }
+
+    /** Loads an already started successor for receipt reconciliation and accounting only. */
+    public static LiveSalesEvaluation continuationAccounting(DataSource dataSource, FrozenSalesRead read,
+                                                             ContinuationParent parent, ContinuationSpec spec) {
+        return new LiveSalesEvaluation(LiveModelRun.continuation(dataSource, read,
+                LiveContinuation.live(parent, spec).accounting(), null, null));
+    }
 
     /** Called explicitly by the fixture owner before one loopback evaluation. */
     public static void initializeLoopback(Path approvalFile, Path journalFile, int port, long ownerId, int epoch,
@@ -99,6 +160,21 @@ public final class LiveSalesEvaluation {
                 approvalSha256, credentials));
     }
 
+    /** Fixture-only assembly with an external permit checked again at the transport boundary. */
+    public static LiveSalesEvaluation liveGuarded(DataSource dataSource, FrozenSalesRead read, Path approvalFile,
+                                                  Path journalFile, String approvalSha256, Supplier<String> credentials,
+                                                  DispatchPermit permit) {
+        return new LiveSalesEvaluation(LiveModelRun.live(dataSource, read, approvalFile, journalFile,
+                approvalSha256, credentials, Objects.requireNonNull(permit)));
+    }
+
+    static LiveSalesEvaluation loopbackGuarded(DataSource dataSource, FrozenSalesRead read, int port,
+                                                Path approvalFile, Path journalFile, Supplier<String> credentials,
+                                                DispatchPermit permit) {
+        return new LiveSalesEvaluation(LiveModelRun.loopback(dataSource, read, port, approvalFile, journalFile,
+                credentials, Objects.requireNonNull(permit)));
+    }
+
     static String loopbackEndpoint(int port) {
         if (port < 1 || port > 65535) throw new IllegalArgumentException("MODEL_LOOPBACK_PORT");
         return "http://127.0.0.1:" + port + "/v1/responses";
@@ -111,6 +187,8 @@ public final class LiveSalesEvaluation {
     }
 
     public long httpAttempts() { return runner.httpAttempts(); }
+
+    public ContinuationTotals continuationTotals() { return runner.continuationTotals(); }
 
     /** Reconciles only a previously staged charge from the isolated model ledger. */
     public Reconciliation reconcileCosts(RunContext context, Goal goal, Binding binding) {

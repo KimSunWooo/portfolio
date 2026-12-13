@@ -1,5 +1,17 @@
 # 검증 기록과 실행 방법
 
+## 2026-12-13 metadata 복구 · 로컬PASS / 최종 게이트BLOCKED
+
+최종13suite116/116·실패/오류/skip0·Gradle0, Python래퍼16건모의PASS다. metadata27건과 독립parser47개 단언은 별도 범위이며 중복 합산하지 않는다. 금융초도104→재작업113→최종116의 원시XML·후보별SHA를 보존했다. 최종 독립검수에서는 Gradle test 클래스패스의 추가Flyway입력 검사가 미충족이라 필수1건이 남았다. 재작업2/2를 소진하여 실제prepare/key/paid0, 실응답·업무정확도/성공지연은NOT_TESTED다. 과거17POST·600microUSD추정+230884UNKNOWN예약을 유지한다. [명령·원시증거·판정](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md) · [독립검수](autonomous-ax/M2_METADATA_RECOVERY_REVIEW.md)
+
+## 2026-12-13 후속 실행권·실제 스모크
+
+**로컬PASS:** 마지막10suite87/87·실패/오류/skip0/Gradle0·독립안전성PASS,모의wrapper12건. **실제FAIL/BLOCKED:** prepare0/PASS 뒤 run1/FAIL,첫baseline수량1/700일치·MODEL_RESPONSE_FIELDS·POST1/read0·나머지7NOT_TESTED/8행보존. 지문2개가frequency_penalty/presence_penalty후보와일치했다. 신규실사용량/청구액NULL,기존600추정+230884예약=노출231484micro<=500000. 원본6/config/source101불변·gate차단·Docker잔존0을대조했다. 품질/성공성능/운영NOT_TESTED. [명령·raw·독립대조](autonomous-ax/M2_CONTINUATION_IMPLEMENTATION.md)
+
+## 2026-12-13 Responses 호환성 후속 회귀
+
+`1b163d8` 위 후보의6개 관련 스위트 **60/60 PASS·실패/오류/스킵0**, source manifest3파일·기존 승인 증거6파일·V12–V14/fixture 불변을 PM이 원시 결과로 대조했다. 초기 개발 실행59/60의 fixture ID 오기 실패는 별도 보존했다. 독립 검수 LOCAL_SCOPE PASS이며, 실제 provider 재평가는 NOT_TESTED·실행 gate BLOCKED·추가 유료0이다. 명령/종료 코드/원시 근거와 검수 결과는 [후속 원본](autonomous-ax/M2_RESPONSE_COMPATIBILITY.md)에 관리한다.
+
 ## 2026-12-13 M2 실제 API·합성 MySQL 평가
 
 - **PASS — 로컬 안전성:** 최종54/54·실패/오류/스킵0, 소스동일M1/접수26은직전78/78근거재사용. 최초6건FAIL→1차R1/R5잔여→2차local paid-readiness PASS. 실행manifest291파일을동결했다.

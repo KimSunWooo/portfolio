@@ -1,5 +1,17 @@
 # 개발 이력
 
+## 2026-12-13 metadata 복구 재개와 최종 검수 보류
+
+사용자1b163d8 위 기존작업을보존했다. metadata4파일의로컬27건·독립47단언PASS후 보수예산복구의113건·최종116건회귀와래퍼16건모의를검증했다. 초도금융FAIL5→1차FAIL2→마지막필수1건잔존으로BLOCKED다. main Flyway입력과원시완료증거는보완했지만 test클래스패스 추가입력검사계약이남았다. 새실제prepare/키읽기/POST0, 과거UNKNOWN230884예약·600추정·17POST보존, commit/push/배포없음. [실행·변경·후속](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md)
+
+## 2026-12-13 예산 연속 구현과 첫 실제 스모크 중단
+
+사용자1b163d8 위에서 원본6파일을 보존하는 단일 후속 claim·단조 진행 표식·실행 자료/원본101개 재검사를 구현했다. 초도4건FAIL→1차 source 경계 잔여→마지막2차87/87·독립안전성PASS 후 실제1POST를 실행했다. 숫자형 metadata 거부로 도구0·후속7미실행, UNKNOWN예약230884micro와과거600추정을보존했다. 정확한청구액은미확인이다. 추가송신·코드수정·commit/push/배포없이BLOCKED로종료했다. [원본](autonomous-ax/M2_CONTINUATION_IMPLEMENTATION.md)
+
+## 2026-12-13 Responses 호환성 후속 수정
+
+사용자가 저장한 `1b163d8` 후 재개했다. 응답의 미확인 null 속성을 제한적으로 허용하고 값이 있는 미분류 속성·청구는 보류한다. 구조 로그는 키 해시·자료형만 남긴다. 로컬60/60 PASS, 독립 검수 LOCAL_SCOPE PASS이다. 초기 fixture ID 오기1건의 실패와 최종 성공을 별도 보존했다. 실제 API 재호출·운영 변경·commit/push는 없으며 실제 문제 해결은 미확정이다. [변경 파일·명령·한계](autonomous-ax/M2_RESPONSE_COMPATIBILITY.md)
+
 ## 2026-12-13 M2 실어댑터·합성 데이터 실평가
 
 사용자 커밋 `a9b9dc7` 후 실제 Responses어댑터·파일witness/비용대사·M1snapshot브리지와20개paired평가를추가했다. 두번의보완후local54건·동일소스26회귀와독립유료진입검수를통과했다. 사용자승인USD0.50으로실제16요청을실행했으나최상위응답필드호환성거절로도구실행0·연동FAIL이었다. 토큰2928/600·원장추정USD0.000600·미결0, baseline20/20과차단4/4는유지했다. 추가코드수정/송신은BLOCKED로중단하고원시결과를보존했다. 이번작업의commit/push/배포는없다. [원본](autonomous-ax/M2_LIVE_IMPLEMENTATION.md) · [검수](autonomous-ax/M2_LIVE_REVIEW.md)

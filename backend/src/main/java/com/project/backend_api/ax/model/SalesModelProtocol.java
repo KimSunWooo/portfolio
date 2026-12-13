@@ -4,6 +4,8 @@ import tools.jackson.core.StreamReadFeature;
 import tools.jackson.core.StreamReadConstraints;
 import tools.jackson.core.json.JsonFactory;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectReader;
+import tools.jackson.databind.cfg.JsonNodeFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
@@ -27,6 +29,7 @@ final class SalesModelProtocol {
                     .maxNestingDepth(24).maxStringLength(65_536).build()).build())
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
             .enable(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+    private static final ObjectReader EXACT_DECIMAL_TREE = JSON.reader().with(JsonNodeFeature.USE_BIG_DECIMAL_FOR_FLOATS);
     private static final Set<String> ARGUMENT_FIELDS = Set.of("source", "from", "to");
 
     static final class InvalidProposal extends RuntimeException {
@@ -82,6 +85,10 @@ final class SalesModelProtocol {
 
     static JsonNode tree(String value) {
         return JSON.readTree(value);
+    }
+
+    static JsonNode treeWithExactDecimals(String value) {
+        return EXACT_DECIMAL_TREE.readTree(value);
     }
 
     static String hash(String value) {

@@ -1,6 +1,14 @@
 # 트러블슈팅 색인
 
+## 미해결 · metadata 복구의 실행 입력 검증 게이트
+
+후속1건에서 보존된 숫자형 지문은 frequency_penalty/presence_penalty와 일치한다. 두필드의 한정수신계약은 로컬·독립검사를 통과했지만 공급자 실제값은 미확인이고, 이전16건의원인도같다고단정하지않는다. 금융fixture의마지막검수에서 Gradle test클래스패스에 추가되는Flyway입력을거절하는검사가남아 유료재평가는BLOCKED다. 현재추가된migration발견이나운영장애를의미하지않는다. 최종회귀116건통과·추가유료0, UNKNOWN은전액유지한다. [원인·보완이력·다음조건](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md)
+
 ## 미해결 · M2 실제 Responses 최상위 필드 거절
+
+최신 후속1회에서도차단됐다. NUMBER지문2개는 `frequency_penalty`/`presence_penalty` 후보명SHA와일치하며,미분류non-null거부정책이인자검증전에막았다. 값·원문을보관하지않아이전16건까지같은원인이었다고단정하지않는다. 도구0/나머지7미실행/신규UNKNOWN예약230884micro유지,해결완료게시금지. [진단·실비용미확인·재개조건](autonomous-ax/M2_CONTINUATION_IMPLEMENTATION.md)
+
+후속 `1b163d8` 위에서 제한적 null metadata 호환·구조 로그·청구 검증을 보완했고 로컬60건을 통과했다. 독립 검수 LOCAL_SCOPE PASS이며 추가 실제 API 재평가가 없어 이 오류를 해결 완료로 닫지 않는다. 기존 16건의 정확한 누락 키는 여전히 미확정이다. [후속 수정](autonomous-ax/M2_RESPONSE_COMPATIBILITY.md)
 
 `a9b9dc7` 위 새어댑터의로컬54/54와독립진입검수는통과했으나실제16응답전부 `MODEL_RESPONSE_FIELDS`로차단됐다. `ResponsesHttp.onlyCall`의명시적최상위필드집합이실제vendor응답과호환되지않는다. 원문·필드명진단이보관되지않아누락키는미확정이다. 모델도구0·고정기준선20/20·추정USD0.000600으로기록했고재작업한도후추가실행을중단했다. 해결완료·운영성과로게시하지않는다. [현상/원인/검증/다음후보](autonomous-ax/M2_LIVE_IMPLEMENTATION.md#실제-실패-원인과-한계)
 

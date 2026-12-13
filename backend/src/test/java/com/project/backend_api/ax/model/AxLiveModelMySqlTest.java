@@ -454,6 +454,39 @@ class AxLiveModelMySqlTest {
     }
 
     @Test
+    void observedAndAdditiveNullMetadataSettleAndPopulatedUnknownMetadataBlocksFurtherSends() throws Exception {
+        try (var fixture = new Fixture(folder, 3)) {
+            ObjectNode first = response("resp_fixed", "call_fixed", GOAL);
+            first.putNull("synthetic_future_metadata");
+            first.put("frequency_penalty", -0.75).put("presence_penalty", 1.25);
+            fixture.reply.set(first.toString());
+            var run = fixture.evaluation(dataSource);
+            Outcome accepted = run.run(fixture.context("one"), GOAL, fixture.binding());
+            assertEquals("TOOL_RESULT", accepted.code());
+            assertEquals(PROJECTION, accepted.projection());
+            assertEquals("SETTLED", accepted.accounting().state());
+            assertEquals(29L, accepted.accounting().estimatedMicros());
+            assertEquals(0L, held(fixture.owner));
+
+            ObjectNode second = response("resp_other", "call_other", GOAL);
+            second.put("frequency_penalty", -0.75).put("presence_penalty", 1.25);
+            second.putObject("synthetic_future_metadata");
+            fixture.reply.set(second.toString());
+            Outcome rejected = run.run(fixture.context("two"), GOAL, fixture.binding());
+            assertEquals("MODEL_RESPONSE_FIELDS", rejected.code());
+            assertNull(rejected.projection());
+            assertEquals("UNKNOWN", rejected.accounting().state());
+            assertNull(rejected.accounting().estimatedMicros());
+            assertEquals(ResponsesHttp.UPPER.micros(), rejected.accounting().heldMicros());
+            assertEquals(ResponsesHttp.UPPER.micros(), held(fixture.owner));
+            assertEquals("MODEL_APPROVAL_UNKNOWN", run.run(fixture.context("third"), GOAL, fixture.binding()).code());
+            assertEquals(2, fixture.calls.get());
+            assertEquals(2, run.httpAttempts());
+            assertEquals(1, fixture.reads.get());
+        }
+    }
+
+    @Test
     void bootstrapKeysAreNeverReadWhenApprovalHasNotBeenPinned() throws Exception {
         try (var fixture = new Fixture(folder, 2)) {
             var requests = new AtomicInteger();

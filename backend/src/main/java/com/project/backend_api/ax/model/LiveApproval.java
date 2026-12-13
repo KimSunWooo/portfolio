@@ -1,5 +1,7 @@
 package com.project.backend_api.ax.model;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -21,10 +23,13 @@ record LiveApproval(String approvalId, String issuanceId, String runId, String e
                     String journal, String hostHash, long ownerId, int epoch, long expiresAt, long priceExpiresAt,
                     String priceVersion, String profileVersion, String schemaVersion, String toolVersion,
                     String fixtureHash, Map<String, ApprovedGoal> cases, Set<String> servedModels,
-                    int maxCalls, long maxInput, long maxOutput, long maxMicros) {
+                    int maxCalls, long maxInput, long maxOutput, long maxMicros,
+                    @JsonInclude(JsonInclude.Include.NON_NULL) LiveContinuation.Link continuation) {
     static final String PROFILE_VERSION = "luna-low-standard-30m-v1";
     static final String LOOPBACK = "LOOPBACK";
     static final String UNVERIFIED = "UNVERIFIED";
+    static final String CONTINUATION = "CONTINUATION";
+    static final String LOOPBACK_CONTINUATION = "LOOPBACK_CONTINUATION";
     static final String REGION = "global";
     static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
@@ -41,13 +46,16 @@ record LiveApproval(String approvalId, String issuanceId, String runId, String e
     LiveApproval {
         UUID.fromString(approvalId);
         UUID.fromString(issuanceId);
-        boolean local = LOOPBACK.equals(mode);
+        boolean successor = CONTINUATION.equals(mode) || LOOPBACK_CONTINUATION.equals(mode);
+        boolean local = LOOPBACK.equals(mode) || LOOPBACK_CONTINUATION.equals(mode);
+        require(successor == (continuation != null), "MODEL_APPROVAL_SCOPE");
+        if (successor) UUID.fromString(runId);
         if (!local) {
             UUID.fromString(runId);
-            require(UNVERIFIED.equals(mode) && ResponsesHttp.ENDPOINT.equals(endpoint) && REGION.equals(region),
+            require((UNVERIFIED.equals(mode) || successor) && ResponsesHttp.ENDPOINT.equals(endpoint) && REGION.equals(region),
                     "MODEL_APPROVAL_SCOPE");
         } else {
-            require(runId == null && endpoint.matches("http://127[.]0[.]0[.]1:[0-9]{1,5}/v1/responses")
+            require((successor || runId == null) && endpoint.matches("http://127[.]0[.]0[.]1:[0-9]{1,5}/v1/responses")
                     && LOOPBACK.equals(region) && Set.of(ResponsesHttp.MODEL).equals(servedModels),
                     "MODEL_APPROVAL_SCOPE");
         }
@@ -84,7 +92,7 @@ record LiveApproval(String approvalId, String issuanceId, String runId, String e
         return new LiveApproval(approvalId, UUID.randomUUID().toString(), runId, endpoint, LOOPBACK.equals(mode) ? LOOPBACK : REGION,
                 mode, ApprovalJournal.path(journal).toString(), currentHostHash(), owner, epoch, expiry.toEpochMilli(),
                 priceExpiry.toEpochMilli(), ResponsesHttp.PRICE_VERSION, PROFILE_VERSION, SCHEMA_VERSION, TOOL_VERSION,
-                fixtureHash, cases, models, calls, input, output, micros);
+                fixtureHash, cases, models, calls, input, output, micros, null);
     }
 
     record Loaded(LiveApproval approval, String digest) {}

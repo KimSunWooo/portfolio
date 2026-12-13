@@ -1,5 +1,11 @@
 # 현재 프로젝트 상태
 
+2026-12-13 후속 최종: **metadata 계약 로컬PASS·금융 복구 독립검수BLOCKED**다. 최종회귀116/116·모의래퍼16건은통과했으나 test클래스패스의 추가Flyway입력 검사1건이남아 재작업2/2후종료했다. 새실제prepare/키읽기/유료POST0, 누적17POST·600microUSD추정+230884UNKNOWN예약=노출231484microUSD를보존한다. 실제응답·업무정확도·운영은NOT_TESTED, h11FAIL/운영보류유지다. [진행 원본](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md) · [독립 검수](autonomous-ax/M2_METADATA_RECOVERY_REVIEW.md) · [상태](orchestration/tasks/AUTONOMOUS_AX_M2_METADATA_RECOVERY.md)
+
+2026-12-13 이전 후속 실행: **누적 예산 연속 구현·87/87·독립 안전성 검수 PASS, 실제 스모크 FAIL/BLOCKED**다. 후속1회가 MODEL_RESPONSE_FIELDS로 차단돼 도구0·나머지7건 NOT_TESTED다. 숫자형 지문2개가 frequency_penalty/presence_penalty와 일치했다. 누적17POST, 기존 정산추정600microUSD + 신규UNKNOWN예약230884 = 노출231484microUSD로 승인500000 이내다. 예약은 청구액이 아니며 신규 실비용은NULL이다. gate를닫고원장/표식을보존했다. 운영/Git반영0. [실제결과·다음조건](autonomous-ax/M2_CONTINUATION_IMPLEMENTATION.md) · [재개 상태](orchestration/tasks/AUTONOMOUS_AX_M2_CONTINUATION.md)
+
+2026-12-13 후속: 사용자 커밋 `1b163d8` 위에서 **Responses의 제한적 metadata 호환·안전한 구조 진단을 보완했고 로컬60/60 PASS, 독립 검수 LOCAL_SCOPE PASS**이다. 실제 API 재평가는 NOT_TESTED·기존 실행 gate는 BLOCKED다. 추가 유료0, 누적 원장 추정USD0.000600과 승인USD0.50을 보존했다. 만료된 실행 파일과 누적 예산을 이어가는 절차가 다음 작업이다. [후속 수정·증거·한계](autonomous-ax/M2_RESPONSE_COMPATIBILITY.md)
+
 2026-12-13: **M2 실어댑터의 실제 평가를 실행했으나 응답 호환성 FAIL로 BLOCKED**다. 기준 `a9b9dc7` 위 미커밋 구현의 로컬54/54·재사용M1/접수26·독립 안전성 검수는PASS였다. 실제16개 요청 모두 `MODEL_RESPONSE_FIELDS`로 도구 실행 전 거절됐으며 고정 기준선20/20·사전차단4/4는통과했다. 모델 인자/업무 정확도와 성공 성능은미측정이다. 입력2928·출력600토큰, 원장 추정USD0.000600·hold/debt0으로 사용자승인0.50이내다. 추가호출/3차수정/운영승격은중단했다. [실평가 원본](autonomous-ax/M2_LIVE_IMPLEMENTATION.md) · [독립 판정](autonomous-ax/M2_LIVE_REVIEW.md)
 
 2026-12-13: **M2 로컬 자연어 접수·모의 모델 실험 구현·시험·독립 재검수 PASS.** 매출 요청의 기간/출처 보완→명시확인→M1 목표 원자 생성과 V13 접수 원장을 추가했다. V14는 실제 provider가 없는 합성 모델/도구·예산 실험 원장이다. 최종 변경 영역36/36과 소스 동일 회귀54/54, 브라우저22/22·실연동1/1·기본Next빌드를 확인했다. 실제 모델 품질/비용/paired 비교는BLOCKED, 실DB oracle와 모델 직접 연결은NOT_TESTED다. 기본 접수 비활성·운영 미적용·재작업 미커밋. [M2 구현 원본](autonomous-ax/M2_IMPLEMENTATION.md) · [검수 이력](autonomous-ax/M2_REVIEW.md)

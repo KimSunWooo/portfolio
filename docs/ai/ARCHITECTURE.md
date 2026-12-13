@@ -1,6 +1,16 @@
 # 아키텍처와 실행 경로
 
+## M2 metadata 호환·보수적 복구 후보 — 실제 실행 보류
+
+Responses 수신에서 두 penalty metadata만 정확십진수[-2,2]로 검증한다. 금융 복구 fixture는 기존UNKNOWN을 전액예산노출로 유지한 별도잔여cap, 최종송신/투영허가, 무키단일start→승자credential handoff, 불변완료checkpoint를 사용한다. 정상서비스·RAG·M1고정업무 연결은 유지한다. 로컬116건은통과했으나 test클래스패스의 추가Flyway입력 검증이 미충족하여 실제복구는BLOCKED다. [후보 구조·제한](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md)
+
+## M2 후속 예산의 단일 실행 계보
+
+원본 승인과 원장 등 6개 증거 파일을 보존한다. 부모 잠금·단일 claim·후속 전용 mode와 독립 progress/start 표식을 사용하고, 발급·시작·최종 송신 전에 동결 증거와 원본101개를 검사한다. 같은 승인에서 기존16회/600microUSD를 차감하며 회계 조회는 새 송신 권한과 분리한다. 실제 첫 요청이 UNKNOWN이 되어 다음7회를 중단했다. 정상 서비스·DB migration·운영에는 연결하지 않았다. [구조·한계](autonomous-ax/M2_CONTINUATION_IMPLEMENTATION.md)
+
 ## M2 실제 Responses 평가 경로 — 운영 미연결
+
+`1b163d8` 후속 후보는 ResponsesHttp에서 부수 metadata·실행 항목·회계 항목의 검증 경계를 분리한다. 미확인 최상위 null은 허용하고 non-null은 실행/정산을 보류하며, 실제 HTTP 파서가 키 해시/자료형만 최대8개 로그로 남긴다. journal·send gate·M1/정상서비스 연결은 바꾸지 않는다. [로컬 검증과 실제 미검증 경계](autonomous-ax/M2_RESPONSE_COMPATIBILITY.md)
 
 평가 전용 `LiveSalesEvaluation`과 실제M1 checkpoint의 `AxFrozenSalesBridge`를 연결했다. `ResponsesHttp`는 합성목표·공개함수 명세만 고정API로 송신하며 vendor ID/정형인자·동결권한·기한을 검증한다. 승인별 파일witness/원자내구기록과 V14 계정을 함께 사용하고 비용전용대사는 업무읽기와 분리한다. 정상서비스·접수·M1 worker의 모델0·운영VERIFIED빈목록과V12–14는유지했다. 로컬검증후실행한16응답은최상위필드검사에서거절되어현재실연동BLOCKED다. [구현·평가·제한](autonomous-ax/M2_LIVE_IMPLEMENTATION.md)
 

@@ -1,0 +1,9 @@
+case,source,from,to,orders,quantity,amount,cancelled_quantity,cancelled_amount,refunded_quantity,refunded_amount
+holdout-01,DEMO,2025-05-09,2025-05-09,1,1,700,0,0,0,0
+holdout-02,LIVE,2025-05-09,2025-05-09,1,2,850,0,0,0,0
+holdout-03,DEMO,2025-05-11,2025-05-13,3,6,5650,0,0,0,0
+holdout-04,LIVE,2025-05-10,2025-05-11,2,5,6000,0,0,0,0
+holdout-05,DEMO,2025-05-09,2025-05-13,6,11,4000008750,3,300,4,600
+holdout-06,LIVE,2025-05-11,2025-05-13,3,9,10580,0,0,0,0
+holdout-07,DEMO,2025-05-02,2025-05-04,0,0,0,0,0,0,0
+holdout-08,LIVE,2025-04-01,2025-04-02,0,0,0,0,0,0,0

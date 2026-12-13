@@ -1,8 +1,12 @@
 package com.project.backend_api.ax.model;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.NumericNode;
 
 import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
 import java.net.ProxySelector;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -12,7 +16,7 @@ import java.net.http.HttpResponse.BodySubscriber;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -27,6 +31,8 @@ import static com.project.backend_api.ax.model.LiveSalesEvaluation.Goal;
 import static com.project.backend_api.ax.model.SalesModelProtocol.*;
 
 final class ResponsesHttp implements ModelPort<Goal, ResponsesHttp.Reply> {
+    private static final Logger LOG = LoggerFactory.getLogger(ResponsesHttp.class);
+    private static final int MAX_DIAGNOSTIC_FIELDS = 8;
     static final String MODEL = "gpt-6-luna";
     static final String TIER = "default";
     static final String PRICE_VERSION = "openai-standard-2026-12-13";
@@ -37,14 +43,18 @@ final class ResponsesHttp implements ModelPort<Goal, ResponsesHttp.Reply> {
     static final ModelBudget UPPER = new ModelBudget(1, MAX_INPUT, MAX_OUTPUT, micros(MAX_INPUT * 250L + MAX_OUTPUT * 750L));
     static final int MAX_HTTP_BYTES = 65_536;
 
-    private static final Set<String> ROOT_FIELDS = Set.of("id", "object", "created_at", "completed_at", "status",
-            "background", "billing", "error", "incomplete_details", "instructions", "max_output_tokens",
-            "max_tool_calls", "model", "output", "output_text", "parallel_tool_calls", "previous_response_id",
+    private static final Set<String> RESPONSE_FIELDS = Set.of("id", "object", "status", "error", "incomplete_details",
+            "model", "output", "service_tier", "access_programs", "usage", "tool_usage", "billing", "tools",
+            "context_management", "background", "background_options");
+    private static final Set<String> SIDE_METADATA = Set.of("created_at", "completed_at", "instructions", "max_output_tokens",
+            "max_tool_calls", "output_text", "parallel_tool_calls", "previous_response_id",
             "prompt", "prompt_cache_key", "prompt_cache_retention", "prompt_cache_options", "reasoning",
-            "safety_identifier", "service_tier", "store", "temperature", "text", "tool_choice", "tools", "top_logprobs",
-            "top_p", "truncation", "usage", "user", "metadata", "conversation", "expires_at", "access_programs",
-            "background_options", "image", "input_transformations", "moderation", "prompt_cache_diagnostics",
-            "tool_usage");
+            "safety_identifier", "store", "temperature", "text", "tool_choice", "top_logprobs", "top_p",
+            "truncation", "user", "metadata", "conversation", "expires_at", "image", "input_transformations",
+            "moderation", "prompt_cache_diagnostics");
+    // Observed compatibility profile for top-level generation metadata only.
+    private static final Set<String> OBSERVED_PENALTY_METADATA = Set.of("frequency_penalty", "presence_penalty");
+    private static final BigDecimal MAX_PENALTY = BigDecimal.valueOf(2);
     private static final Set<String> CALL_FIELDS = Set.of("type", "name", "arguments", "call_id", "id", "status");
     private static final Set<String> REASONING_FIELDS = Set.of("type", "id", "summary", "content", "encrypted_content", "status");
     private static final Duration TIMEOUT = Duration.ofSeconds(15);
@@ -132,7 +142,7 @@ final class ResponsesHttp implements ModelPort<Goal, ResponsesHttp.Reply> {
         JsonNode root;
         try {
             if (body.length == 0 || body.length > MAX_HTTP_BYTES) return Reply.unknown("MODEL_RESPONSE_SIZE");
-            root = tree(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(body)).toString());
+            root = treeWithExactDecimals(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(body)).toString());
             if (root == null || !root.isObject()) return Reply.unknown("MODEL_RESPONSE_OBJECT");
         } catch (Exception failure) {
             return Reply.unknown("MODEL_RESPONSE_JSON");
@@ -149,13 +159,16 @@ final class ResponsesHttp implements ModelPort<Goal, ResponsesHttp.Reply> {
         String tier = string(root, "service_tier");
         boolean termsMatch = served != null && allowedServedModels.contains(served) && TIER.equals(tier)
                 && standardAccessProgram(root.get("access_programs"));
+        boolean supportedEnvelope = supportedEnvelope(root);
         boolean unsupportedItems = unsupportedItems(root.get("output"));
-        Usage usage = termsMatch && !unsupportedItems && zeroHostedUsage(root.get("tool_usage"))
+        Usage usage = termsMatch && supportedEnvelope && !unsupportedItems && knownBilling(root.get("billing"))
+                && onlyApplicationTool(root.get("tools")) && zeroHostedUsage(root.get("tool_usage"))
                 ? usage(root.get("usage"), "completed".equals(status)) : null;
         String code = "PROPOSAL_VALID";
         List<String> callIds = callIds(root);
         String argumentBinding;
         try {
+            if (!supportedEnvelope) throw new InvalidProposal("MODEL_RESPONSE_FIELDS");
             JsonNode call = onlyCall(root, status);
             if (vendorId(call, "call_id", "call_") == null) throw new InvalidProposal("MODEL_CALL_ID");
             if (!TOOL_NAME.equals(string(call, "name"))) throw new InvalidProposal("TOOL_NOT_ALLOWED");
@@ -166,7 +179,7 @@ final class ResponsesHttp implements ModelPort<Goal, ResponsesHttp.Reply> {
             argumentBinding = rejectedArguments(root);
         }
         if (!termsMatch) code = "MODEL_SERVED_TERMS";
-        else if (usage == null && !unsupportedItems) code = "MODEL_USAGE_UNKNOWN";
+        else if (supportedEnvelope && usage == null && !unsupportedItems) code = "MODEL_USAGE_UNKNOWN";
         else if (usage != null && !UPPER.covers(usage.actual())) code = "MODEL_BUDGET_DEBT";
         return new Reply(code, id, callIds, argumentBinding, safeLabel(served), safeLabel(tier), true, usage);
     }
@@ -207,8 +220,52 @@ final class ResponsesHttp implements ModelPort<Goal, ResponsesHttp.Reply> {
         return List.copyOf(ids);
     }
 
+    private static boolean supportedEnvelope(JsonNode root) {
+        var shape = new ArrayList<String>();
+        boolean supported = true;
+        for (String field : root.propertyNames()) {
+            if (RESPONSE_FIELDS.contains(field) || SIDE_METADATA.contains(field)) continue;
+            JsonNode value = root.get(field);
+            if (OBSERVED_PENALTY_METADATA.contains(field)) {
+                supported &= supportedPenaltyMetadata(value);
+                continue;
+            }
+            describeUnknownField(shape, field, value);
+            // A new null placeholder carries neither an instruction nor a charge. Populated additions need review.
+            supported &= value.isNull();
+        }
+        logShape("response", shape);
+        // These options were not requested and can change how the response is produced or priced.
+        JsonNode background = root.get("background");
+        return supported && !nonNull(root, "context_management") && !nonNull(root, "background_options")
+                && (background == null || background.isNull() || (background.isBoolean() && !background.asBoolean()));
+    }
+
+    private static boolean supportedPenaltyMetadata(JsonNode value) {
+        return value.isNull() || (value instanceof NumericNode number && !number.isNaN()
+                && number.decimalValue().abs().compareTo(MAX_PENALTY) <= 0);
+    }
+
+    private static boolean knownBilling(JsonNode billing) {
+        if (billing == null || billing.isNull()) return true;
+        try {
+            known(billing, Set.of("payer"), "MODEL_BILLING_FIELDS");
+            return "developer".equals(string(billing, "payer"));
+        } catch (InvalidProposal unknown) {
+            return false;
+        }
+    }
+
+    private static boolean onlyApplicationTool(JsonNode tools) {
+        if (tools == null) return true;
+        if (!tools.isArray() || tools.size() > 1) return false;
+        for (JsonNode tool : tools) {
+            if (!"function".equals(string(tool, "type")) || !TOOL_NAME.equals(string(tool, "name"))) return false;
+        }
+        return true;
+    }
+
     private static JsonNode onlyCall(JsonNode root, String status) {
-        known(root, ROOT_FIELDS, "MODEL_RESPONSE_FIELDS");
         if ("incomplete".equals(status)) throw new InvalidProposal("TRUNCATED");
         if (!"completed".equals(status) || nonNull(root, "incomplete_details") || nonNull(root, "error")) {
             throw new InvalidProposal("UNSUPPORTED_STATUS");
@@ -361,9 +418,29 @@ final class ResponsesHttp implements ModelPort<Goal, ResponsesHttp.Reply> {
     }
 
     private static void known(JsonNode node, Set<String> fields, String error) {
-        if (node == null || !node.isObject() || !fields.containsAll(new HashSet<>(node.propertyNames()))) {
+        if (node == null || !node.isObject()) {
+            logShape(error, List.of("object=" + (node == null ? "MISSING" : node.getNodeType().name())));
             throw new InvalidProposal(error);
         }
+        if (!fields.containsAll(node.propertyNames())) {
+            var shape = new ArrayList<String>();
+            for (String field : node.propertyNames()) {
+                if (!fields.contains(field)) describeUnknownField(shape, field, node.get(field));
+            }
+            logShape(error, shape);
+            throw new InvalidProposal(error);
+        }
+    }
+
+    private static void describeUnknownField(List<String> shape, String field, JsonNode value) {
+        if (shape.size() < MAX_DIAGNOSTIC_FIELDS) {
+            // An arbitrary key may itself contain sensitive text or log delimiters.
+            shape.add("sha256:" + hash(field).substring(0, 16) + "=" + value.getNodeType().name());
+        }
+    }
+
+    private static void logShape(String scope, List<String> shape) {
+        if (!shape.isEmpty()) LOG.info("Responses field shape at {} {}", scope, shape);
     }
 
     private static final class SinglePublication implements HttpRequest.BodyPublisher {

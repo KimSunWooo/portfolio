@@ -1,6 +1,10 @@
 package com.project.backend_api.ax.model;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -132,6 +136,144 @@ class AxLiveResponsesContractTest {
     }
 
     @Test
+    void providerEchoAndAdditiveNullMetadataPreserveTheProposalAndAccountingReceipt() {
+        ObjectNode root = response("resp_vendor", "call_vendor", GOAL);
+        var expected = parse(root);
+        assertTrue(expected.executable());
+        var request = tree(new String(ResponsesHttp.body(GOAL), StandardCharsets.UTF_8));
+        root.set("tools", request.get("tools"));
+        root.set("tool_choice", request.get("tool_choice"));
+        root.set("reasoning", tree("{\"effort\":\"low\",\"summary\":null}"));
+        root.set("billing", tree("{\"payer\":\"developer\"}"));
+        root.set("tool_usage", tree(zeroHostedUsage()));
+        root.put("created_at", 1788300000).put("completed_at", 1788300001);
+        root.put("background", false).put("store", false).put("parallel_tool_calls", false);
+        for (String field : List.of("error", "incomplete_details", "previous_response_id", "access_programs",
+                "context_management", "background_options", "synthetic_future_metadata")) {
+            root.putNull(field);
+        }
+        assertEquals(expected, parse(root));
+    }
+
+    @Test
+    void observedPenaltyMetadataPreservesTheProposalAndAccountingReceipt() {
+        ObjectNode root = response("resp_vendor", "call_vendor", GOAL);
+        var expected = parse(root);
+        assertTrue(expected.executable());
+
+        // Synthetic values for the two observed NUMBER fields; the provider's values were unavailable.
+        root.put("frequency_penalty", -0.75).put("presence_penalty", 1.25);
+        assertEquals(expected, parse(root));
+        root.put("frequency_penalty", -2).put("presence_penalty", 2.0);
+        assertEquals(expected, parse(root));
+        root.put("frequency_penalty", 2).put("presence_penalty", -2.0);
+        assertEquals(expected, parse(root));
+        root.putNull("frequency_penalty").putNull("presence_penalty");
+        assertEquals(expected, parse(root));
+    }
+
+    @Test
+    void invalidPenaltyMetadataKeepsUsageUnconfirmed() {
+        ObjectNode root = response("resp_vendor", "call_vendor", GOAL);
+        for (String field : List.of("frequency_penalty", "presence_penalty")) {
+            for (String value : List.of("2.01", "-2.01", "2.0000000000000001", "-2.0000000000000001",
+                    "1e309", "-1e309", "\"1.0\"", "\"NaN\"", "true", "{}", "[]")) {
+                assertEnvelopeRejected(parseWithField(root, field, value));
+            }
+            for (String value : List.of("NaN", "Infinity", "-Infinity")) {
+                var reply = parseWithField(root, field, value);
+                assertEquals("MODEL_RESPONSE_JSON", reply.code());
+                assertNull(reply.usage());
+                assertFalse(reply.executable());
+            }
+        }
+    }
+
+    @Test
+    void populatedUnknownFieldAndUnexpectedExecutionOptionsKeepUsageUnconfirmed() {
+        ObjectNode root = response("resp_vendor", "call_vendor", GOAL);
+        root.put("frequency_penalty", 1.25).put("presence_penalty", -0.75);
+        root.put("synthetic_future_metadata", false);
+        assertEnvelopeRejected(root);
+        root.remove("synthetic_future_metadata");
+        root.put("background", true);
+        assertEnvelopeRejected(root);
+        root.put("background", false);
+        root.set("background_options", tree("{\"completion_window\":\"2h\"}"));
+        assertEnvelopeRejected(root);
+        root.remove("background_options");
+        root.set("context_management", tree("[{\"type\":\"compaction\"}]"));
+        assertEnvelopeRejected(root);
+    }
+
+    @Test
+    void addedFieldsInBillingHostedUsageAndTokenUsageKeepUsageUnconfirmed() {
+        ObjectNode root = response("resp_vendor", "call_vendor", GOAL);
+        root.put("frequency_penalty", 1.25).put("presence_penalty", -0.75);
+        root.set("billing", tree("{\"payer\":\"developer\",\"synthetic_charge\":null}"));
+        assertUsageUnknown(root);
+        root.set("billing", tree("{\"payer\":\"end_user\"}"));
+        assertUsageUnknown(root);
+        root.remove("billing");
+        root.set("tools", tree("[{\"type\":\"web_search\"}]"));
+        assertUsageUnknown(root);
+        root.remove("tools");
+        root.set("tool_usage", tree(zeroHostedUsage()));
+        ((ObjectNode) root.get("tool_usage")).putNull("synthetic_hosted_tool");
+        assertUsageUnknown(root);
+        root.remove("tool_usage");
+        ((ObjectNode) root.get("usage")).putNull("synthetic_token_detail");
+        assertUsageUnknown(root);
+    }
+
+    @Test
+    void nullMetadataAllowanceDoesNotApplyToFunctionItemOrArguments() {
+        ObjectNode root = response("resp_vendor", "call_vendor", GOAL);
+        root.put("frequency_penalty", 1.25).put("presence_penalty", -0.75);
+        root.putNull("synthetic_future_metadata");
+        ObjectNode call = (ObjectNode) root.at("/output/1");
+        call.putNull("synthetic_function_option");
+        assertEquals("MODEL_FUNCTION_FIELDS", parse(root).code());
+        assertFalse(parse(root).executable());
+        call.remove("synthetic_function_option");
+        call.put("arguments", args(GOAL).replace("{", "{\"synthetic_argument\":null,"));
+        assertEquals("OBJECT_FIELDS", parse(root).code());
+        assertFalse(parse(root).executable());
+    }
+
+    @Test
+    void unknownFieldDiagnosticContainsAtMostEightKeyHashesAndTypes() {
+        Logger logger = (Logger) LoggerFactory.getLogger(ResponsesHttp.class);
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            ObjectNode root = response("resp_vendor", "call_vendor", GOAL);
+            root.put("frequency_penalty", 0.1234567).put("presence_penalty", -0.7654321);
+            String privateKey = "synthetic_private_key\r\n";
+            root.put(privateKey, "synthetic_private_value");
+            for (int i = 1; i < 10; i++) root.putNull("synthetic_field_" + i);
+            assertEnvelopeRejected(root);
+
+            assertEquals(1, appender.list.size());
+            String message = appender.list.getFirst().getFormattedMessage();
+            assertTrue(message.startsWith("Responses field shape at response "));
+            assertTrue(message.contains("sha256:" + hash(privateKey).substring(0, 16) + "=STRING"));
+            assertTrue(message.contains("=NULL"));
+            assertEquals(8, message.split("sha256:", -1).length - 1);
+            for (String raw : List.of("synthetic_private", "synthetic_field_", "\r", "\n",
+                    "0.1234567", "-0.7654321", hash("frequency_penalty").substring(0, 16),
+                    hash("presence_penalty").substring(0, 16),
+                    "resp_vendor", "call_vendor", "private_metadata_canary", "private_reasoning_canary")) {
+                assertFalse(message.contains(raw));
+            }
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+    }
+
+    @Test
     void completedCallCannotBeSettledAtZeroOrChargeUnconfirmedCacheRetention() {
         ObjectNode root = response("resp_vendor", "call_vendor", GOAL);
         ObjectNode usage = (ObjectNode) root.get("usage");
@@ -164,6 +306,17 @@ class AxLiveResponsesContractTest {
         assertFalse(reply.executable());
     }
 
+    private static void assertEnvelopeRejected(ObjectNode root) {
+        assertEnvelopeRejected(parse(root));
+    }
+
+    private static void assertEnvelopeRejected(ResponsesHttp.Reply reply) {
+        assertEquals("MODEL_RESPONSE_FIELDS", reply.code());
+        assertTrue(reply.terminal());
+        assertNull(reply.usage());
+        assertFalse(reply.executable());
+    }
+
     private static void assertUnknown(byte[] bytes) {
         var rejected = ResponsesHttp.parse(GOAL, bytes, MODELS);
         assertFalse(rejected.executable());
@@ -173,6 +326,11 @@ class AxLiveResponsesContractTest {
 
     private static ResponsesHttp.Reply parse(ObjectNode root) {
         return ResponsesHttp.parse(GOAL, root.toString().getBytes(StandardCharsets.UTF_8), MODELS);
+    }
+
+    private static ResponsesHttp.Reply parseWithField(ObjectNode root, String field, String rawValue) {
+        String body = "{" + json(field) + ":" + rawValue + "," + root.toString().substring(1);
+        return ResponsesHttp.parse(GOAL, body.getBytes(StandardCharsets.UTF_8), MODELS);
     }
 
     static ObjectNode response(String responseId, String callId, Goal goal) {

@@ -1,8 +1,14 @@
 # 남은 확인과 개선 후보
 
+## 선행 보류 · M2 복구 실행 입력 계약
+
+metadata 로컬계약과 최종116건회귀는PASS지만, 금융fixture의 test클래스패스 추가Flyway입력 검증이남아 최종독립검수BLOCKED다. 2회재작업한도를소진하여 실제재평가는실행하지않았다. 다음별도범위는 실제클래스패스전체 또는 불변실행산출물을결속하는최소방안을확정·검증하는것이다. 기존17POST/UNKNOWN전액예약·누적0.50달러상한을보존하며 자동3차수정·유료재시도·M3·운영승격을진행하지않는다. [최종증거·잔여조건](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md)
+
 ## 현재 선행 작업 · M2 실제 응답 호환성 BLOCKED
 
-실제16요청이최상위필드검사에서거절됐다. [실평가 원본](autonomous-ax/M2_LIVE_IMPLEMENTATION.md)에서비용/20case/한계를확인한다. 다음은구조진단과vendor metadata/strict행동검증분리의새호환후보·로컬회귀·독립검수이며,실평가범위는별도확정한다. 노출된fixture는회귀용으로만쓴다. 현재실제모델업무정확도/성공성능·VERIFIED승격·M3·운영배포는진행하지않는다.
+누적 예산 연속 구현, 로컬87건과 독립 안전성 검수는 완료했다. 실제 후속 첫 요청은 숫자형 metadata에서 거부되어 도구0·나머지7개 미실행이며, 새 요청의 비용은 UNKNOWN 예약으로 보존한다. 두 지문은 frequency_penalty/presence_penalty 후보 이름과 일치한다. [최신 구현·실평가](autonomous-ax/M2_CONTINUATION_IMPLEMENTATION.md)에서 실제 사용량의 한계와 원시 근거를 확인한다.
+
+다음은 두 후보의 비실행 metadata 계약/자료형을 검토하고, 재송신 없이 신뢰 가능한 비용 대사 또는 보수적 노출 처리 조건을 확정하는 일이다. 원장·시작 표식 삭제나 새 전체 예산으로 우회하지 않는다. 실제 업무 품질·성공 성능·운영 VERIFIED·M3는 계속 보류한다. 이전16건은 [과거 실평가](autonomous-ax/M2_LIVE_IMPLEMENTATION.md), 제한적 null 호환 후보는 [후속 기록](autonomous-ax/M2_RESPONSE_COMPATIBILITY.md)으로 구분한다.
 
 ## Autonomous AX M1·M2 로컬 구현 및 실제 모델 평가 대기
 

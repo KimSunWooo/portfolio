@@ -1,5 +1,17 @@
 # 기술 결정과 근거
 
+## UNKNOWN 전액 노출 유지와 복구 실행 입력 게이트
+
+과거 미정산의 실제비용/사용량을 만들지 않고 최대예약230884microUSD를 유지한다. 기존0.50달러 안의 잔여268516microUSD·최대7회만 별도후속범위에서 검토한다. 두 penalty 수신호환은 한정계약으로 통과했지만, 실제평가 JVM의 test클래스패스 입력 추가를 현재source검사가 포괄하지 못한다. 회귀PASS를 유료실행 승인으로 대체하지 않고 최대2회재작업후BLOCKED로 종료한다. [결정·검수·미검증](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md)
+
+## 누적 예산 연속과 UNKNOWN 미정산 보존
+
+만료 시간을 수정하거나 전체 예산을 새로 발급하는 대신, 고정 부모 증빙과 잔여4차원 cap에 단일 후속 실행을 결속했다. 별도 JVM 잠금, 독립 진행 표식, 승인 철회와 원본 변경의 차단을 검증했다. 실제 응답의 미분류 metadata에서는 업무·추가 송신을 중단하고 비용NULL/최악 예약230884microUSD를 유지한다. 원문 미보관에 따른 대사 제약과 호환성 한계를 성과와 구분한다. [결정과 실제 결과](autonomous-ax/M2_CONTINUATION_IMPLEMENTATION.md)
+
+## Responses metadata의 제한적 호환과 회계 보류
+
+`1b163d8` 후속 후보는 JSON 속성 확장에 대응하되 분류하지 못한 non-null 속성은 실행·정산을 보류한다. 부수 metadata, 함수 item/인자, usage/추가 청구는 서로 다른 검증 경계를 사용하며 함수·인자의 unknown null도 거부한다. 진단은 키 원문 대신 해시와 자료형만 제한적으로 기록한다. 이는 모든 미래 응답에 대한 호환 보장이 아니며 로컬 통과와 실제 provider 확인을 구분한다. [정책·검증](autonomous-ax/M2_RESPONSE_COMPATIBILITY.md)
+
 ## 실제 provider 호환성과 업무 품질의 판정 분리
 
 M2의 로컬·공식예시검증 통과후 실제16응답이 `ROOT_FIELDS`에서거절됐다. 도구읽기0이므로모델의인자오답이나업무정확도실패로확대해석하지않는다. 같은후보를수정해노출된fixture의독립품질로재채점하지않고, 현재실연동을BLOCKED로둔다. 다음호환후보는값없는필드명·자료형진단과비실행metadata허용을보완하되함수/인자/인가·기한/추가청구불명차단은유지해야한다. 비용은실측usage×동결단가의추정과청구서확정값을구분한다. [실제근거·한계](autonomous-ax/M2_LIVE_IMPLEMENTATION.md)

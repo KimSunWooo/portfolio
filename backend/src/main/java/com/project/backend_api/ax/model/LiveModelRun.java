@@ -25,12 +25,14 @@ final class LiveModelRun {
     private final String expectedDigest;
     private final Supplier<String> credentials;
     private final ResponsesHttp loopback;
+    private final LiveContinuation.Session continuation;
+    private final DispatchPermit dispatchPermit;
     private ResponsesHttp livePort;
     private final java.util.concurrent.atomic.AtomicLong httpAttempts = new java.util.concurrent.atomic.AtomicLong();
 
     private LiveModelRun(DataSource dataSource, FrozenSalesRead read, Path approvalFile, Path journalFile,
                          String endpoint, String mode, String expectedDigest, Supplier<String> credentials,
-                         ResponsesHttp loopback) {
+                         ResponsesHttp loopback, LiveContinuation.Session continuation, DispatchPermit dispatchPermit) {
         ledger = new ModelLedger(new JdbcTemplate(dataSource), new DataSourceTransactionManager(dataSource));
         this.read = Objects.requireNonNull(read);
         this.approvalFile = Objects.requireNonNull(approvalFile);
@@ -40,6 +42,8 @@ final class LiveModelRun {
         this.expectedDigest = expectedDigest;
         this.credentials = credentials;
         this.loopback = loopback;
+        this.continuation = continuation;
+        this.dispatchPermit = dispatchPermit;
     }
 
     static LiveModelRun loopback(DataSource dataSource, FrozenSalesRead read, int port,
@@ -49,19 +53,54 @@ final class LiveModelRun {
 
     static LiveModelRun loopback(DataSource dataSource, FrozenSalesRead read, int port, Path approvalFile,
                                  Path journalFile, Supplier<String> fixtureCredentials) {
+        return loopback(dataSource, read, port, approvalFile, journalFile, fixtureCredentials, null);
+    }
+
+    static LiveModelRun loopback(DataSource dataSource, FrozenSalesRead read, int port, Path approvalFile,
+                                 Path journalFile, Supplier<String> fixtureCredentials, DispatchPermit permit) {
         return new LiveModelRun(dataSource, read, approvalFile, journalFile, loopbackEndpoint(port),
-                LiveApproval.LOOPBACK, null, null, new ResponsesHttp(port, fixtureCredentials));
+                LiveApproval.LOOPBACK, null, null, new ResponsesHttp(port, fixtureCredentials), null, permit);
     }
 
     static LiveModelRun live(DataSource dataSource, FrozenSalesRead read, Path approvalFile, Path journalFile,
                              String expectedDigest, Supplier<String> credentials) {
+        return live(dataSource, read, approvalFile, journalFile, expectedDigest, credentials, null);
+    }
+
+    static LiveModelRun live(DataSource dataSource, FrozenSalesRead read, Path approvalFile, Path journalFile,
+                             String expectedDigest, Supplier<String> credentials, DispatchPermit permit) {
         return new LiveModelRun(dataSource, read, approvalFile, journalFile, ResponsesHttp.ENDPOINT,
-                LiveApproval.UNVERIFIED, expectedDigest, Objects.requireNonNull(credentials), null);
+                LiveApproval.UNVERIFIED, expectedDigest, Objects.requireNonNull(credentials), null, null, permit);
+    }
+
+    static LiveModelRun continuation(DataSource dataSource, FrozenSalesRead read, LiveContinuation.Session session,
+                                     Supplier<String> credentials, ResponsesHttp loopback) {
+        LiveApproval.Loaded loaded = session.loaded();
+        return new LiveModelRun(dataSource, read, session.approvalFile(), session.journalFile(), loaded.approval().endpoint(),
+                loaded.approval().mode(), loaded.digest(), credentials, loopback, session, null);
     }
 
     long httpAttempts() { return httpAttempts.get(); }
 
     Outcome run(RunContext context, Goal goal, Binding binding) {
+        if (dispatchPermit != null) {
+            synchronized (dispatchPermit) {
+                return execute(context, goal, binding);
+            }
+        }
+        if (continuation == null) return execute(context, goal, binding);
+        if (!continuation.dispatchEnabled()) return outcome("MODEL_ACCOUNTING_ONLY", null);
+        synchronized (continuation) {
+            return execute(context, goal, binding);
+        }
+    }
+
+    ContinuationTotals continuationTotals() {
+        require(continuation != null, "MODEL_CONTINUATION_PERMIT");
+        return continuation.totals();
+    }
+
+    private Outcome execute(RunContext context, Goal goal, Binding binding) {
         Key key = null;
         boolean sending = false;
         boolean heldByFile = false;
@@ -70,13 +109,23 @@ final class LiveModelRun {
             LiveApproval approval = approved.approval();
             approval.check(context, goal, Instant.now());
             verifyFrozen(context, goal, binding);
+            if (dispatchPermit != null) dispatchPermit.requireStart(context, goal, binding);
 
             String request = requestKey(approved.digest(), context);
             String fingerprint = fingerprint(approved.digest(), context, goal, binding);
-            var journal = new ApprovalJournal(journalFile, approved);
+            var journal = new ApprovalJournal(journalFile, approved, continuation);
             key = new Key(new Root(context.ownerId(), binding.goalId(), context.epoch(), context.deadline()), request);
             ApprovalJournal.Entry previous = journal.prior(request, fingerprint);
-            if (previous != null) return prior(key, fingerprint, approved, journal, previous, context, goal, binding);
+            if (previous != null) {
+                if (continuation != null) {
+                    return previous.actual() == null ? pendingOutcome("MODEL_APPROVAL_UNKNOWN", null)
+                            : outcome("MODEL_CASE_ALREADY_USED", null);
+                }
+                return prior(key, fingerprint, approved, journal, previous, context, goal, binding);
+            }
+
+            String rootHash = hash("live-root|" + binding.goalId());
+            if (continuation != null) journal.assertContinuationReady(rootHash);
 
             Dispatch dispatch = ledger.reserveLive(key, fingerprint, approved);
             if (dispatch.state() != State.RESERVED) {
@@ -84,7 +133,14 @@ final class LiveModelRun {
                 return concurrent == null ? outcome("MODEL_LEDGER_DIVERGED", dispatch)
                         : prior(key, fingerprint, approved, journal, concurrent, context, goal, binding);
             }
-            if (!journal.reserve(request, fingerprint, hash("live-root|" + binding.goalId()))) {
+            boolean reserved;
+            try {
+                reserved = journal.reserve(request, fingerprint, rootHash);
+            } catch (LiveApproval.Rejected rejected) {
+                if (continuation == null) throw rejected;
+                return abortBeforeTransport(rejected.getMessage(), key, fingerprint, approved.digest(), journal);
+            }
+            if (!reserved) {
                 return prior(key, fingerprint, approved, journal, journal.prior(request, fingerprint), context, goal, binding);
             }
             heldByFile = true;
@@ -93,7 +149,7 @@ final class LiveModelRun {
             try {
                 port = port(approval);
                 prepared = port.prepare(goal);
-                requireCurrentApproval(approved, journal, request, fingerprint);
+                requireCurrentApproval(approved, journal, request, fingerprint, context, goal);
                 if (!ledger.beginSend(key, approval.cap(), capacity -> {
                     approval.check(context, goal, capacity.now());
                     verifyFrozen(context, goal, binding);
@@ -103,8 +159,11 @@ final class LiveModelRun {
                 }
                 // The DB transition and snapshot check can wait on locks. Check the external permit after both.
                 verifyFrozen(context, goal, binding);
-                requireCurrentApproval(approved, journal, request, fingerprint);
-                approval.check(context, goal, Instant.now());
+                requireCurrentApproval(approved, journal, request, fingerprint, context, goal);
+                if (dispatchPermit != null) {
+                    dispatchPermit.requireSend(context, goal, binding);
+                    approval.check(context, goal, Instant.now());
+                }
             } catch (LiveApproval.Rejected | ModelLedger.Rejected denied) {
                 return abortBeforeTransport(denied.getMessage(), key, fingerprint, approved.digest(), journal);
             } catch (RuntimeException failed) {
@@ -127,8 +186,16 @@ final class LiveModelRun {
             journal.stage(request, fingerprint, evidence);
             Dispatch settled = ledger.completeLive(key, evidence, actionHash, () -> {
                 if (!priceCurrent || !reply.executable()) return new ToolOutcome(proposalCode, null);
+                if (continuation != null) {
+                    try {
+                        continuation.requireProjectionPermit();
+                    } catch (LiveApproval.Rejected denied) {
+                        return new ToolOutcome(denied.getMessage(), null);
+                    }
+                }
                 try {
                     approval.check(context, goal, Instant.now());
+                    if (dispatchPermit != null) dispatchPermit.requireProjection(context, goal, binding);
                     Projection projection = Objects.requireNonNull(read.read(context, goal, binding));
                     return new ToolOutcome("TOOL_RESULT", json(projection));
                 } catch (RuntimeException rejected) {
@@ -148,10 +215,11 @@ final class LiveModelRun {
     }
 
     private void requireCurrentApproval(LiveApproval.Loaded approved, ApprovalJournal journal,
-                                        String request, String fingerprint) {
+                                        String request, String fingerprint, RunContext context, Goal goal) {
         journal.assertSendPermit(request, fingerprint);
         var current = LiveApproval.load(approvalFile, journalFile, endpoint, mode, expectedDigest);
         require(current.digest().equals(approved.digest()), "MODEL_APPROVAL_DIGEST");
+        current.approval().check(context, goal, Instant.now());
     }
 
     private Outcome abortBeforeTransport(String code, Key key, String fingerprint, String digest, ApprovalJournal journal) {
@@ -175,7 +243,8 @@ final class LiveModelRun {
     Reconciliation reconcileCosts(RunContext context, Goal goal, Binding binding) {
         boolean stagedCase = false;
         try {
-            var journal = ApprovalJournal.accounting(journalFile, mode, endpoint, expectedDigest);
+            var journal = continuation == null ? ApprovalJournal.accounting(journalFile, mode, endpoint, expectedDigest)
+                    : new ApprovalJournal(journalFile, continuation.loaded(), continuation);
             String digest = journal.approvalDigest();
             String request = requestKey(digest, context);
             String fingerprint = fingerprint(digest, context, goal, binding);
@@ -242,7 +311,10 @@ final class LiveModelRun {
     }
 
     private Outcome authorizedOutcome(Dispatch saved, RunContext context, Goal goal, Binding binding) {
-        if (saved.projection() != null) verifyFrozen(context, goal, binding);
+        if (saved.projection() != null) {
+            verifyFrozen(context, goal, binding);
+            if (dispatchPermit != null) dispatchPermit.requireProjection(context, goal, binding);
+        }
         return outcome(saved.actionCode(), saved);
     }
 
