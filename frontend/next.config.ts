@@ -2,6 +2,16 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  async redirects() {
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www\\.swportfolioservices\\.com' }],
+        destination: 'https://swportfolioservices.com/:path*',
+        permanent: false,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       // 1. hince 도메인

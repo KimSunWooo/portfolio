@@ -23,6 +23,24 @@ import {
 } from "../lib/homeData.mts";
 export const dynamic = "force-dynamic";
 
+const demoCards = [
+  {
+    href: "/community",
+    title: "Trouble Shooting",
+    techStack: "Spring Boot · JPA · MySQL",
+    action: "VIEW POSTS",
+  },
+  {
+    href: "/shop",
+    title: "E-Commerce Demo",
+    techStack: "Next.js · React · Responsive UI",
+    action: "OPEN SHOP",
+  },
+];
+
+const projectCardClassName =
+  "group min-h-[280px] border-b border-r border-black/15 p-7 text-[#171713] no-underline transition-colors hover:bg-black/[0.035] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black max-md:border-r-0 max-sm:min-h-[220px] max-sm:p-5";
+
 const fallback: ResumeData = {
   profile: {
     name: "김선우",
@@ -219,19 +237,23 @@ export default async function Home() {
         <HomeEditorial items={resume.introductions} placement="cache" />
         <section id="projects" className={shell.section}>
           <div className={shell.inset}>
-            <div className="flex items-end justify-between gap-8 border-b border-black pb-6">
-              <div>
-                <p className={shell.kicker}>PORTFOLIO DEMO</p>
-                <h2 className={shell.sectionTitle}>Selected Work</h2>
-              </div>
-              <a href="/shop" className={`${shell.meta} mb-1 no-underline hover:opacity-60`}>
-                쇼핑몰 데모 →
-              </a>
+            <div className="border-b border-black pb-6">
+              <p className={shell.kicker}>PORTFOLIO DEMO</p>
+              <h2 className={shell.sectionTitle}>Selected Work</h2>
             </div>
 
-            <nav aria-label="서비스 데모" className="flex flex-wrap gap-5 border-b border-black/15 py-5 text-sm font-medium">
-              <Link href="/community" className="underline underline-offset-4">Trouble Shooting →</Link>
-              <Link href="/shop" className="underline underline-offset-4">E-Commerce Demo →</Link>
+            <nav aria-label="서비스 데모" className="grid grid-cols-2 max-md:grid-cols-1">
+              {demoCards.map(({ href, title, techStack, action }) => (
+                <Link key={href} href={href} className={`${projectCardClassName} flex flex-col justify-between gap-6`}>
+                  <div className="flex flex-col gap-4">
+                    <h3 className={shell.slideTitle}>{title}</h3>
+                    <p className={shell.meta}>{techStack}</p>
+                  </div>
+                  <span className={`${shell.meta} transition-transform group-hover:translate-x-2`}>
+                    {action} <span aria-hidden="true">→</span>
+                  </span>
+                </Link>
+              ))}
             </nav>
             <div className="grid grid-cols-2 max-md:grid-cols-1">
               {projects.map((project, index) => {
@@ -246,7 +268,7 @@ export default async function Home() {
                     href={href}
                     target={isExternal ? "_blank" : undefined}
                     rel={isExternal ? "noreferrer" : undefined}
-                    className="group min-h-[280px] border-b border-r border-black/15 p-7 text-[#171713] no-underline transition-colors hover:bg-black/[0.035] max-md:border-r-0 max-sm:min-h-[220px] max-sm:p-5"
+                    className={projectCardClassName}
                   >
                     <div className={`flex items-center justify-between gap-4 ${shell.meta}`}>
                       <span>
