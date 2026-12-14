@@ -1,5 +1,9 @@
 # 검증 기록과 실행 방법
 
+## 2026-12-14 main 통합 사전 검증
+
+원격 main `05b2a25` 대비 AX `d5bbd4d`는 격리 스키마 전진·구버전 복귀, AX off 기존 브라우저 12/12, AI Compose 및 배포 검사 29건 PASS다. 전체 백엔드의 마이그레이션 이력 단언 3건, 깨끗한 체크아웃 AX 증거 입력 누락, PR 브라우저 목록 불일치로 독립 검수 FAIL 및 통합 보류다. [브랜치별 판정과 실행 근거](autonomous-ax/MAIN_INTEGRATION_AUDIT.md)
+
 ## 2026-12-14 TECH 게시 및 코퍼스 보존
 
 독립초안검수PASS·인증POST4건201·공개재조회본문/TECH필드/상태/발행일일치·목록42→46·기존목록필드불변·페이지4주소200·세션종료200. 실제브라우저시각검증/검색색인·성능·신규모델평가는NOT_TESTED다. [실행영수증·한계·원문hash](autonomous-ax/TROUBLESHOOTING_PUBLICATION.md)
