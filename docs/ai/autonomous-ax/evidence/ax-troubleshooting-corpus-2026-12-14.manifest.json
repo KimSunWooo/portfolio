@@ -1,0 +1,345 @@
+{
+  "schemaVersion": 1,
+  "corpusVersion": "portfolio-tech-ax-2026-12-14-v1",
+  "assembledAt": "2026-12-14T02:33:13.739873+00:00",
+  "role": "retrieval_document_corpus_not_question_answer_or_holdout_set",
+  "baselineDocuments": 42,
+  "addedDocuments": 4,
+  "totalDocuments": 46,
+  "assembly": "42 public prepublication bodies plus 4 verified published bodies; not an atomic database snapshot",
+  "snapshotCanonicalSha256": "fb266d8751c2c8560b10ce6d94765353cfb1d3c6d4415c99ee545221a18749d1",
+  "encoding": "UTF-8 canonical JSON sorted keys, compact separators; snapshot file trailing newline excluded from hash",
+  "localSnapshot": "tmp/work-comparisons/2026-12-14-ax-troubleshooting-publication/corpus-snapshot.json",
+  "evaluationPolicy": {
+    "sameFrozenCorpusForAllRetrievers": true,
+    "questionSetSeparateFreezeRequired": true,
+    "exposedQuestionsAreRegressionOnly": true,
+    "embeddingPreprocessingAndModelMustBeVersioned": true,
+    "actualIndexSyncPerformed": false,
+    "searchPerformanceMeasured": false
+  },
+  "documents": [
+    {
+      "id": 1,
+      "title": "AWS S3 Access Key 만료 및 GitHub Actions 환경 변수(Secrets) 동기화 오류 해결",
+      "status": "RESOLVED",
+      "contentSha256": "32cfb0d2bb97d52a23324706eb402ed728a58786ba4ee2628dccb19220954500",
+      "documentSha256": "87980a61649c92c0ba91e43a9834c2c9eff3f223bc85ba0d4b89e4b55e4e07f9"
+    },
+    {
+      "id": 2,
+      "title": "Docker 환경에서 Next.js SSR과 Spring Boot 간의 Connection Refused (502/404) 해결",
+      "status": "RESOLVED",
+      "contentSha256": "4bbed2fa27f5693b3f6cdbc02783761a4b3b8b4970a5f11908e4aab1c94aadc6",
+      "documentSha256": "0c1450d2538243073630ddf93212a713ff726ca244501e01952206e6b50ef353"
+    },
+    {
+      "id": 3,
+      "title": "Zustand를 활용한 장바구니 전역 상태(Global State) 관리 및 렌더링 최적화",
+      "status": "RESOLVED",
+      "contentSha256": "e46092059a52084db0afd645edc89b574da0f7193ec8cd215c43427676a7a7a8",
+      "documentSha256": "087c18853240137ea6cef67a158b6af59a1ff5b5bb5224d1495f655bba23ec2b"
+    },
+    {
+      "id": 4,
+      "title": "JWT 및 HttpOnly Cookie를 활용한 어드민 권한 제어와 API Header 누락 이슈 해결",
+      "status": "RESOLVED",
+      "contentSha256": "5269de1ada1bf30d9803bb47790b3706eef39219ca87817aa3aa66228bdc1fcd",
+      "documentSha256": "4b200c91e851cb87a527e0427a9318c9bbeabaa98b3d076ac6d2ed8747ff4f38"
+    },
+    {
+      "id": 5,
+      "title": "React 렌더링 시 연속된 공백 및 줄바꿈 무시 현상과 CSS 처리기",
+      "status": "RESOLVED",
+      "contentSha256": "9e9963d4196d3c36974906481ff4d629621d69d65e3577139e819f62981e4036",
+      "documentSha256": "f1dd105652bf9e589ca4fde1c006e40e356fa98f5d489c6f9b022b500f71e22c"
+    },
+    {
+      "id": 7,
+      "title": "Zustand UI 상태와 JWT 생명주기 불일치로 인한 장바구니 403 Forbidden 에러 및 비회원 동기화 해결",
+      "status": "RESOLVED",
+      "contentSha256": "e4b03688c9e76a2c7f879befffb82377339fcee6d371a4de0e411e0d74c99ca4",
+      "documentSha256": "0078d8a176b7feb5e0cb11abdc05f4d3fc205ae4db6f2477b1b891629866424a"
+    },
+    {
+      "id": 8,
+      "title": "원본 없는 상품 목록 138ms 기록을 현재 성능 결과에서 제외",
+      "status": "RESOLVED",
+      "contentSha256": "10f07b58433e5a0bcc6a5c1604aa3956c73ea898a908eca09cb63b2229b73b62",
+      "documentSha256": "26242318d928a4bff8e070c2516cfee018ecc4f01ba4742a22cee9d060fffd12"
+    },
+    {
+      "id": 10,
+      "title": "Spring Data Redis 4.x 환경의 Jackson JSON Serializer 호환성 충돌 및 Deprecated 해결",
+      "status": "RESOLVED",
+      "contentSha256": "3a057c2438a3d5674ddb955b2f3f5d462ca4e03516f7144660f6406e4ab17bce",
+      "documentSha256": "062d9d336d7b2771eda77d04dea6ed7c5702506fc6fc5e6b2c027c77b4818eb4"
+    },
+    {
+      "id": 11,
+      "title": "캐시 비활성 요청 600회와 digest SELECT 550회의 불일치 조사",
+      "status": "IN_PROGRESS",
+      "contentSha256": "cf0426d81cd19d1d743b71aba9eca46b5ef233136a8491e1ab37d9e61a19a777",
+      "documentSha256": "df1d5313d171737f3996ae52849bdb177dbb277b265970c3e96ace8721bdb0f9"
+    },
+    {
+      "id": 12,
+      "title": "[성능 최적화] 장바구니 N+1 쿼리 폭발 문제 원인 분석 및 Fetch Join 해결",
+      "status": "RESOLVED",
+      "contentSha256": "ab1a173a693e55c0ce2baaeb217125011a4cf7f73477d034ec734d9de795f327",
+      "documentSha256": "783ec0b93779f9a6e9211144241a62070871dfd0fb266d260794bfbb899341df"
+    },
+    {
+      "id": 13,
+      "title": "[프론트엔드 & CI/CD] 배포 환경 새로고침 시 관리자 권한(Zustand) 증발 및 프론트엔드 배포 누락 해결",
+      "status": "RESOLVED",
+      "contentSha256": "753d14b393ace0a46733da50acb62ec4ad6fbba51b19f7385d543669e07e2dfd",
+      "documentSha256": "d03f5a72cb90f34053656a5bfc4f0f7a9b8c29ccf9bbdbd61e52c395c26d414f"
+    },
+    {
+      "id": 14,
+      "title": "실서버 장애 방지를 위한 브랜치 전략 도입 및 CI/CD 파이프라인 최적화",
+      "status": "RESOLVED",
+      "contentSha256": "3a743a306ef167ecc80d793510b2df2be703dc7c93cb74651f0c29c4e4406016",
+      "documentSha256": "2938a34916807195a7b3693f59ae4b29f761e464f92a2f9ce4bca9024fc07e07"
+    },
+    {
+      "id": 15,
+      "title": "목록 담기가 색을 넘기지 않아 상세 담기와 장바구니 줄이 갈라지는 처리",
+      "status": "RESOLVED",
+      "contentSha256": "1baa504e0b9c1b7759e5d8b45de682fdf254acfb5678d38c14dd80f1084f43fc",
+      "documentSha256": "375c109955505b94c22eb3bf834fa5f106378de99a6479fb3e6d26f4fbcc3e42"
+    },
+    {
+      "id": 16,
+      "title": "동일 로그인 병합 요청의 중복 합산 방지를 위한 멱등 키 처리",
+      "status": "RESOLVED",
+      "contentSha256": "3a8cf434e5a76e698d73e9b30fe4b3ce019fc0fde0ebdf0b9139f944bbeeeb41",
+      "documentSha256": "ffe3f17b0e91cb423f62beb60bd6bc9f9b524b7192afca6c03656616357be835"
+    },
+    {
+      "id": 17,
+      "title": "Redis 세션 삭제 실패 후 이전 Refresh 거절을 위한 DB 세대 검증",
+      "status": "RESOLVED",
+      "contentSha256": "5d815d46387ae5ee8b3b08346a0a6eb9ffbac2f751a2a9071dce4bf175922ebf",
+      "documentSha256": "b875945a6a0c2d3416f5550c1a61b6aea701741abe62d65203edc4355bb55efb"
+    },
+    {
+      "id": 18,
+      "title": "로그아웃 이후 늦은 Refresh 응답이 인증 상태를 복원하는 문제 해결",
+      "status": "RESOLVED",
+      "contentSha256": "af28251f2729675c22aace61d1f43b8aa20e4d69d0fba17880d75c442aa63589",
+      "documentSha256": "7cc9fef59457e76f1ad8faa0caa0c1effc0ca9f5fd7f1f4614f0c9213c7a5f6f"
+    },
+    {
+      "id": 19,
+      "title": "cart_sync_requests 누락으로 validate 준비 검사가 실패한 문제와 Flyway baseline 0",
+      "status": "RESOLVED",
+      "contentSha256": "c9078c2bc798718b1c957bb8fc4916ae7b180969d22cb650c324a61c82effee0",
+      "documentSha256": "55be95b7c8ab3d0ae323d1a8dc06262a7b53f306e29ff3ed372460e74b67b594"
+    },
+    {
+      "id": 20,
+      "title": "중첩 .next 생성물이 ESLint 대상에 포함된 문제와 무시 규칙 추가",
+      "status": "RESOLVED",
+      "contentSha256": "bf44d09e08c1d749de96978573e2b2cf47b36e9d05274890382771f50c55670a",
+      "documentSha256": "2c164d8e0588bf0fbfab8a6b45286401833a2d4de9887376596e6f9559a439dc"
+    },
+    {
+      "id": 21,
+      "title": "브로커 없는 기동을 위한 RabbitMQ·Kafka 자동 설정 제외",
+      "status": "RESOLVED",
+      "contentSha256": "81327b43774e6fa94ba207ce1c2825312fa8b725acb3f98b405b41f96b9efd37",
+      "documentSha256": "481e2bfc292cc7053dc1df7a7eb0e2914aff4d801cd9aba86b1d90a30cbc9906"
+    },
+    {
+      "id": 22,
+      "title": "구매 분석 경로 /admin/purchases 추가와 비관리자 조회 거절",
+      "status": "RESOLVED",
+      "contentSha256": "5358e003d8d4da145aa24c2fd5f64d41d36047697c01ad1cdb34d64d7fc03924",
+      "documentSha256": "f9dff5c61754722aa56dc9268e2a2e4fceb6bcbe214a6ddfaa6e92e59a95894f"
+    },
+    {
+      "id": 23,
+      "title": "검증 DB의 DEMO 건수를 구매 분석 결과로 읽지 않는 record_source 구분",
+      "status": "RESOLVED",
+      "contentSha256": "01b09351dbdf807dbf3965b98364b23c647b7e2848f2a50ac225d43d50d62efb",
+      "documentSha256": "18a1c1d2b10c6ea75b4409f188b3ec322bb87b632393f06cf7727e7c53ab6bd8"
+    },
+    {
+      "id": 24,
+      "title": "원본 없는 README 138ms·21ms 표현을 구현 범위 문서와 분리",
+      "status": "RESOLVED",
+      "contentSha256": "802ff43e5c0185c8308690590ace45a18b21a9fc7f33511f578434c7dd8ad559",
+      "documentSha256": "dbe5295ef3bf5d6ff114efe62ac8d3eeb6607f0c9dddac9c4bacba421c43aed7"
+    },
+    {
+      "id": 25,
+      "title": "데모 주문 동시 취소 시 재고 중복 복구 방지",
+      "status": "RESOLVED",
+      "contentSha256": "06276749ea97e3c70e1368e4504951e822ce6c7778f98701ff255de7d216eff8",
+      "documentSha256": "6280f13febe2ab7d479b10373cd9c74d6c5b1b3db0c871373938e6f51df49bde"
+    },
+    {
+      "id": 26,
+      "title": "데모 주문 후 상품 목록 캐시 재고 정합성",
+      "status": "RESOLVED",
+      "contentSha256": "3e40581345bca6c7a3158f1f2af5779f1d81cd4a3fab6d7f50ee08e570ac7487",
+      "documentSha256": "dcdfff7e31c97dc43057f44e853cffc6d7fa4645637579bd87b140009b74cc64"
+    },
+    {
+      "id": 27,
+      "title": "구매 분석 SQL 집계와 데이터 규모별 지연 비교",
+      "status": "RESOLVED",
+      "contentSha256": "1a5a3c2647674d71d445623d699b6a303b96db4370fb3aea95ca4146853a0acd",
+      "documentSha256": "1f5169b0ef5ddd2e2472398cf500b1e4de7a29cc5ffdf9aec5db11eb819f843e"
+    },
+    {
+      "id": 28,
+      "title": "테스트 결제 다중 인스턴스 클레임과 불확실 상태 복구",
+      "status": "RESOLVED",
+      "contentSha256": "244d1db728370d942e67396f6fe86dda8630c214cc5b1ce2d0766cb21e7cb411",
+      "documentSha256": "8692fa9591bcb275f8c0063570646c69c1c6bd6ea3dc3baf3e74c30b06b3771f"
+    },
+    {
+      "id": 29,
+      "title": "홈 SSR 이력·프로젝트 API 지연·실패 격리",
+      "status": "RESOLVED",
+      "contentSha256": "d4cbb0963930167015cee9d564f012768919d7dd79b217a860499598aac28a00",
+      "documentSha256": "3a71678850d94d649ef47de9521a4028902d6f93d9349c0bb89b5f9ace8fcea1"
+    },
+    {
+      "id": 30,
+      "title": "관리자 AI 대화가 백엔드 교체 후 사라지는 문제와 Redis 저장 적용",
+      "status": "RESOLVED",
+      "contentSha256": "e0af176f05b331e1f7fefeb0248dc9b02a99b63fd949a65d360e3ba5f45446fd",
+      "documentSha256": "adf3307a886a39bf83238af1e13ba0491824ff22ddacf8097dfc56203662fa23"
+    },
+    {
+      "id": 31,
+      "title": "LLM 구매 분석의 최근 30일 기간 표기가 관리자 집계와 어긋남",
+      "status": "DISCOVERED",
+      "contentSha256": "2452ca284af2d1151f25ce9a7d0396820738ad892822534e150a1590a2717e3f",
+      "documentSha256": "34fb78bb78001a394ca607083066e96ad076c3f4c58f7a6a7d6cc68a8fbd8b0d"
+    },
+    {
+      "id": 32,
+      "title": "데모 주문 취소 질문에 관계없는 GitHub 코드가 출처로 표시됨",
+      "status": "DISCOVERED",
+      "contentSha256": "05d77b0706d3bc637adfca36ee689c4a7f30d276ab3877f1e28988574af05c8a",
+      "documentSha256": "22d101129d8bc17fae60477354d9f090f8ccc99f3f8a5dab53995141ded9294f"
+    },
+    {
+      "id": 33,
+      "title": "TECH 게시글을 인용한 AI 답변에서 장바구니 403 해결 방식이 달라짐",
+      "status": "DISCOVERED",
+      "contentSha256": "177df790ecafbb48f5c077ffabc0689ab2d089bfb8ee683d413595f95d959e6b",
+      "documentSha256": "4243038ac6026b337784c31a7b83a9e6e616f0db975f370eb775ba83f51114fb"
+    },
+    {
+      "id": 34,
+      "title": "LLM 재고 답변의 상품별 수량을 독립 대조하기 어려움",
+      "status": "IN_PROGRESS",
+      "contentSha256": "c76bd6faef4516a0f0b4904ff0a4becb3b67b5ffca17d625981469f7cf4624d7",
+      "documentSha256": "45105d37ad94694a8a1c7ca14523ea7813e51753d9cf6c501e5c26d43c409399"
+    },
+    {
+      "id": 35,
+      "title": "관리자 이력 저장에서 FormData와 인증 전달 오류 해결",
+      "status": "RESOLVED",
+      "contentSha256": "e85390f381d339ac52611f2341bbd54d2c5d2fb72e1f8d9c1769318f9490d01d",
+      "documentSha256": "e3b275b4fc4fb7cd51203a608d3b7258469bdb816224cf44875efaebec640321"
+    },
+    {
+      "id": 36,
+      "title": "Next.js 외부 상품 이미지 로딩 오류 해결",
+      "status": "RESOLVED",
+      "contentSha256": "f6e9fc13537623c6bc38b295bfc3195fcc86e5595058ab10915f16cc7be40be5",
+      "documentSha256": "5ea89575d02260099502a2113ee8c4aa183ff22505da447ac9a9a912b189382c"
+    },
+    {
+      "id": 37,
+      "title": "Flyway V10 통합 테스트의 사전 스키마 수정",
+      "status": "RESOLVED",
+      "contentSha256": "c156c2af5a66b28264af4a7f90346fecf736e756363f85226df847f9bacdc51b",
+      "documentSha256": "53c88c24e5881db3904a12fdbf7b2f97e3b44addbe3d07f27f03ec726cdd5bb0"
+    },
+    {
+      "id": 38,
+      "title": "Node 22 전환 후 PR 브라우저 테스트 실패 해결",
+      "status": "RESOLVED",
+      "contentSha256": "54b741c3868e900c7e3e77568d3d0ee0128e83b96a8d4e760d6e5cdc97f18d5e",
+      "documentSha256": "e9f48634e99ea841a6a6eca21d724aa30ddbeba40a0af73aeaf26232bc6b2f2e"
+    },
+    {
+      "id": 39,
+      "title": "상품 목록 캐시 생성자 선택으로 인한 Spring 기동 실패 해결",
+      "status": "RESOLVED",
+      "contentSha256": "9b8b62966624e11497f9894a71cc86e3ecb9cdea1c0ff28b90b8050ceb62c754",
+      "documentSha256": "6f166f80edb9898850a20b95c02ad07ed02eb8f28af96b64912372b7e8558cff"
+    },
+    {
+      "id": 40,
+      "title": "관리자 AI 서비스의 Jackson 2 매퍼 주입 오류 해결",
+      "status": "RESOLVED",
+      "contentSha256": "427412dfad30b8355a3e936abfa8b090d1bae02a634539fd4e627cdd822e2ef1",
+      "documentSha256": "4f6786855c9541c8c9a620d545a01397f1cd738fe6dee8d7d3fb868726539fd0"
+    },
+    {
+      "id": 41,
+      "title": "관리자 AI 대화 전송 시 서버 입력 길이 초과 방지",
+      "status": "RESOLVED",
+      "contentSha256": "a069a42aa3a888de5e3f991055a51a809446820869cff5fc8399846fd65e8582",
+      "documentSha256": "dbfff5b04768ea25c7ce647b9ed610bcf45a95e55ddc1bab9729e3b264465c8e"
+    },
+    {
+      "id": 42,
+      "title": "관리자 주문 검색 초안 복원 시 React effect 상태 갱신 수정",
+      "status": "RESOLVED",
+      "contentSha256": "3bb871280c94a102ff8c6866eec2b18abd1fcd4c6c338c663deb495a37046c3e",
+      "documentSha256": "60da108010086ab42e40df81c2e7a9afe2b243da0bfef53e705eff44bdc0eb56"
+    },
+    {
+      "id": 43,
+      "title": "배포 이미지 누적 방지를 위한 현재·직전 버전 보존 정책",
+      "status": "RESOLVED",
+      "contentSha256": "9b5e7a5cb022cd89bc3e24da1f0a14e13d79395063f48c9c2f084b743bb0e5ff",
+      "documentSha256": "921a9b52d7213f5a94d43a8e3c7af6c0f431b7d0bc02d39e0595be76c516164e"
+    },
+    {
+      "id": 44,
+      "title": "격리 Compose 통합 테스트 시작 직후 연결 리셋 해결",
+      "status": "RESOLVED",
+      "contentSha256": "1506e6bb1321cac3534359be88f0865b32935fc28a739414c0f58ca0e5ad739e",
+      "documentSha256": "94df1b5053bf6db870a9319884a535149c145896cc3e5a82428fa7c82dda5042"
+    },
+    {
+      "id": 45,
+      "title": "Responses 응답의 penalty metadata 때문에 평가가 UNKNOWN으로 보류된 문제",
+      "status": "IN_PROGRESS",
+      "contentSha256": "ce1e91b54528970a6ef04689d9ef248fc15887e47bf6d2ad7a31c8965b37a40d",
+      "documentSha256": "e00046cb9d810039b9a31044632228200e1ab021c951064a91875dfa74c7d304"
+    },
+    {
+      "id": 46,
+      "title": "응답 usage 미확정으로 비용이 UNKNOWN에 남고 후속 실행이 차단된 문제",
+      "status": "IN_PROGRESS",
+      "contentSha256": "07402b6eeb82d207af20d82875f248b852ae13826ee318955b6908d5c69bfb30",
+      "documentSha256": "c88d0fbe6a152693a26b19adf963a956cee15acd161215d17d173bb73d8cae5f"
+    },
+    {
+      "id": 47,
+      "title": "Flyway 테스트 클래스패스 입력 집합 누락 문제 (격리 검증)",
+      "status": "RESOLVED",
+      "contentSha256": "ce9c2641d3a4f6debd50f53b8a838a87aca66c8d9a96015d7be1217a0d6c4ca1",
+      "documentSha256": "f962ad55324f4ac70f757986dd7abecda0c4f533f98902e906f7fd5ea1f8e5b6"
+    },
+    {
+      "id": 48,
+      "title": "키 인계 후 Gradle 재빌드가 검증 출력을 바꿀 수 있던 문제 (격리 검증)",
+      "status": "RESOLVED",
+      "contentSha256": "3fdef4f137baa3525338ea63a24a0ecaf43cddf21e562f5a763430ec1d823208",
+      "documentSha256": "032c446efea891579b879984c85ae057241726aac48a84c1aa06ccdc18850928"
+    }
+  ]
+}

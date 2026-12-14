@@ -1,5 +1,9 @@
 # 검증 기록과 실행 방법
 
+## 2026-12-14 TECH 게시 및 코퍼스 보존
+
+독립초안검수PASS·인증POST4건201·공개재조회본문/TECH필드/상태/발행일일치·목록42→46·기존목록필드불변·페이지4주소200·세션종료200. 실제브라우저시각검증/검색색인·성능·신규모델평가는NOT_TESTED다. [실행영수증·한계·원문hash](autonomous-ax/TROUBLESHOOTING_PUBLICATION.md)
+
 ## 2026-12-14 클래스패스 입력 검증 후속
 
 키 전달 뒤 재빌드하던 경계를 제거하고 검증한15개 Flyway출력의digest를무키start→Python키공급전→실행JVM에인계했다. 변경영향31/31·모의25/25, 실제run명령dry-run과재빌드없는M1 local1/1을확인했고 독립재작업1/2 LOCAL_SCOPE PASS다. 실제prepare/키인계/유료POST0이며 기존UNKNOWN전액예약·누적0.50달러한도를보존한다. 이전2/2BLOCKED검수는별도역사로유지한다. [최종변경·명령·원시근거·한계](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md) · [독립검수](autonomous-ax/M2_CLASSPATH_INPUT_REVIEW.md)

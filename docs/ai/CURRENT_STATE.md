@@ -1,5 +1,7 @@
 # 현재 프로젝트 상태
 
+2026-12-14 게시 반영: 최근 AX 이슈4편을운영TECH게시판에등록했다(ID45–48).45·46은진행중,47·48은격리검증해결이다. 공개재조회/본문해시·상태·날짜와페이지4주소200을확인했고검색코퍼스46문서스냅샷/manifest를보존했다. 신규LLM호출·색인동기화·서비스배포없음. [게시결과·검색자료](autonomous-ax/TROUBLESHOOTING_PUBLICATION.md)
+
 2026-12-14 최신: **클래스패스 실행입력 검증 후속 LOCAL_SCOPE PASS**. 회귀31건·모의25건·재빌드없는M1 1건(동일시나리오재실행), 독립재작업1/2PASS를확인했다. 기존상태는a1f4ca0으로작업브랜치에push했고새후속도사용자요청으로별도커밋에보존한다. Git제외Python2개의검수소스는연결한TXT자료에남긴다. 추가실제API0·UNKNOWN예약230884/누적노출231484microUSD보존,실제공급자재평가는NOT_TESTED다. 요청받은로컬서버는기동·HTTP확인뒤중지완료했다. 운영/M3/h11FAIL보류유지. [후속결과](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md) · [검수](autonomous-ax/M2_CLASSPATH_INPUT_REVIEW.md)
 
 2026-12-13 후속 최종: **metadata 계약 로컬PASS·금융 복구 독립검수BLOCKED**다. 최종회귀116/116·모의래퍼16건은통과했으나 test클래스패스의 추가Flyway입력 검사1건이남아 재작업2/2후종료했다. 새실제prepare/키읽기/유료POST0, 누적17POST·600microUSD추정+230884UNKNOWN예약=노출231484microUSD를보존한다. 실제응답·업무정확도·운영은NOT_TESTED, h11FAIL/운영보류유지다. [진행 원본](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md) · [독립 검수](autonomous-ax/M2_METADATA_RECOVERY_REVIEW.md) · [상태](orchestration/tasks/AUTONOMOUS_AX_M2_METADATA_RECOVERY.md)

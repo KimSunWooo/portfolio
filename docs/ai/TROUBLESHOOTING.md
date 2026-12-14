@@ -1,5 +1,9 @@
 # 트러블슈팅 색인
 
+## 2026-12-14 운영 TECH 원인별 게시
+
+최근4이슈를기존42본문과중복대조한뒤등록했다. [응답metadata·진행중](https://swportfolioservices.com/community/45), [UNKNOWN비용·진행중](https://swportfolioservices.com/community/46), [Flyway입력집합·격리해결](https://swportfolioservices.com/community/47), [키후재빌드·격리해결](https://swportfolioservices.com/community/48). [게시검증·검색코퍼스기록](autonomous-ax/TROUBLESHOOTING_PUBLICATION.md)
+
 ## 2026-12-14 로컬해결 · Flyway 입력·키전검증과 재빌드의 불일치
 
 test클래스패스추가입력누락에대응한뒤무키start와key-bearing run사이재빌드가남는문제를독립검수로확인했다. 같은출력digest인계와run컴파일제외를보완해31건·모의25건·무빌드local1건및독립검수PASS다. 실제Responses호환성문제는재평가하지않아해결완료로닫지않는다. [원인·보완·증거](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md)

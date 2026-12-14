@@ -1,5 +1,9 @@
 # 개발 이력
 
+## 2026-12-14 AX 개발 이슈 TECH 게시
+
+사용자명시요청으로기존42본문중복대조·독립초안검수후4편을인증API로등록했다. Responses호환/UNKNOWN미정산은진행중,클래스패스입력/키후재빌드는격리해결로분리했다. ID45–48·목록46건·공개재조회동일성을확인하고신규4원문과46문서해시를저장했다. [원인별게시·검증·평가분리](autonomous-ax/TROUBLESHOOTING_PUBLICATION.md)
+
 ## 2026-12-14 클래스패스 입력 검증 후속
 
 키 전달 뒤 재빌드하던 경계를 제거하고 검증한15개 Flyway출력의digest를무키start→Python키공급전→실행JVM에인계했다. 변경영향31/31·모의25/25, 실제run명령dry-run과재빌드없는M1 local1/1을확인했고 독립재작업1/2 LOCAL_SCOPE PASS다. 실제prepare/키인계/유료POST0이며 기존UNKNOWN전액예약·누적0.50달러한도를보존한다. 이전2/2BLOCKED검수는별도역사로유지한다. [최종변경·명령·원시근거·한계](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md) · [독립검수](autonomous-ax/M2_CLASSPATH_INPUT_REVIEW.md)
