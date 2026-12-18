@@ -50,7 +50,7 @@ public class AxMetadataRecoveryTest {
         assertThrows(LiveApproval.Rejected.class, () -> fixture.recovery().start(new DriverManagerDataSource(), NO_READ, () -> "fixture"));
         Files.delete(directory.resolve("local-child.recovery-claim"));
         assertThrows(LiveApproval.Rejected.class, () -> fixture.recovery().prepare());
-        assertPinnedAncestors();
+        fixture.assertAncestorsUnchanged();
     }
 
     @Test
@@ -85,9 +85,6 @@ public class AxMetadataRecoveryTest {
 
     @Test
     void migrationSourceFenceRejectsAddedOrReplacedFixtureInputs() throws IOException {
-        var old = checksums(Files.readString(ROOT.resolve(OLD + "source.sha256")));
-        assertEquals(101, old.size());
-        assertEquals(121, sourcePaths(old.keySet()).size());
         var hashes = new LinkedHashMap<String, String>();
         for (String name : migrationPaths()) {
             Path copy = directory.resolve(name);
@@ -191,8 +188,8 @@ public class AxMetadataRecoveryTest {
                         time.sleep(.01)
                     if not pathlib.Path(sys.argv[5]).exists(): sys.exit(2)
                     app.close_gate(sys.argv[6], sys.argv[7], 'BLOCKED')
-                """, ROOT.resolve(RECOVERY + "recovery.py").toString(), directory.toString(),
-                ROOT.resolve(ROOT_JOURNAL + ".lock").toString(), ready.toString(), close.toString(),
+                """, fixture.restoreRunnerArchive().toString(), directory.toString(),
+                AxRecoveryLocalInputs.path(directory, ROOT_JOURNAL + ".lock").toString(), ready.toString(), close.toString(),
                 fixture.specSha, fixture.bundleSha).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.INHERIT).start();
         try {
             waitFor(() -> Files.exists(ready));
@@ -239,11 +236,12 @@ public class AxMetadataRecoveryTest {
         assertThrows(RuntimeException.class, () -> linked.recovery().prepare());
         assertThrows(RuntimeException.class, () -> checksums("a".repeat(64) + "  ../outside\n"));
         assertThrows(RuntimeException.class, () -> checksums("a".repeat(64) + " bad-spacing\n"));
-        assertPinnedAncestors();
-    }
-
-    static void assertPinnedAncestors() {
-        pinnedAncestors().forEach((name, sha) -> assertEquals(sha, fileSha(ROOT.resolve(name)), name));
+        fixture.assertAncestorsUnchanged();
+        var tampered = new Fixture(Files.createDirectory(directory.resolve("tampered")), 9999);
+        Path oldGate = AxRecoveryLocalInputs.path(tampered.directory, AxRecoveryLocalInputs.CHILD_GATE);
+        Files.writeString(oldGate, "{\"status\":\"PASS\"}");
+        assertThrows(LiveApproval.Rejected.class, () -> tampered.recovery().prepare());
+        assertFalse(Files.exists(tampered.directory.resolve("local-child.recovery-claim")));
     }
 
     private static List<Integer> race(Fixture fixture, String mode) throws Exception {
@@ -269,14 +267,16 @@ public class AxMetadataRecoveryTest {
         }
         return new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-cp",
                 String.join(java.io.File.pathSeparator, classpath), ProcessMain.class.getName(), mode,
-                fixture.directory.toString(), fixture.specSha, fixture.bundleSha, fixture.gateSha)
+                fixture.directory.toString(), fixture.specSha, fixture.bundleSha, fixture.gateSha, json(fixture.ancestors))
                 .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.INHERIT);
     }
 
     public static final class ProcessMain {
         public static void main(String[] args) throws IOException {
             try {
-                var recovery = new AxMetadataRecovery(ROOT, Path.of(args[1]), 9999, FIXTURE, goals(), args[2], args[3], args[4]);
+                var hashes = new LinkedHashMap<String, String>();
+                tree(args[5]).properties().forEach(entry -> hashes.put(entry.getKey(), entry.getValue().asString()));
+                var recovery = new AxMetadataRecovery(ROOT, Path.of(args[1]), 9999, FIXTURE, goals(), args[2], args[3], args[4], hashes);
                 if ("prepare".equals(args[0])) recovery.prepare();
                 else recovery.start(new DriverManagerDataSource(), NO_READ, () -> { throw new AssertionError("credential"); });
             } catch (LiveApproval.Rejected expected) {
@@ -301,6 +301,7 @@ public class AxMetadataRecoveryTest {
         final String gateSha;
         final Instant expiry;
         final Map<String, Goal> goals;
+        final Map<String, String> ancestors;
 
         public Fixture(Path directory, int port) throws IOException {
             this(directory, port, Instant.now().plusSeconds(300));
@@ -320,9 +321,11 @@ public class AxMetadataRecoveryTest {
             this.port = port;
             this.expiry = expiry;
             goals = goals();
-            Files.copy(ROOT.resolve(PARENT + "evaluation-gate.json"), directory.resolve("local-parent-gate.json"));
+            ancestors = AxRecoveryLocalInputs.create(directory, port, FIXTURE, goals);
+            Files.copy(AxRecoveryLocalInputs.path(directory, AxRecoveryLocalInputs.ROOT_GATE),
+                    directory.resolve("local-parent-gate.json"));
             var spec = profile();
-            spec.put("approvalId", APPROVAL_ID.toString());
+            spec.put("approvalId", AxRecoveryLocalInputs.APPROVAL.toString());
             spec.put("runId", runId.toString());
             spec.put("ownerId", 1);
             spec.put("epoch", 0);
@@ -335,7 +338,7 @@ public class AxMetadataRecoveryTest {
             spec.put("recoveryCap", cap);
             specSha = write("recovery-spec.json", spec);
             var consent = Map.of("schemaVersion", 1, "approved", true, "productionApproved", false,
-                    "approvalId", APPROVAL_ID.toString(), "runId", runId.toString(), "expiresAt", expiry.toString(),
+                    "approvalId", AxRecoveryLocalInputs.APPROVAL.toString(), "runId", runId.toString(), "expiresAt", expiry.toString(),
                     "specSha256", specSha, "approvalEvidence", "synthetic local regression");
             String consentSha = write("recovery-consent.json", consent);
             var price = profile();
@@ -354,9 +357,10 @@ public class AxMetadataRecoveryTest {
                 serializedPrice = serializedPrice.replace("\"EXACT_DECIMAL\"", decimal.value());
             }
             String priceSha = fileSha(Files.writeString(directory.resolve("recovery-price.json"), serializedPrice));
-            var old = checksums(Files.readString(ROOT.resolve(OLD + "source.sha256")));
             var lines = new ArrayList<String>();
-            for (String name : sourcePaths(old.keySet()).stream().sorted().toList()) lines.add(fileSha(ROOT.resolve(name)) + "  " + name);
+            for (String name : AxRecoveryLocalInputs.sources().stream().sorted().toList()) {
+                lines.add(fileSha(ROOT.resolve(name)) + "  " + name);
+            }
             Path source = Files.write(directory.resolve("recovery-source.sha256"), lines);
             String review = "docs/ai/autonomous-ax/M2_METADATA_RECOVERY_PLAN.md";
             bundleSha = write("recovery-bundle.json", Map.of("schemaVersion", 1, "specSha256", specSha,
@@ -367,7 +371,21 @@ public class AxMetadataRecoveryTest {
         }
 
         public AxMetadataRecovery recovery() {
-            return new AxMetadataRecovery(ROOT, directory, port, FIXTURE, goals, specSha, bundleSha, gateSha);
+            return new AxMetadataRecovery(ROOT, directory, port, FIXTURE, goals, specSha, bundleSha, gateSha, ancestors);
+        }
+
+        Path restoreRunnerArchive() throws IOException {
+            String archive = Files.readString(ROOT.resolve(AxRecoveryLocalInputs.RUNNER_ARCHIVE));
+            String runner = archive.split("BEGIN FILE\n", 2)[1].split("END FILE\n", 2)[0];
+            assertEquals(AxRecoveryLocalInputs.RUNNER_SHA, hash(runner));
+            Path location = directory.resolve("runner/tmp/work-comparisons/recovery/recovery.py");
+            Files.createDirectories(location.getParent());
+            return Files.writeString(location, runner);
+        }
+
+        void assertAncestorsUnchanged() {
+            ancestors.forEach((key, digest) ->
+                    assertEquals(digest, fileSha(AxRecoveryLocalInputs.path(directory, key)), key));
         }
 
         public String response(int index) {

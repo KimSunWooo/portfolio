@@ -45,23 +45,24 @@ public final class AxMetadataRecovery {
 
     public AxMetadataRecovery(Path root, String fixtureHash, Map<String, Goal> goals,
                               String specSha256, String bundleSha256, String gateSha256) {
-        this(root, root.resolve(RECOVERY), null, fixtureHash, goals, specSha256, bundleSha256, gateSha256);
+        this(root, root.resolve(RECOVERY), null, fixtureHash, goals, specSha256, bundleSha256, gateSha256, null);
     }
 
     AxMetadataRecovery(Path root, Path directory, int port, String fixtureHash, Map<String, Goal> goals,
-                       String specSha256, String bundleSha256, String gateSha256) {
-        this(root, directory, Integer.valueOf(port), fixtureHash, goals, specSha256, bundleSha256, gateSha256);
+                       String specSha256, String bundleSha256, String gateSha256, Map<String, String> syntheticAncestors) {
+        this(root, directory, Integer.valueOf(port), fixtureHash, goals, specSha256, bundleSha256, gateSha256, syntheticAncestors);
     }
 
     private AxMetadataRecovery(Path root, Path directory, Integer port, String fixtureHash, Map<String, Goal> goals,
-                               String specSha256, String bundleSha256, String gateSha256) {
+                               String specSha256, String bundleSha256, String gateSha256, Map<String, String> syntheticAncestors) {
+        require((port == null) == (syntheticAncestors == null), REJECTED);
         loopbackPort = port;
         evidence = new AxMetadataRecoveryEvidence(ApprovalJournal.path(root), directory, fixtureHash,
-                specSha256, bundleSha256, gateSha256);
+                specSha256, bundleSha256, gateSha256, syntheticAncestors);
         this.goals = Map.copyOf(goals);
         require(this.goals.keySet().equals(Set.copyOf(CASES)) && Set.copyOf(goals.values()).size() == CASES.size(), REJECTED);
-        parent = evidence.path(ROOT_JOURNAL);
-        child = evidence.path(CHILD_JOURNAL);
+        parent = evidence.ancestorPath(ROOT_JOURNAL);
+        child = evidence.ancestorPath(CHILD_JOURNAL);
         Path markers = port == null ? child : directory.resolve("local-child");
         claim = beside(markers, ".recovery-claim");
         start = beside(markers, ".recovery-started");
@@ -97,10 +98,10 @@ public final class AxMetadataRecovery {
             String claimData = claimData();
             ApprovalJournal.exclusiveWrite(claimFence, claimData);
             ApprovalJournal.exclusiveWrite(claim, claimData);
-            String digest = loopbackPort == null ? initializeLive(approval, journal, APPROVAL_ID, evidence.runId, 1, 0, evidence.expiry,
+            String digest = loopbackPort == null ? initializeLive(approval, journal, evidence.approvalId, evidence.runId, 1, 0, evidence.expiry,
                     evidence.priceExpiry, evidence.fixtureHash, goals, origins.approval().servedModels(),
                     Math.toIntExact(CAP.calls()), CAP.inputTokens(), CAP.outputTokens(), CAP.micros())
-                    : ApprovalJournal.initialize(approval, journal, LiveApproval.create(APPROVAL_ID.toString(), null,
+                    : ApprovalJournal.initialize(approval, journal, LiveApproval.create(evidence.approvalId.toString(), null,
                     loopbackEndpoint(loopbackPort), LiveApproval.LOOPBACK, journal, 1, 0, evidence.expiry, evidence.priceExpiry,
                     evidence.fixtureHash, goals, origins.approval().servedModels(), Math.toIntExact(CAP.calls()),
                     CAP.inputTokens(), CAP.outputTokens(), CAP.micros()));
@@ -478,11 +479,11 @@ public final class AxMetadataRecovery {
 
     private void verifyPriorGates() {
         verifyFile(parentGate, evidence.ancestors.get(PARENT + "evaluation-gate.json"));
-        verifyFile(evidence.path(OLD + "evaluation-gate.json"), evidence.ancestors.get(OLD + "evaluation-gate.json"));
+        verifyFile(evidence.ancestorPath(OLD + "evaluation-gate.json"), evidence.ancestors.get(OLD + "evaluation-gate.json"));
     }
 
     private String claimData() {
-        return json(new java.util.TreeMap<>(Map.of("approvalId", APPROVAL_ID.toString(), "runId", evidence.runId.toString(),
+        return json(new java.util.TreeMap<>(Map.of("approvalId", evidence.approvalId.toString(), "runId", evidence.runId.toString(),
                 "priorExposure", EXPOSURE, "recoveryCap", CAP, "ancestorSha256", new java.util.TreeMap<>(evidence.ancestors),
                 "specSha256", evidence.specSha, "bundleSha256", evidence.bundleSha, "gateSha256", evidence.gateSha,
                 "approvalFile", approval.toString(), "journalFile", journal.toString())));
@@ -501,7 +502,7 @@ public final class AxMetadataRecovery {
         var value = loaded.approval();
         var approvedGoals = new java.util.HashMap<String, Goal>();
         value.cases().forEach((key, approved) -> approvedGoals.put(key, approved.goal()));
-        require(digest.equals(loaded.digest()) && APPROVAL_ID.toString().equals(value.approvalId())
+        require(digest.equals(loaded.digest()) && evidence.approvalId.toString().equals(value.approvalId())
                 && !original.issuanceId().equals(value.issuanceId())
                 && (loopbackPort == null ? evidence.runId.toString().equals(value.runId()) : value.runId() == null)
                 && value.ownerId() == 1 && value.epoch() == 0
@@ -516,26 +517,31 @@ public final class AxMetadataRecovery {
     private <T> T withAncestors(Function<Origins, T> use) {
         var rootDigest = evidence.ancestors.get(PARENT + "live-approval.json");
         var childDigest = evidence.ancestors.get(ROOT_JOURNAL + ".continuation-approval.json");
-        var original = LiveApproval.load(evidence.path(PARENT + "live-approval.json"), parent,
-                ResponsesHttp.ENDPOINT, LiveApproval.UNVERIFIED, rootDigest).approval();
-        var previous = LiveApproval.load(evidence.path(ROOT_JOURNAL + ".continuation-approval.json"), child,
-                ResponsesHttp.ENDPOINT, LiveApproval.CONTINUATION, childDigest).approval();
-        require(APPROVAL_ID.toString().equals(original.approvalId()) && original.approvalId().equals(previous.approvalId())
-                && ROOT_RUN.toString().equals(original.runId()) && CHILD_RUN.toString().equals(previous.runId())
+        boolean local = loopbackPort != null;
+        String endpoint = local ? loopbackEndpoint(loopbackPort) : ResponsesHttp.ENDPOINT;
+        String rootMode = local ? LiveApproval.LOOPBACK : LiveApproval.UNVERIFIED;
+        String childMode = local ? LiveApproval.LOOPBACK_CONTINUATION : LiveApproval.CONTINUATION;
+        var original = LiveApproval.load(evidence.ancestorPath(PARENT + "live-approval.json"), parent,
+                endpoint, rootMode, rootDigest).approval();
+        var previous = LiveApproval.load(evidence.ancestorPath(ROOT_JOURNAL + ".continuation-approval.json"), child,
+                endpoint, childMode, childDigest).approval();
+        require(evidence.approvalId.toString().equals(original.approvalId()) && original.approvalId().equals(previous.approvalId())
+                && (local ? original.runId() == null && AxRecoveryLocalInputs.CHILD_RUN_ID.toString().equals(previous.runId())
+                          : ROOT_RUN.toString().equals(original.runId()) && CHILD_RUN.toString().equals(previous.runId()))
                 && ORIGINAL.equals(original.cap()) && original.ownerId() == 1 && previous.ownerId() == 1
                 && original.epoch() == 0 && previous.epoch() == 0 && original.servedModels().equals(previous.servedModels())
                 && Set.of(ResponsesHttp.MODEL).equals(original.servedModels())
                 && goals.entrySet().stream().allMatch(entry -> previous.cases().containsKey(entry.getKey())
                 && entry.getValue().equals(previous.cases().get(entry.getKey()).goal())), REJECTED);
 
-        var rootLedger = ApprovalJournal.accounting(parent, LiveApproval.UNVERIFIED, ResponsesHttp.ENDPOINT, rootDigest);
-        var childLedger = ApprovalJournal.accounting(child, LiveApproval.CONTINUATION, ResponsesHttp.ENDPOINT, childDigest);
+        var rootLedger = ApprovalJournal.accounting(parent, rootMode, endpoint, rootDigest);
+        var childLedger = ApprovalJournal.accounting(child, childMode, endpoint, childDigest);
         return rootLedger.inspect(root -> childLedger.inspect(old -> {
             require(root.witnessSha256().equals(evidence.ancestors.get(ROOT_JOURNAL + ".lock"))
                     && old.witnessSha256().equals(evidence.ancestors.get(CHILD_JOURNAL + ".lock")), REJECTED);
             evidence.ancestors.forEach((key, digest) -> {
                 if (!key.equals(ROOT_JOURNAL + ".lock") && !key.equals(CHILD_JOURNAL + ".lock")) {
-                    verifyFile(evidence.path(key), digest);
+                    verifyFile(evidence.ancestorPath(key), digest);
                 }
             });
             require(root.state().generation() == 48 && root.state().entries().size() == 16
@@ -560,10 +566,10 @@ public final class AxMetadataRecovery {
     }
 
     private void verifyOldOutcome() {
-        var gate = readObject(ApprovalJournal.readText(evidence.path(OLD + "evaluation-gate.json")));
+        var gate = readObject(ApprovalJournal.readText(evidence.ancestorPath(OLD + "evaluation-gate.json")));
         equal(gate, "status", "BLOCKED");
         require(gate.path("additionalPaidRequestsAllowed").isBoolean() && !gate.path("additionalPaidRequestsAllowed").asBoolean(), REJECTED);
-        var oldRows = ApprovalJournal.readText(evidence.path(OLD_ROWS)).lines().map(SalesModelProtocol::readObject).toList();
+        var oldRows = ApprovalJournal.readText(evidence.ancestorPath(OLD_ROWS)).lines().map(SalesModelProtocol::readObject).toList();
         require(oldRows.size() == 8, REJECTED);
         for (int index = 0; index < oldRows.size(); index++) {
             var row = oldRows.get(index);

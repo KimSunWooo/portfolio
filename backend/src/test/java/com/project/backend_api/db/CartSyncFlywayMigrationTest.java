@@ -25,7 +25,7 @@ class CartSyncFlywayMigrationTest {
     static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4");
 
     @Test
-    void prodConfigValidatesAfterFlywayCreatesOnlyTheNewTable() throws Exception {
+    void prodConfigValidatesAfterFlywayInitializesEmptySchema() throws Exception {
         String prod = Files.readString(Path.of("src/main/resources/application-prod.properties"));
         String base = Files.readString(Path.of("src/main/resources/application.properties"));
         assertTrue(prod.contains("spring.jpa.hibernate.ddl-auto=validate"));
@@ -41,8 +41,8 @@ class CartSyncFlywayMigrationTest {
                 .baselineVersion("0")
                 .baselineDescription("Existing schema created outside Flyway")
                 .load();
-        flyway.migrate();
-        flyway.migrate();
+        assertEquals(AxFlywayAssertions.migrationsThrough(14), flyway.migrate().migrationsExecuted);
+        assertEquals(0, flywayFor(MYSQL).migrate().migrationsExecuted);
 
         try (Connection connection = DriverManager.getConnection(
                 MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword())) {
@@ -55,7 +55,7 @@ class CartSyncFlywayMigrationTest {
                     .anyMatch(column -> column.startsWith("color_id|")));
             assertTrue(FlywaySchemaFixture.columnSnapshot(connection, "users").stream()
                     .anyMatch(column -> column.startsWith("session_epoch|")));
-            assertEquals(11, appliedMigrations(connection));
+            assertEquals(AxFlywayAssertions.migrationsThrough(14), appliedMigrations(connection));
             assertTrue(tableExists(connection, "password_change_outbox"));
             assertTrue(tableExists(connection, "password_change_mail_delivery"));
             assertTrue(tableExists(connection, "product_detail_read_events"));
@@ -66,51 +66,8 @@ class CartSyncFlywayMigrationTest {
             assertTrue(tableExists(connection, "purchase_demo_member_profiles"));
             assertTrue(tableExists(connection, "purchase_seed_batches"));
             assertTrue(tableExists(connection, "test_payment_claims"));
-            try (ResultSet rows = connection.createStatement().executeQuery(
-                    "SELECT version, `type`, script FROM flyway_schema_history WHERE success = 1 ORDER BY installed_rank")) {
-                assertTrue(rows.next());
-                assertEquals("1", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V1__cart_sync_requests.sql", rows.getString(3));
-                assertTrue(rows.next());
-                assertEquals("2", rows.getString(1));
-                assertEquals("JDBC", rows.getString(2));
-                assertTrue(rows.next());
-                assertEquals("3", rows.getString(1));
-                assertEquals("JDBC", rows.getString(2));
-                assertTrue(rows.next());
-                assertEquals("4", rows.getString(1));
-                assertEquals("JDBC", rows.getString(2));
-                assertTrue(rows.next());
-                assertEquals("5", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V5__messaging_and_purchase_analytics.sql", rows.getString(3));
-                assertTrue(rows.next());
-                assertEquals("6", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V6__purchase_orders.sql", rows.getString(3));
-                assertTrue(rows.next());
-                assertEquals("7", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V7__purchase_bulk_demo.sql", rows.getString(3));
-                assertTrue(rows.next());
-                assertEquals("8", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V8__demo_role.sql", rows.getString(3));
-                assertTrue(rows.next());
-                assertEquals("9", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V9__demo_orders.sql", rows.getString(3));
-                assertTrue(rows.next());
-                assertEquals("10", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V10__project_revisions.sql", rows.getString(3));
-                assertTrue(rows.next());
-                assertEquals("11", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V11__test_payment_claims.sql", rows.getString(3));
-                assertFalse(rows.next());
-            }
+            AxFlywayAssertions.assertHistory(connection, false, 14);
+            AxFlywayAssertions.assertAxSchema(connection);
             try (org.hibernate.SessionFactory factory = FlywaySchemaFixture.sessionFactory(
                     MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword(),
                     "validate", FlywaySchemaFixture.CURRENT_ENTITIES)) {

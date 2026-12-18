@@ -147,64 +147,8 @@ class ProdProfileExistingSchemaStartupTest {
             assertEquals("0", flyway.getConfiguration().getBaselineVersion().getVersion());
             assertTrue(flyway.getConfiguration().isBaselineOnMigrate());
             assertTrue(FlywaySchemaFixture.tableExists(connection, "cart_sync_requests"));
-            try (ResultSet rows = connection.createStatement().executeQuery("""
-                    SELECT version, `type`, script, checksum IS NOT NULL
-                    FROM flyway_schema_history ORDER BY installed_rank
-                    """)) {
-                assertTrue(rows.next());
-                assertEquals("0", rows.getString(1));
-                assertEquals("BASELINE", rows.getString(2));
-                assertTrue(rows.next());
-                assertEquals("1", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V1__cart_sync_requests.sql", rows.getString(3));
-                assertTrue(rows.getBoolean(4));
-                assertTrue(rows.next());
-                assertEquals("2", rows.getString(1));
-                assertEquals("JDBC", rows.getString(2));
-                assertTrue(rows.next());
-                assertEquals("3", rows.getString(1));
-                assertEquals("JDBC", rows.getString(2));
-                assertTrue(rows.next());
-                assertEquals("4", rows.getString(1));
-                assertEquals("JDBC", rows.getString(2));
-                assertTrue(rows.next());
-                assertEquals("5", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V5__messaging_and_purchase_analytics.sql", rows.getString(3));
-                assertTrue(rows.getBoolean(4));
-                assertTrue(rows.next());
-                assertEquals("6", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V6__purchase_orders.sql", rows.getString(3));
-                assertTrue(rows.getBoolean(4));
-                assertTrue(rows.next());
-                assertEquals("7", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V7__purchase_bulk_demo.sql", rows.getString(3));
-                assertTrue(rows.getBoolean(4));
-                assertTrue(rows.next());
-                assertEquals("8", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V8__demo_role.sql", rows.getString(3));
-                assertTrue(rows.getBoolean(4));
-                assertTrue(rows.next());
-                assertEquals("9", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V9__demo_orders.sql", rows.getString(3));
-                assertTrue(rows.getBoolean(4));
-                assertTrue(rows.next());
-                assertEquals("10", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V10__project_revisions.sql", rows.getString(3));
-                assertTrue(rows.getBoolean(4));
-                assertTrue(rows.next());
-                assertEquals("11", rows.getString(1));
-                assertEquals("SQL", rows.getString(2));
-                assertEquals("V11__test_payment_claims.sql", rows.getString(3));
-                assertTrue(rows.getBoolean(4));
-                assertFalse(rows.next());
-            }
+            AxFlywayAssertions.assertHistory(connection, true, 14);
+            AxFlywayAssertions.assertAxSchema(connection);
             assertTrue(FlywaySchemaFixture.tableExists(connection, "password_change_outbox"));
             assertTrue(FlywaySchemaFixture.tableExists(connection, "password_change_mail_delivery"));
             assertTrue(FlywaySchemaFixture.tableExists(connection, "product_detail_read_events"));

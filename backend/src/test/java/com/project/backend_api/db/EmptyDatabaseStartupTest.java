@@ -73,6 +73,8 @@ class EmptyDatabaseStartupTest {
         assertEquals("true", environment.getProperty("spring.flyway.enabled"));
         try (Connection connection = dataSource.getConnection()) {
             assertFalse(connection.getMetaData().getURL().contains("rds.amazonaws.com"));
+            AxFlywayAssertions.assertHistory(connection, false, 14);
+            AxFlywayAssertions.assertAxSchema(connection);
             assertTrue(FlywaySchemaFixture.tableExists(connection, "users"));
             assertTrue(FlywaySchemaFixture.tableExists(connection, "cart_items"));
             assertTrue(FlywaySchemaFixture.columnSnapshot(connection, "cart_items").stream()

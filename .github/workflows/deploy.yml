@@ -43,6 +43,9 @@ jobs:
         working-directory: backend
         run: ./gradlew test --no-daemon
 
+      - name: 필수 백엔드 테스트 실행 여부 확인
+        run: bash ops/tests/check-required-backend-tests.sh backend/build/test-results/test
+
       - name: 백엔드 테스트 결과 보관
         if: always()
         uses: actions/upload-artifact@v4

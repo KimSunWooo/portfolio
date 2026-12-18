@@ -56,7 +56,6 @@ class AxMetadataRecoveryMySqlTest {
         var jdbc = new JdbcTemplate(dataSource);
         jdbc.update("DELETE FROM ax_model_dispatch WHERE owner_id=1");
         jdbc.update("DELETE FROM ax_model_account WHERE owner_id=1");
-        assertPinnedAncestors();
     }
 
     @Test
@@ -194,7 +193,7 @@ class AxMetadataRecoveryMySqlTest {
     @ValueSource(booleans = {false, true})
     void approvalDeletionOrReplacementAfterFinalGenericCheckLeavesVoid(boolean delete) throws Exception {
         Path approval = directory.resolve("recovery-approval.json");
-        withdrawWhileLocked("requireSend", ROOT.resolve(AxMetadataRecoveryEvidence.ROOT_JOURNAL + ".lock"),
+        withdrawWhileLocked("requireSend", AxRecoveryLocalInputs.path(directory, AxMetadataRecoveryEvidence.ROOT_JOURNAL + ".lock"),
                 ignored -> alter(approval, delete));
     }
 
@@ -440,6 +439,9 @@ class AxMetadataRecoveryMySqlTest {
                     java.nio.file.StandardOpenOption.APPEND);
         }
 
-        @Override public void close() { server.stop(0); }
+        @Override public void close() {
+            server.stop(0);
+            fixture.assertAncestorsUnchanged();
+        }
     }
 }

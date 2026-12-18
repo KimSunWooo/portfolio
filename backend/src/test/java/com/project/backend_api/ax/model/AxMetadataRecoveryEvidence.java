@@ -60,6 +60,8 @@ final class AxMetadataRecoveryEvidence {
     private final Path root;
     private final Path dir;
     final Map<String, String> ancestors;
+    final UUID approvalId;
+    private final boolean synthetic;
     private final Map<String, String> sources;
     private final Map<Path, String> approvals;
     final String specSha;
@@ -71,25 +73,31 @@ final class AxMetadataRecoveryEvidence {
     final Instant priceExpiry;
     final String fixtureHash;
 
-    AxMetadataRecoveryEvidence(Path root, Path directory, String fixtureHash, String specSha, String bundleSha, String gateSha) {
+    AxMetadataRecoveryEvidence(Path root, Path directory, String fixtureHash, String specSha, String bundleSha, String gateSha,
+                               Map<String, String> syntheticAncestors) {
         this.root = root;
         this.dir = ApprovalJournal.path(directory);
         this.fixtureHash = fixtureHash;
         this.specSha = specSha;
         this.bundleSha = bundleSha;
         this.gateSha = gateSha;
-        ancestors = pinnedAncestors();
+        synthetic = syntheticAncestors != null;
+        ancestors = synthetic ? Map.copyOf(syntheticAncestors) : pinnedAncestors();
+        approvalId = synthetic ? AxRecoveryLocalInputs.APPROVAL : APPROVAL_ID;
+        require(!synthetic || ancestors.keySet().equals(AxRecoveryLocalInputs.ANCESTOR_KEYS)
+                && ancestors.values().stream().allMatch(LiveSalesEvaluation::isHash), REJECTED);
 
         var spec = bound("recovery-spec.json", specSha);
         exact(spec, Set.of("schemaVersion", "approvalId", "runId", "ownerId", "epoch", "issuedAt", "expiresAt",
                 "priceExpiresAt", "fixtureSha256", "model", "serviceTier", "endpoint", "caseIds", "priorExposure", "recoveryCap"));
         version(spec);
         profile(spec);
-        equal(spec, "approvalId", APPROVAL_ID.toString());
+        equal(spec, "approvalId", approvalId.toString());
         equal(spec, "fixtureSha256", fixtureHash);
         require(integer(spec, "ownerId", 1) && integer(spec, "epoch", 0), REJECTED);
         runId = UUID.fromString(string(spec, "runId"));
-        require(!runId.equals(ROOT_RUN) && !runId.equals(CHILD_RUN), REJECTED);
+        require(!runId.equals(ROOT_RUN) && !runId.equals(CHILD_RUN)
+                && (!synthetic || !runId.equals(AxRecoveryLocalInputs.CHILD_RUN_ID)), REJECTED);
         issuedAt = time(spec, "issuedAt");
         expiry = time(spec, "expiresAt");
         priceExpiry = time(spec, "priceExpiresAt");
@@ -116,9 +124,14 @@ final class AxMetadataRecoveryEvidence {
         verifyPrice(treeWithExactDecimals(boundText("recovery-price.json", priceSha)));
         verifyFile(dir.resolve("recovery-source.sha256"), sourceSha);
         sources = checksums(ApprovalJournal.readText(dir.resolve("recovery-source.sha256")));
-        verifyFile(path(OLD + "source.sha256"), ancestors.get(OLD + "source.sha256"));
-        var oldSources = checksums(ApprovalJournal.readText(path(OLD + "source.sha256")));
-        require(oldSources.size() == 101 && sources.size() == 121 && sources.keySet().equals(sourcePaths(oldSources.keySet())), REJECTED);
+        if (synthetic) {
+            require(sources.keySet().equals(AxRecoveryLocalInputs.sources()), REJECTED);
+        } else {
+            verifyFile(path(OLD + "source.sha256"), ancestors.get(OLD + "source.sha256"));
+            var oldSources = checksums(ApprovalJournal.readText(path(OLD + "source.sha256")));
+            require(oldSources.size() == 101 && sources.size() == 121
+                    && sources.keySet().equals(sourcePaths(oldSources.keySet())), REJECTED);
+        }
         requireActive();
     }
 
@@ -148,6 +161,10 @@ final class AxMetadataRecoveryEvidence {
         require(!now.isBefore(issuedAt) && now.isBefore(expiry) && !priceExpiry.isBefore(expiry), REJECTED);
     }
 
+    Path ancestorPath(String key) {
+        return synthetic ? ApprovalJournal.path(AxRecoveryLocalInputs.path(dir, key)) : path(key);
+    }
+
     Path path(String relative) {
         return ApprovalJournal.path(root.resolve(relative));
     }
@@ -167,7 +184,7 @@ final class AxMetadataRecoveryEvidence {
         exact(consent, Set.of("schemaVersion", "approved", "productionApproved", "approvalId", "runId", "expiresAt",
                 "specSha256", "approvalEvidence"));
         version(consent);
-        equal(consent, "approvalId", APPROVAL_ID.toString());
+        equal(consent, "approvalId", approvalId.toString());
         equal(consent, "runId", runId.toString());
         equal(consent, "specSha256", specSha);
         require(consent.path("approved").isBoolean() && consent.path("approved").asBoolean()

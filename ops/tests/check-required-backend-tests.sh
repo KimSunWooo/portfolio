@@ -35,6 +35,18 @@ REQUIRED=(
   "$PREFIX.security.SessionLifecycleMySqlTest"
   # structured operation log
   "$PREFIX.observability.OperationLogTest"
+  # AX: local workflow, intake, model budget, and evidence recovery
+  "$PREFIX.ax.AxSalesMySqlTest"
+  "$PREFIX.ax.AxIntakeMySqlTest"
+  "$PREFIX.ax.AxContinuationManifestTest"
+  "$PREFIX.ax.model.AxModelMySqlTest"
+  "$PREFIX.ax.model.AxMetadataRecoveryTest"
+  "$PREFIX.ax.model.AxMetadataRecoveryMySqlTest"
+  # V11 upgrade and database cold start
+  "$PREFIX.db.CartSyncFlywayExistingSchemaTest"
+  "$PREFIX.db.CartSyncFlywayMigrationTest"
+  "$PREFIX.db.ProdProfileExistingSchemaStartupTest"
+  "$PREFIX.db.EmptyDatabaseStartupTest"
   # payment
   "$PREFIX.service.PaymentServiceTest"
 )
@@ -101,6 +113,27 @@ for pattern in "${REQUIRED_PATTERNS[@]}"; do
     failures=$((failures + 1))
   fi
 done
+
+# The recovery suite mixes five loopback cases and three explicitly opt-in cases.
+# Keep requiring the loopback cases even though the suite legitimately has skips.
+if ! python3 - "$RESULTS/TEST-$PREFIX.ax.AxMetadataRecoveryLiveEvaluationTest.xml" <<'PYTEST'
+import sys
+import xml.etree.ElementTree as ET
+
+archive_modes = {
+    "prepareSingleIssuanceWithoutCredentialsOrTransport()",
+    "consumeStartWithoutCredentialsOrTransport()",
+    "runOrderedSyntheticEvaluation()",
+}
+cases = ET.parse(sys.argv[1]).getroot().findall("testcase")
+local = [case for case in cases if case.get("name") not in archive_modes]
+if len(local) < 5 or any(case.find(tag) is not None for case in local for tag in ("failure", "error", "skipped")):
+    sys.exit("FAILED   AX recovery loopback cases must run and pass")
+print(f"ok       AX recovery loopback ({len(local)} tests)")
+PYTEST
+then
+  failures=$((failures + 1))
+fi
 
 if [[ "$failures" -gt 0 ]]; then
   printf '%s required backend test check(s) failed\n' "$failures" >&2

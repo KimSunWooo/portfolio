@@ -99,23 +99,13 @@ class CartSyncFlywayExistingSchemaTest {
         }
 
         List<String> legacyColumns = columnSnapshot("legacy_orders");
-        MigrateResult first = configured(true, "0").migrate();
-        assertTrue(first.migrationsExecuted >= 1);
+        MigrateResult first = configured(true, "0", "11").migrate();
+        assertEquals(AxFlywayAssertions.migrationsThrough(11), first.migrationsExecuted);
         assertTrue(tableExists("cart_sync_requests"));
-        assertEquals(List.of(
-                "0|BASELINE",
-                "1|SQL",
-                "2|JDBC",
-                "3|JDBC",
-                "4|JDBC",
-                "5|SQL",
-                "6|SQL",
-                "7|SQL",
-                "8|SQL",
-                "9|SQL",
-                "10|SQL",
-                "11|SQL"
-        ), history());
+        try (Connection connection = connect()) {
+            AxFlywayAssertions.assertHistory(connection, true, 11);
+            assertFalse(FlywaySchemaFixture.tableExists(connection, "ax_goal"));
+        }
         assertTrue(tableExists("password_change_outbox"));
         assertTrue(tableExists("mock_purchase_orders"));
         assertTrue(tableExists("purchase_orders"));
@@ -160,10 +150,29 @@ class CartSyncFlywayExistingSchemaTest {
         assertEquals(databaseOf("legacy_orders"), databaseOf("cart_sync_requests"));
         assertEquals(databaseOf("legacy_orders"), databaseOf("flyway_schema_history"));
 
+        // Preserve actual legacy rows and column definitions across V11 -> V14.
+        List<String> cartColumns = columnSnapshot("cart_items");
+        List<String> userColumns = columnSnapshot("users");
+        MigrateResult upgrade = configured(true, "0").migrate();
+        assertEquals(AxFlywayAssertions.migrationsThrough(14) - AxFlywayAssertions.migrationsThrough(11),
+                upgrade.migrationsExecuted);
+        try (Connection connection = connect()) {
+            AxFlywayAssertions.assertHistory(connection, true, 14);
+            AxFlywayAssertions.assertAxSchema(connection);
+        }
+        assertEquals(cartColumns, columnSnapshot("cart_items"));
+        assertEquals(userColumns, columnSnapshot("users"));
+        assertLegacyUserCartAndProject();
+
         int historyRows = history().size();
         MigrateResult second = configured(true, "0").migrate();
         assertEquals(0, second.migrationsExecuted);
         assertEquals(historyRows, history().size());
+        try (Connection connection = connect()) {
+            AxFlywayAssertions.assertHistory(connection, true, 14);
+            AxFlywayAssertions.assertAxSchema(connection);
+        }
+        assertLegacyUserCartAndProject();
         assertEquals("synthetic-keep", legacyNote());
         assertEquals(legacyColumns, columnSnapshot("legacy_orders"));
 
@@ -176,12 +185,42 @@ class CartSyncFlywayExistingSchemaTest {
         assertFalse(rollback.contains("flyway"));
     }
 
+    private static void assertLegacyUserCartAndProject() throws Exception {
+        try (Connection connection = connect();
+             var statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery("""
+                     SELECT users.session_epoch, products.price, cart_items.quantity, cart_items.color_id,
+                            projects.description, projects.draft_description, projects.published_at
+                     FROM users
+                     JOIN carts ON carts.user_id = users.id
+                     JOIN cart_items ON cart_items.cart_id = carts.id
+                     JOIN products ON products.id = cart_items.product_id
+                     JOIN projects ON projects.title = 'legacy-project'
+                     WHERE users.email = 'member@example.com' AND products.name = 'synthetic-product'
+                     """)) {
+            assertTrue(rows.next());
+            assertEquals(0, rows.getInt(1));
+            assertEquals(1234, rows.getInt(2));
+            assertEquals(2, rows.getInt(3));
+            assertNull(rows.getObject(4));
+            assertEquals("published-description-keep", rows.getString(5));
+            assertNull(rows.getObject(6));
+            assertNull(rows.getObject(7));
+            assertFalse(rows.next());
+        }
+    }
+
     private static Flyway configured(boolean baselineOnMigrate, String baselineVersion) {
+        return configured(baselineOnMigrate, baselineVersion, "latest");
+    }
+
+    private static Flyway configured(boolean baselineOnMigrate, String baselineVersion, String target) {
         return Flyway.configure()
                 .dataSource(MYSQL.getJdbcUrl(), MYSQL.getUsername(), MYSQL.getPassword())
                 .locations("classpath:db/migration")
                 .baselineOnMigrate(baselineOnMigrate)
                 .baselineVersion(baselineVersion)
+                .target(target)
                 .baselineDescription("Existing schema created outside Flyway")
                 .load();
     }

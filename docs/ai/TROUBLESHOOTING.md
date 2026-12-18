@@ -1,5 +1,9 @@
 # 트러블슈팅 색인
 
+## 2026-12-18 PR #15 병합 후 백엔드 CI 실패
+
+AX 복구 테스트의 Git 제외 증빙 참조를 합성 fixture로 대체하고 Flyway 단언에 V12~V14 명시 계약을 추가했다. 실제 증빙의 원본 해시는 별도 읽기 전용 검사로 확인한다. [실패 원인과 검증](autonomous-ax/MAIN_CICD_REPAIR.md)
+
 ## 2026-12-14 운영 TECH 원인별 게시
 
 최근4이슈를기존42본문과중복대조한뒤등록했다. [응답metadata·진행중](https://swportfolioservices.com/community/45), [UNKNOWN비용·진행중](https://swportfolioservices.com/community/46), [Flyway입력집합·격리해결](https://swportfolioservices.com/community/47), [키후재빌드·격리해결](https://swportfolioservices.com/community/48). [게시검증·검색코퍼스기록](autonomous-ax/TROUBLESHOOTING_PUBLICATION.md)

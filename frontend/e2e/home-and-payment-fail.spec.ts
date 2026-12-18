@@ -2,16 +2,19 @@ import { expect, test } from "@playwright/test";
 import { readHomeEditorial } from "../src/lib/homeEditorial";
 
 test.describe("home first viewport and payment fail", () => {
-  test("home shows featured project links and shop demo label", async ({ page }) => {
+  test("home shows demo cards and the shop card opens the shop", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "김선우" })).toBeVisible();
     await expect(page.locator("#about").getByText("KIM SUN WOO", { exact: true })).toBeVisible();
 
     const projects = page.locator("#projects");
     await expect(projects.getByRole("heading", { name: "Selected Work" })).toBeVisible();
-    await expect(projects.getByRole("link", { name: /Trouble Shooting/ })).toHaveAttribute("href", "/community");
-    await expect(projects.getByRole("link", { name: /E-Commerce Demo/ })).toHaveAttribute("href", "/shop");
-    const shopDemo = projects.getByRole("link", { name: "쇼핑몰 데모 →" });
+    const demos = projects.getByRole("navigation", { name: "서비스 데모" });
+    const troubleshooting = demos.getByRole("link", { name: /Trouble Shooting/ });
+    const shopDemo = demos.getByRole("link", { name: /E-Commerce Demo/ });
+    await expect(troubleshooting).toBeVisible();
+    await expect(troubleshooting).toHaveAttribute("href", "/community");
+    await expect(shopDemo).toBeVisible();
     await expect(shopDemo).toHaveAttribute("href", "/shop");
 
     const response = await page.request.get(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"}/api/resume`);

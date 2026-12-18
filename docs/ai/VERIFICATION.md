@@ -1,5 +1,9 @@
 # 검증 기록과 실행 방법
 
+## 2026-12-18 AX main CI/CD 복구 검증
+
+집중, 전체 회귀, 빌드, GitHub Actions 및 배포 후 관측값은 [복구 검증 원본](autonomous-ax/MAIN_CICD_REPAIR.md)을 참조한다.
+
 ## 2026-12-14 main 통합 사전 검증
 
 원격 main `05b2a25` 대비 AX `d5bbd4d`는 격리 스키마 전진·구버전 복귀, AX off 기존 브라우저 12/12, AI Compose 및 배포 검사 29건 PASS다. 전체 백엔드의 마이그레이션 이력 단언 3건, 깨끗한 체크아웃 AX 증거 입력 누락, PR 브라우저 목록 불일치로 독립 검수 FAIL 및 통합 보류다. [브랜치별 판정과 실행 근거](autonomous-ax/MAIN_INTEGRATION_AUDIT.md)
