@@ -35,3 +35,15 @@ M1에는 MySQL로 상태와 복구 기록을 관리하는 고정 매출 보고, 
 새로운 유료 모델 평가와 하이브리드 품질 재평가는 이번 회귀 범위에서 실행하지 않았다. 기존 하이브리드 품질 FAIL 및 운영 적용 보류를 유지한다.
 
 로컬 실행 증거는 `tmp/work-comparisons/ax-main-cicd-repair/`에 있다. [작업 상태](../orchestration/tasks/AX_MAIN_CICD_REPAIR.md)
+
+## GitHub Actions 및 운영 확인
+
+`main`의 `2a3e9a96019eef5e97f640d0863fde06633f3546` 푸시로 [CI/CD 실행 50207256930](https://github.com/KimSunWooo/portfolio/actions/runs/50207256930)이 시작됐다. `verify-deploy`, `frontend-checks`, `backend-tests`, `build-and-push`, `deploy`가 모두 성공했다. GitHub JUnit에서도 356건 중 346 통과·실패 0·스킵 10을 확인했다. 워크플로는 11:10:47부터 11:23:28까지 12분 41초, EC2 배포 작업은 11:21:25부터 11:23:27까지 2분 2초가 걸렸다(KST).
+
+| 운영 항목 | 판정과 근거 |
+| --- | --- |
+| Blue-Green 전환 | PASS. Green 8082에서 Blue 8081로 전환했고 기존 Green은 중지 상태다. Nginx 활성, 프런트 SSR이 Blue를 향하며 프런트·백엔드 이미지 태그가 모두 배포 SHA와 일치한다. 같은 Redis 컨테이너가 유지됐다. `production-remote.json` |
+| MySQL 마이그레이션 | PASS. 활성 백엔드의 시작 로그에서 V12·V13·V14 실행과 최종 V14 적용을 확인했다. 시작 오류 0건, 내부 `/api/products` 200. |
+| 홈·커머스·게시판·AX 화면 | PASS. 홈, 상품 상세·목록, 장바구니와 결제 진입 화면, 게시판, 로그인, AX 관리자 경로 200. 1440px 두 열, 390px 한 열에서 대표 카드 2개를 확인했다. `production-http.json`, `production-layout.jsonl` |
+| CORS와 접근 제어 | PASS. www 로그인 URL 307과 경로·쿼리 보존, 대표 호스트 로그인 preflight 200, 비인증 장바구니·주문·AX 목표 API 403. 운영 AX 및 Intake는 플래그 기본 비활성이다. |
+| 직접 운영 계정 로그인 및 쓰기 업무 | NOT_TESTED. 관리자 로그인은 기존 세션 세대를 변경하므로 배포 점검은 읽기 전용으로 수행했다. 관리자 로그인·권한과 기존 주문 동작은 격리 회귀로 검증했다. 운영 실주문·결제·AX 실행·실제 모델 평가와 운영 DB 직접 조회는 이번 검증 범위에서 실행하지 않았다. |

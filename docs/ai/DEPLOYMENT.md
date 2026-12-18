@@ -1,5 +1,9 @@
 # 배포와 복구
 
+## 2026-12-18 PR #15 병합 후 자동 배포 복구
+
+2026-12-18 11:23:27 KST `2a3e9a96019eef5e97f640d0863fde06633f3546` 배포가 성공했다. 활성 Green 8082에서 Blue 8081로 전환했고 프런트·백엔드 이미지 SHA 일치, Flyway V12~V14 적용, 내부·공개 헬스체크 및 Redis 컨테이너 보존을 확인했다. AX 기능 플래그는 기본 비활성이다. [운영 검증](autonomous-ax/MAIN_CICD_REPAIR.md#github-actions-및-운영-확인) · [GitHub Actions](https://github.com/KimSunWooo/portfolio/actions/runs/50207256930)
+
 ## www 접속 시 로그인·게시판 CORS 차단 복구
 
 `2026-12-14T12:11:13+09:00` 운영 확인. `www.swportfolioservices.com` 페이지가 `swportfolioservices.com` API를 호출했다. 로그인 OPTIONS는 `www` Origin에서 HTTP 403 및 허용 헤더 누락, 대표 Origin에서 HTTP 200이었다. 백엔드 재시작은 0이고 대표 주소의 상품·게시판·이력 API는 HTTP 200이었다.
