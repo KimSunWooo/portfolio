@@ -4,7 +4,7 @@
 
 [서비스 열기](https://swportfolioservices.com) · [관리자 로그인](https://swportfolioservices.com/login) · [AI Assistant](https://swportfolioservices.com/admin/ai-chat) · [매출 보고 업무](https://swportfolioservices.com/admin/ax)
 
-- **시연용 관리자 아이디** `test@test.com` (비밀번호는 별도 안내)
+- **시연용 관리자 아이디** `test@test.com` (비밀번호 test147@) ***향후 시연용아이디로 교체 예정***
 - **개발 기간** 2026.08 ~ 진행 중 · **문서 업데이트** 2026.12.18
 
 ## 관리자 기능 시연
