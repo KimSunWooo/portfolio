@@ -1,5 +1,65 @@
 # 검증 기록과 실행 방법
 
+## 2026-12-14 main 통합 사전 검증
+
+원격 main `05b2a25` 대비 AX `d5bbd4d`는 격리 스키마 전진·구버전 복귀, AX off 기존 브라우저 12/12, AI Compose 및 배포 검사 29건 PASS다. 전체 백엔드의 마이그레이션 이력 단언 3건, 깨끗한 체크아웃 AX 증거 입력 누락, PR 브라우저 목록 불일치로 독립 검수 FAIL 및 통합 보류다. [브랜치별 판정과 실행 근거](autonomous-ax/MAIN_INTEGRATION_AUDIT.md)
+
+## 2026-12-14 TECH 게시 및 코퍼스 보존
+
+독립초안검수PASS·인증POST4건201·공개재조회본문/TECH필드/상태/발행일일치·목록42→46·기존목록필드불변·페이지4주소200·세션종료200. 실제브라우저시각검증/검색색인·성능·신규모델평가는NOT_TESTED다. [실행영수증·한계·원문hash](autonomous-ax/TROUBLESHOOTING_PUBLICATION.md)
+
+## 2026-12-14 클래스패스 입력 검증 후속
+
+키 전달 뒤 재빌드하던 경계를 제거하고 검증한15개 Flyway출력의digest를무키start→Python키공급전→실행JVM에인계했다. 변경영향31/31·모의25/25, 실제run명령dry-run과재빌드없는M1 local1/1을확인했고 독립재작업1/2 LOCAL_SCOPE PASS다. 실제prepare/키인계/유료POST0이며 기존UNKNOWN전액예약·누적0.50달러한도를보존한다. 이전2/2BLOCKED검수는별도역사로유지한다. [최종변경·명령·원시근거·한계](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md) · [독립검수](autonomous-ax/M2_CLASSPATH_INPUT_REVIEW.md)
+
+## 2026-12-13 metadata 복구 · 로컬PASS / 최종 게이트BLOCKED
+
+최종13suite116/116·실패/오류/skip0·Gradle0, Python래퍼16건모의PASS다. metadata27건과 독립parser47개 단언은 별도 범위이며 중복 합산하지 않는다. 금융초도104→재작업113→최종116의 원시XML·후보별SHA를 보존했다. 최종 독립검수에서는 Gradle test 클래스패스의 추가Flyway입력 검사가 미충족이라 필수1건이 남았다. 재작업2/2를 소진하여 실제prepare/key/paid0, 실응답·업무정확도/성공지연은NOT_TESTED다. 과거17POST·600microUSD추정+230884UNKNOWN예약을 유지한다. [명령·원시증거·판정](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md) · [독립검수](autonomous-ax/M2_METADATA_RECOVERY_REVIEW.md)
+
+## 2026-12-13 후속 실행권·실제 스모크
+
+**로컬PASS:** 마지막10suite87/87·실패/오류/skip0/Gradle0·독립안전성PASS,모의wrapper12건. **실제FAIL/BLOCKED:** prepare0/PASS 뒤 run1/FAIL,첫baseline수량1/700일치·MODEL_RESPONSE_FIELDS·POST1/read0·나머지7NOT_TESTED/8행보존. 지문2개가frequency_penalty/presence_penalty후보와일치했다. 신규실사용량/청구액NULL,기존600추정+230884예약=노출231484micro<=500000. 원본6/config/source101불변·gate차단·Docker잔존0을대조했다. 품질/성공성능/운영NOT_TESTED. [명령·raw·독립대조](autonomous-ax/M2_CONTINUATION_IMPLEMENTATION.md)
+
+## 2026-12-13 Responses 호환성 후속 회귀
+
+`1b163d8` 위 후보의6개 관련 스위트 **60/60 PASS·실패/오류/스킵0**, source manifest3파일·기존 승인 증거6파일·V12–V14/fixture 불변을 PM이 원시 결과로 대조했다. 초기 개발 실행59/60의 fixture ID 오기 실패는 별도 보존했다. 독립 검수 LOCAL_SCOPE PASS이며, 실제 provider 재평가는 NOT_TESTED·실행 gate BLOCKED·추가 유료0이다. 명령/종료 코드/원시 근거와 검수 결과는 [후속 원본](autonomous-ax/M2_RESPONSE_COMPATIBILITY.md)에 관리한다.
+
+## 2026-12-13 M2 실제 API·합성 MySQL 평가
+
+- **PASS — 로컬 안전성:** 최종54/54·실패/오류/스킵0, 소스동일M1/접수26은직전78/78근거재사용. 최초6건FAIL→1차R1/R5잔여→2차local paid-readiness PASS. 실행manifest291파일을동결했다.
+- **PASS — 실제 fixture/안전 실행:** one-time prepare/run 각각종료0. 전체20case·동일snapshot·추가집계0·차단4requests/read0·16정산·hold/debt0을확인했다.
+- **FAIL / BLOCKED — 실제 연동:** 유효16개모두 `MODEL_RESPONSE_FIELDS`, 도구읽기/결과0. 통과4는사전차단뿐이며모델정확도4/20으로보고하지않는다. 실제어떤미지원키였는지는원문미보관으로미확정이다.
+- **NOT_TESTED:** 모델인자/업무정확도·성공workflow성능/절감률·운영승격. 에러응답시간이나CLI0을품질PASS로승격하지않았다.
+- **실측 usage / 환산:** input2928/output600, cache/write/reasoning0. 공식단가원값USD0.0005928, 요청별micro-USD올림원장USD0.000600. provider청구서금액NULL. 사용자누적상한USD0.50이내,추가유료호출0·실행코드불변·컨테이너잔존0.
+
+명령·원시JUnit/20개행·원장/독립검수는 [M2 실평가 원본](autonomous-ax/M2_LIVE_IMPLEMENTATION.md)에 연결한다. 이미노출된이fixture는후속회귀자료이며새독립품질평가로재사용하지않는다.
+
+## 2026-12-13 Autonomous AX M2 로컬 시험
+
+- **PASS — 실행:** 마지막 수정 타깃36/36(모델unit6·MySQL16·접수migration1·HTTP13), 실패·오류·스킵0. 소스가 같은 기존 문법5·M1 13·구매26·DEMO4·Chat6의54건은 앞선88/88 원시 회귀에서 재사용했다. 과거80/80·88/88 및 마지막36/36을 합산하지 않는다.
+- **PASS — 프런트:** 타입·변경lint·Node6, 기본Next빌드, 합성브라우저22/22·실제HTTP/MySQL/worker/Next1/1. 실제 브라우저와 backend 지원fixture는 같은 흐름이다. 두 새fixture의 정상연동 관측을 독립 모델 품질표본으로 세지 않는다.
+- **PASS — 최종 독립 검수:** 최초R1–R7 FAIL→1차R1/R5 잔여FAIL→마지막2차PASS. 원시JUnit·파일SHA·전용Docker잔존0을대조했고열린필수지적0이다.
+- **BLOCKED/NOT_TESTED:** 실제provider/모델 품질·비용·p95·paired비교, 모델-실DB oracle 직접연결, 운영migration/rollback·장애전환·지속부하·절감률. h11품질FAIL·운영보류 유지.
+
+명령·분모·초기 실패·변경별 근거는 [M2 원본](autonomous-ax/M2_IMPLEMENTATION.md), 독립 판정은 [검수 원본](autonomous-ax/M2_REVIEW.md)에 관리한다.
+
+## 2026-12-13 Autonomous AX M1 구현·격리 검증
+
+- **PASS:** 최종 백엔드50/50(AX MySQL13·실 브라우저 지원1·기존 구매/Chat36), 실패·오류·스킵0. 물리 구매 SQL2개와 공유2슬롯의 drain, 별도 JVM 종료137→새 JVM 종료0·checkpoint 재사용, 인가·중복·실패 경계를 확인했다.
+- **PASS:** 합성 Playwright10/10·실제 HTTP→MySQL→worker→Next1/1, 프런트 타입/변경lint/Node6·기본 Next build. 실제 브라우저와 backend fixture는 같은 흐름이다.
+- **PASS:** 별도 Reviewer의 최초 FAIL5건을1차 재작업 후 종결했다. 초기 JVM 하네스 실패와 과거 실행도 보존한다.
+- **NOT_TESTED:** 운영 migration/rollback·네트워크 분할/DB failover·지속부하 p50/p95. 전체 저장소 테스트를 전부 실행했다는 의미가 아니다. 기존 h11 품질 FAIL·운영 보류 유지.
+
+명령·분모·실행 로그·manifest·미검증 환경은 [M1 검증 원본](autonomous-ax/M1_IMPLEMENTATION.md#실제-검증-결과), 독립 판정은 [구현 검수](autonomous-ax/M1_REVIEW.md)에 한 번 기록한다. 아래 설계 정적 검수의 NOT_TESTED는 설계 단계 당시의 기록이다.
+
+## Autonomous AX 설계 정적 검수
+
+- **PASS — 문서/설계:** 기준 `05b2a25`, 설계 v3 SHA256 `8b0fd093cd5bdc991f86b1f0998fc569dd5ea7057fd1a894b640bd523e6bec00`. Inspector의 코드·과거 근거 조사, Architect의17절·Mermaid4·JSON3·도구8·세 업무별8시나리오 정적 검사, 별도 Reviewer의 R1–R6 반례 대조와17항목 최종 coverage를 확인했다. 검수자의 정적 명령 종료0이며 수정2회 후 설계 PASS다.
+- **NOT_TESTED:** 실제 앱·SQL·모델·GPU·예산 경쟁·복구·보안·부하·운영 검증 및 도식 렌더링. 실행 순서를 이용한 설계 반례 검수는 실제 장애 시험이 아니다. 제안 수치·비용/절감 효과를 실측값으로 보고하지 않는다.
+- 기존 h11의 음성 오출처6/12 품질 FAIL·운영 보류는 유효하다. 신규 검색 품질 평가나 운영 확인을 재실행하지 않았다.
+
+정적 명령·수정 인수 기준·미해결 가정은 [독립 검수 원본](autonomous-ax/REVIEW.md), 구현 단계별 완료 조건은 [상세 설계](autonomous-ax/DESIGN.md)를 따른다.
+
 ## 2026-12-08 h11 보완·신규 독립 평가 (12월 12일 문서 반영)
 
 - **PASS — 구현 검증:** 기준 `9f125a1` 위 미커밋 후보. 당시 bootJar와 검색 관련3개 테스트 클래스17건, 기본 꺼짐·verify 명시 활성화·prod 및 verify+prod 차단을 확인했다. 별도 Reviewer가 코드·입력/후보 해시와 결과를 대조했다.

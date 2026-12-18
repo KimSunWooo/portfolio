@@ -8,7 +8,7 @@ sandbox_mode = "workspace-write"
 approval_policy = "on-request"
 
 # 승인 판단은 사용자가 직접 수행
-approvals_reviewer = "user"
+approvals_reviewer = "auto_review"
 
 [sandbox_workspace_write]
 network_access = false

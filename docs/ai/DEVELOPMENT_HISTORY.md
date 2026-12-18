@@ -1,5 +1,41 @@
 # 개발 이력
 
+## 2026-12-14 AX 개발 이슈 TECH 게시
+
+사용자명시요청으로기존42본문중복대조·독립초안검수후4편을인증API로등록했다. Responses호환/UNKNOWN미정산은진행중,클래스패스입력/키후재빌드는격리해결로분리했다. ID45–48·목록46건·공개재조회동일성을확인하고신규4원문과46문서해시를저장했다. [원인별게시·검증·평가분리](autonomous-ax/TROUBLESHOOTING_PUBLICATION.md)
+
+## 2026-12-14 클래스패스 입력 검증 후속
+
+키 전달 뒤 재빌드하던 경계를 제거하고 검증한15개 Flyway출력의digest를무키start→Python키공급전→실행JVM에인계했다. 변경영향31/31·모의25/25, 실제run명령dry-run과재빌드없는M1 local1/1을확인했고 독립재작업1/2 LOCAL_SCOPE PASS다. 실제prepare/키인계/유료POST0이며 기존UNKNOWN전액예약·누적0.50달러한도를보존한다. 이전2/2BLOCKED검수는별도역사로유지한다. [최종변경·명령·원시근거·한계](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md) · [독립검수](autonomous-ax/M2_CLASSPATH_INPUT_REVIEW.md)
+
+## 2026-12-13 metadata 복구 재개와 최종 검수 보류
+
+사용자1b163d8 위 기존작업을보존했다. metadata4파일의로컬27건·독립47단언PASS후 보수예산복구의113건·최종116건회귀와래퍼16건모의를검증했다. 초도금융FAIL5→1차FAIL2→마지막필수1건잔존으로BLOCKED다. main Flyway입력과원시완료증거는보완했지만 test클래스패스 추가입력검사계약이남았다. 새실제prepare/키읽기/POST0, 과거UNKNOWN230884예약·600추정·17POST보존, commit/push/배포없음. [실행·변경·후속](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md)
+
+## 2026-12-13 예산 연속 구현과 첫 실제 스모크 중단
+
+사용자1b163d8 위에서 원본6파일을 보존하는 단일 후속 claim·단조 진행 표식·실행 자료/원본101개 재검사를 구현했다. 초도4건FAIL→1차 source 경계 잔여→마지막2차87/87·독립안전성PASS 후 실제1POST를 실행했다. 숫자형 metadata 거부로 도구0·후속7미실행, UNKNOWN예약230884micro와과거600추정을보존했다. 정확한청구액은미확인이다. 추가송신·코드수정·commit/push/배포없이BLOCKED로종료했다. [원본](autonomous-ax/M2_CONTINUATION_IMPLEMENTATION.md)
+
+## 2026-12-13 Responses 호환성 후속 수정
+
+사용자가 저장한 `1b163d8` 후 재개했다. 응답의 미확인 null 속성을 제한적으로 허용하고 값이 있는 미분류 속성·청구는 보류한다. 구조 로그는 키 해시·자료형만 남긴다. 로컬60/60 PASS, 독립 검수 LOCAL_SCOPE PASS이다. 초기 fixture ID 오기1건의 실패와 최종 성공을 별도 보존했다. 실제 API 재호출·운영 변경·commit/push는 없으며 실제 문제 해결은 미확정이다. [변경 파일·명령·한계](autonomous-ax/M2_RESPONSE_COMPATIBILITY.md)
+
+## 2026-12-13 M2 실어댑터·합성 데이터 실평가
+
+사용자 커밋 `a9b9dc7` 후 실제 Responses어댑터·파일witness/비용대사·M1snapshot브리지와20개paired평가를추가했다. 두번의보완후local54건·동일소스26회귀와독립유료진입검수를통과했다. 사용자승인USD0.50으로실제16요청을실행했으나최상위응답필드호환성거절로도구실행0·연동FAIL이었다. 토큰2928/600·원장추정USD0.000600·미결0, baseline20/20과차단4/4는유지했다. 추가코드수정/송신은BLOCKED로중단하고원시결과를보존했다. 이번작업의commit/push/배포는없다. [원본](autonomous-ax/M2_LIVE_IMPLEMENTATION.md) · [검수](autonomous-ax/M2_LIVE_REVIEW.md)
+
+## 2026-12-13 Autonomous AX M2 로컬 구현
+
+사용자 진행·재개 승인으로 기존M1을 보존하고 자연어 접수/보완/확인과 V13, 합성 모델 포트/strict 도구 제안·MySQL 예산 원장 V14, 관리자 접수 화면을 추가했다. 최초검수7건과 1차잔여2건을 최대2회 정책 안에서 보완했다. 실행 최종36·재사용54·브라우저22·실연동1·기본빌드를 확인했고 최종 독립 재검수는 PASS다. 실제 모델·운영은미적용이며 branch `feat/autonomous-ax-m1`, 기준 `bde6715` 위 미커밋 변경이다. [구현/검증](autonomous-ax/M2_IMPLEMENTATION.md) · [검수 이력](autonomous-ax/M2_REVIEW.md)
+
+## 2026-12-13 Autonomous AX M1 구현·1차 재작업
+
+설계v3를 바탕으로 고정 매출 보고·MySQL 원장/비동기 실행/checkpoint·관리자 UI를 구현했다. 사용자가 WIP를 `feat/autonomous-ax-m1`의 `bde6715`에 저장한 뒤 재개했으며, 그 위 미커밋 재작업으로 조회 drain·서명 커서·일시 DB503·UI 원 명령 보존·subsecond 기한을 보완했다. 최종 backend50/50·합성 browser10/10·실 연동1/1·Next build와 독립 재검수 PASS를 확인했다. 이 작업에서 commit/push/운영 배포는 하지 않았다. [변경 및 검증](autonomous-ax/M1_IMPLEMENTATION.md) · [검수 FAIL→PASS 이력](autonomous-ax/M1_REVIEW.md)
+
+## Autonomous AX 현행 분석·상세 설계
+
+기준 `05b2a25` 위 문서 작업이다. 기존 구매·상품·발주·AI·인가·인프라·Codex 실행기를 조사하고 17종 설계 산출물, 도식4개, 도구8종, 세 업무별8개 시나리오와 단계별 인수 기준을 작성했다. v1 FAIL(R1–R5)→1차 보완 v2 FAIL(R6)→2차 보완 v3 PASS의 독립 검수 이력을 보존했다. 사용량 제한으로 중단한 R6의 저장본을 재개해 확인했으며 기능 구현·테스트 실행·운영 변경·설치는 하지 않았다. [현행 분석](autonomous-ax/AS_IS.md) · [설계](autonomous-ax/DESIGN.md) · [검수](autonomous-ax/REVIEW.md)
+
 ## 2026-12-08 h11 회귀 보완·독립 평가 (12월 12일 기록 반영)
 
 `9f125a1` 위 미커밋 작업에서 검증된 전체 벡터 후보와 ID가 일치하는 약한 키워드 후보를 보존하도록 verify 전용 옵션을 구현했다. 벡터 상위3/RRF는 유지하며 h11 정답303을2위로 복구했다. 관련17개 테스트와 독립 코드 검수는 PASS다. 별도 작성·사전 검수·동결한 신규60문항은 음성 오출처6/12로 품질 FAIL이어서 운영 도입을 보류했다. 후보/평가 세트를 결과에 맞춰 다시 조정하지 않았다. 오늘 작업은 결과 문서 반영이며 재실행·커밋·배포는 포함하지 않는다. [근거와 후속](hybrid-h11-independent-evaluation.md)

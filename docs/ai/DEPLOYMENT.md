@@ -1,5 +1,21 @@
 # 배포와 복구
 
+## www 접속 시 로그인·게시판 CORS 차단 복구
+
+`2026-12-14T12:11:13+09:00` 운영 확인. `www.swportfolioservices.com` 페이지가 `swportfolioservices.com` API를 호출했다. 로그인 OPTIONS는 `www` Origin에서 HTTP 403 및 허용 헤더 누락, 대표 Origin에서 HTTP 200이었다. 백엔드 재시작은 0이고 대표 주소의 상품·게시판·이력 API는 HTTP 200이었다.
+
+`frontend/next.config.ts`에 정확한 `www` 호스트를 대표 HTTPS 주소로 보내는 임시 307 규칙을 추가했다. 경로·쿼리를 보존하는 규칙이다. 운영 Dockerfile 빌드, 독립 검수, 로컬 컨테이너의 3개 경로 × 3개 Host 비교를 통과했다. 카드 패치를 포함한 최종 diff SHA-256은 `414458615a70fe5bfcd1ad1446dfb6fce1f1fbe89c0d3d36afb6119a5baaad8c`이다.
+
+프런트 `88af63366ca5`를 이미지 `sha256:56deb97ca9d757899a4f4557d1e08a929124d3e4b5489ff2596b85c9ec2af586`으로 단독 교체했다. 직전 프런트는 `portfolio-frontend-before-canonical-www`으로 보존했다. 기존 Green 백엔드와 Redis의 ID가 유지됐다. 운영 Chromium에서 www 로그인 경로·next 쿼리, 게시판 HTTP 200 및 글 표시, 홈 해시·카드 2개, API 네트워크 오류 0을 확인했다. 빈 로그인 요청 400과 토큰 없는 갱신 요청 401은 서버 응답 확인용이며 실제 계정 로그인은 테스트하지 않았다. 소스는 기존 프런트 교체 작업 트리 및 `tmp/work-comparisons/selected-work-frontend-release/cards-and-www.patch`에 보존한다.
+
+## Selected Work 카드 복원 · 운영 프런트 단독 교체
+
+- 확인 시각 `2026-12-14T12:02:01+09:00`. 사용자 요청으로 [운영 홈](https://swportfolioservices.com/#projects)의 `Trouble Shooting`과 `E-Commerce Demo` 카드를 복원했다. 이전 프런트의 기준 `05b2a25230da2449968e5c68261182541900caee`에 `frontend/src/app/page.tsx` 패치만 적용했다. 패치 SHA-256 `2a78888382168d2c83ea2b00b8764b4ad6ffd1d733b525a1fb76f6f0a8c9daf2`. CMS 프로젝트 목록은 기존 조회 경로를 사용한다.
+- 배포 이미지 `portfolio-frontend:05b2a25-selected-work-2a78888`, ID `sha256:b63772a30a1c1b255c0c27b46e2cd0c8d4dbe79cd3afaef4e46d4caaed14f70c`, 프런트 컨테이너 `f48a259e2e1b`. 기존 배포 잠금 아래 포트 3000의 프런트만 교체했다. Green 백엔드 `458be7814f5b`, Redis `fbd82922ee3a`의 컨테이너 ID를 전후 대조했다. Nginx와 DB에는 변경을 가하지 않았다.
+- 검증 PASS. 운영 Dockerfile 빌드와 홈 단위 2/2, 로컬과 운영 Chromium의 1440px 2열·390px 1열·카드 링크·키보드 포커스, HTTPS 홈 및 공개 상품 API를 확인했다. 독립 정적 검수에서 제안된 서비스 데모 탐색 랜드마크를 복원했다.
+- 기존 프런트 컨테이너는 `portfolio-frontend-before-selected-work-2a78888` 이름으로 보존했다. 런타임 공개·내부 API 변수는 기존 값을 사용했고, 프런트 소스에서 참조하지 않는 서버용 설정은 새 컨테이너에 전달하지 않았다.
+- 소스와 배포 근거는 `tmp/selected-work-hotfix` 및 `tmp/work-comparisons/selected-work-frontend-release/`에 보존한다. 이번 배포는 기존 main에 반영되지 않은 프런트 단독 교체다. 같은 main으로 일반 CI/CD 재배포 시 카드 패치가 빠질 수 있다.
+
 ## 2026-12-04 CMS 랜딩 개편 운영 배포
 
 - 승인: 사용자의 ‘커밋 및 배포’ 요청에 따라 대상 main SHA·자동 배포 경로·서비스 영향·복구 기준을 안내한 뒤 실행했다.

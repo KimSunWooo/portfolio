@@ -1,0 +1,445 @@
+M2 classpath input validation: local runner source archive
+
+이 자료는 Git에서 제외한 로컬 실행기 2개의 검수 당시 바이트를 UTF-8 TXT로 보존한다. 실제 .env, 키, 실행 승인, 원장, 발급 자료는 포함하지 않는다. 원래 저장 위치로 복원할 때 FILE 구분선 다음 내용만 사용하고 아래 SHA-256과 대조한다. source manifest의 원본 경로를 유지해야 하며 archive 자체를 실행기로 사용하지 않는다. 실제 유료 실행에는 별도의 검수된 발급·시작 절차가 필요하다.
+
+Candidate manifest SHA-256: 7f200137963397b79eaeb62a6d57150cc2b5c42e30ad0a1e0055526011dcd2af
+
+
+========================================================================
+FILE: tmp/work-comparisons/2026-12-13-ax-metadata-recovery/recovery.py
+SHA256: 6654ee35e7e3bf6a9b32cae76202c92ffa7bacab281f15872d9ee4113f8d29b0
+BEGIN FILE
+#!/usr/bin/env python3
+import argparse
+from contextlib import contextmanager
+from decimal import Decimal
+import fcntl
+import hashlib
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+BACKEND = ROOT / "backend"
+OLD = HERE.parent / "2026-12-13-autonomous-ax-m2-live-evaluation"
+CHILD = OLD / "live-journal.json.continuation-journal.json"
+PINS = BACKEND / "src/test/resources/ax/m2-metadata-recovery/ancestors.sha256"
+PINS_SHA = "21992691c76e69bb621d1db9479996a111e349e28886739af760a58912099f0b"
+BUNDLE = HERE / "recovery-bundle.json"
+GATE = HERE / "recovery-gate.json"
+SPEC = HERE / "recovery-spec.json"
+LEASE = HERE / "recovery-permit.lock"
+START = CHILD.with_name(CHILD.name + ".recovery-started")
+CLAIM = CHILD.with_name(CHILD.name + ".recovery-claim")
+TEST_CLASS = "com.project.backend_api.ax.AxMetadataRecoveryLiveEvaluationTest"
+TEST_METHODS = {"prepare": "prepareSingleIssuanceWithoutCredentialsOrTransport", "start": "consumeStartWithoutCredentialsOrTransport",
+                "run": "runOrderedSyntheticEvaluation"}
+FIXTURE_OUTPUT_ENV = "AX_M2_RECOVERY_FIXTURE_OUTPUT_SHA256"
+BUILD_TASKS = ("compileJava", "processResources", "compileTestJava", "processTestResources")
+MIGRATIONS = "db/migration"
+SCHEMA = "db/schema/current-schema.sql"
+JAVA_MIGRATIONS = f"backend/src/main/java/{MIGRATIONS}"
+SQL_MIGRATIONS = f"backend/src/main/resources/{MIGRATIONS}"
+MIGRATION_FILES = {
+    JAVA_MIGRATIONS: {
+        "V2__AddCartItemColor.java", "V3__AddUserSessionEpoch.java", "V4__CreateCurrentSchemaWhenEmpty.java",
+    },
+    SQL_MIGRATIONS: {
+        "V1__cart_sync_requests.sql", "V5__messaging_and_purchase_analytics.sql", "V6__purchase_orders.sql",
+        "V7__purchase_bulk_demo.sql", "V8__demo_role.sql", "V9__demo_orders.sql", "V10__project_revisions.sql",
+        "V11__test_payment_claims.sql", "V12__ax_sales_m1.sql", "V13__ax_intake_m2.sql", "V14__ax_model_experiment.sql",
+    },
+}
+CURRENT_SCHEMA = f"backend/src/main/resources/{SCHEMA}"
+
+
+def require(condition):
+    if not condition:
+        raise ValueError("RECOVERY_PREFLIGHT_REJECTED")
+
+
+def read(path, limit=2_000_000):
+    require(path.parent == path.parent.resolve())
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as field:
+        require(stat.S_ISREG(os.fstat(field.fileno()).st_mode))
+        data = field.read(limit + 1)
+    require(0 < len(data) <= limit)
+    return data
+
+
+def bound(path, digest):
+    require(re.fullmatch(r"[a-f0-9]{64}", digest or "") is not None)
+    data = read(path)
+    require(hashlib.sha256(data).hexdigest() == digest)
+    return data
+
+
+def unique(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result)
+        result[key] = value
+    return result
+
+
+def parse(data):
+    return json.loads(data, object_pairs_hook=unique, parse_float=Decimal, parse_constant=reject_constant)
+
+
+def reject_constant(_):
+    raise ValueError("RECOVERY_JSON_NUMBER")
+
+
+def require_price(price, expires):
+    rates = {"inputNanoUsdPerToken": 100, "outputNanoUsdPerToken": 500, "cachedInputNanoUsdPerToken": 10,
+             "cacheWrite30mNanoUsdPerToken": 125, "longContextThreshold": 272000}
+    require(price["validUntil"] == expires
+            and all(type(price[key]) is int and price[key] == value for key, value in rates.items()))
+    for key, value in (("longContextInputMultiplier", "2"), ("longContextOutputMultiplier", "1.5")):
+        require(type(price[key]) in (int, Decimal) and price[key] == Decimal(value))
+
+
+def checksums(data):
+    data = data.decode("ascii")
+    require(data.endswith("\n") and "\r" not in data)
+    files = {}
+    for line in data.splitlines():
+        match = re.fullmatch(r"([a-f0-9]{64})  ([A-Za-z0-9][A-Za-z0-9._/-]+)", line)
+        require(match is not None)
+        digest, path = match.groups()
+        require(path not in files and ".." not in Path(path).parts and str(Path(path)) == path)
+        files[path] = digest
+    return files
+
+
+def source_paths(old_sources):
+    test = "backend/src/test/java/com/project/backend_api/ax/"
+    additions = {test + name for name in (
+        "model/AxMetadataRecovery.java", "model/AxMetadataRecoveryEvidence.java", "model/AxMetadataRecoveryTest.java",
+        "model/AxMetadataRecoveryMySqlTest.java", "AxMetadataRecoveryLiveEvaluationTest.java")}
+    additions.update(str(path.relative_to(ROOT)) for path in (PINS, HERE / "recovery.py", HERE / "supply-key-and-run.py"))
+    additions.update(f"{directory}/{name}" for directory, files in MIGRATION_FILES.items() for name in files)
+    additions.add(CURRENT_SCHEMA)
+    return old_sources.keys() | additions
+
+
+def verify_sources(sources):
+    for directory, files in MIGRATION_FILES.items():
+        verify_migration_directory(ROOT / directory, files)
+    reject_test_migrations(BACKEND / "src/test/java", BACKEND / "src/test/resources")
+    for name, digest in sources.items():
+        bound(ROOT / name, digest)
+
+
+def verify_migration_directory(path, files):
+    require(path == path.resolve() and {entry.name for entry in path.iterdir()} == files)
+
+
+def reject_test_migrations(*test_roots):
+    for root in test_roots:
+        require(not os.path.lexists(root / MIGRATIONS) and not os.path.lexists(root / SCHEMA))
+
+
+def verify_build_outputs(sources):
+    # The keyless Gradle start has rebuilt these outputs and checked its Flyway classloader.
+    classes = BACKEND / "build/classes/java/main" / MIGRATIONS
+    resources = BACKEND / "build/resources/main"
+    class_files = {Path(file).with_suffix(".class").name for file in MIGRATION_FILES[JAVA_MIGRATIONS]}
+    verify_migration_directory(classes, class_files)
+    verify_migration_directory(resources / MIGRATIONS, MIGRATION_FILES[SQL_MIGRATIONS])
+    hashes = {f"{MIGRATIONS}/{name}": hashlib.sha256(read(classes / name, 262_144)).hexdigest() for name in class_files}
+    for name in MIGRATION_FILES[SQL_MIGRATIONS]:
+        digest = sources[f"{SQL_MIGRATIONS}/{name}"]
+        bound(resources / MIGRATIONS / name, digest)
+        hashes[f"{MIGRATIONS}/{name}"] = digest
+    schema_digest = sources[CURRENT_SCHEMA]
+    bound(resources / SCHEMA, schema_digest)
+    hashes[SCHEMA] = schema_digest
+    reject_test_migrations(BACKEND / "build/classes/java/test", BACKEND / "build/resources/test")
+    manifest = "".join(f"{hashes[name]}  {name}\n" for name in sorted(hashes))
+    return hashlib.sha256(manifest.encode("ascii")).hexdigest()
+
+
+def preflight(mode, spec_digest, bundle_digest, gate_digest, fixture_output_sha=None):
+    pins = checksums(bound(PINS, PINS_SHA))
+    for name, digest in pins.items():
+        bound(ROOT / name, digest)
+    spec = parse(bound(SPEC, spec_digest))
+    bundle = parse(bound(BUNDLE, bundle_digest))
+    gate = parse(bound(GATE, gate_digest))
+    require(gate == {"schemaVersion": 1, "status": "PASS", "additionalPaidRequestsAllowed": True,
+                     "specSha256": spec_digest, "bundleSha256": bundle_digest})
+    require(bundle["specSha256"] == spec_digest and spec["schemaVersion"] == 1
+            and spec["caseIds"] == [f"holdout-{i:02d}" for i in range(1, 8)])
+    require(spec["priorExposure"] == dict(calls=17, inputTokens=924928, outputTokens=1112, micros=231484)
+            and spec["recoveryCap"] == dict(calls=7, inputTokens=6454000, outputTokens=3584, micros=268516))
+    require(datetime.fromisoformat(spec["issuedAt"]) <= datetime.now(timezone.utc)
+            < datetime.fromisoformat(spec["expiresAt"]) <= datetime.fromisoformat(spec["priceExpiresAt"]))
+    consent = parse(bound(HERE / "recovery-consent.json", bundle["consentSha256"]))
+    price = parse(bound(HERE / "recovery-price.json", bundle["priceSha256"]))
+    require(consent["approved"] is True and consent["productionApproved"] is False
+            and consent["specSha256"] == spec_digest and consent["runId"] == spec["runId"]
+            and consent["approvalId"] == spec["approvalId"] and consent["expiresAt"] == spec["expiresAt"])
+    require_price(price, spec["priceExpiresAt"])
+    require(re.fullmatch(r"docs/ai/autonomous-ax/[A-Za-z0-9_-]+\.md", bundle["reviewPath"]) is not None)
+    bound(ROOT / bundle["reviewPath"], bundle["reviewSha256"])
+    old_sources = checksums(read(HERE.parent / "2026-12-13-ax-budget-continuation/source.sha256"))
+    sources = checksums(bound(HERE / "recovery-source.sha256", bundle["sourceManifestSha256"]))
+    require(len(old_sources) == 101 and len(sources) == 121 and sources.keys() == source_paths(old_sources))
+    verify_sources(sources)
+    if mode == "started":
+        require(verify_build_outputs(sources) == fixture_output_sha)
+    starting = [START, HERE / "recovery-start-fence.json", HERE / "progress"]
+    require(not os.path.lexists(HERE / "recovery-credential-joined.json") and not os.path.lexists(HERE / "holdout-cases.jsonl"))
+    created = [CLAIM, HERE / "recovery-claim-fence.json", HERE / "recovery-issuance.json",
+               HERE / "recovery-approval.json", HERE / "recovery-journal.json", HERE / "recovery-journal.json.lock"]
+    require(mode in ("prepare", "start", "started"))
+    if mode != "started":
+        require(all(not os.path.lexists(path) for path in starting))
+    if mode == "prepare":
+        require(all(not os.path.lexists(path) for path in created))
+    else:
+        require(LEASE.is_file() and not LEASE.is_symlink())
+        require_prepared(spec)
+    return spec
+
+
+def require_prepared(spec):
+    issuance_path = HERE / "recovery-issuance.json"
+    issuance_bytes = read(issuance_path)
+    issuance_sha = hashlib.sha256(issuance_bytes).hexdigest()
+    issued = parse(issuance_bytes)
+    require(set(issued) == {"approvalSha256", "issuanceId", "lockId", "generation", "checksum", "witnessSha256", "claimSha256"}
+            and type(issued["generation"]) is int and issued["generation"] == 0)
+    claim = parse(bound(CLAIM, issued["claimSha256"]))
+    bound(HERE / "recovery-claim-fence.json", issued["claimSha256"])
+    require(claim["runId"] == spec["runId"] and claim["approvalId"] == spec["approvalId"]
+            and claim["recoveryCap"] == spec["recoveryCap"] and claim["priorExposure"] == spec["priorExposure"])
+    approval = parse(bound(HERE / "recovery-approval.json", issued["approvalSha256"]))
+    require(approval["runId"] == spec["runId"] and approval["approvalId"] == spec["approvalId"]
+            and approval["issuanceId"] == issued["issuanceId"] and approval["journal"] == str(HERE / "recovery-journal.json")
+            and approval["endpoint"] == spec["endpoint"] and approval["mode"] == "UNVERIFIED")
+    for key, scope in (("maxCalls", "calls"), ("maxInput", "inputTokens"), ("maxOutput", "outputTokens"), ("maxMicros", "micros")):
+        require(approval[key] == spec["recoveryCap"][scope])
+    journal = parse(read(HERE / "recovery-journal.json"))
+    require(journal["checksum"] == issued["checksum"] == hashlib.sha256(journal["content"].encode()).hexdigest())
+    state = parse(journal["content"])
+    require(state["approvalDigest"] == issued["approvalSha256"] and state["lockId"] == issued["lockId"]
+            and state["generation"] == 0 and state["entries"] == {})
+    witness = parse(bound(HERE / "recovery-journal.json.lock", issued["witnessSha256"]))
+    require(witness == {"lockId": issued["lockId"], "generation": 0, "checksum": issued["checksum"]})
+    return issued, issuance_sha
+
+
+def confirm_start(spec, handoff):
+    issued, issuance_sha = require_prepared(spec)
+    marker = read(START)
+    bound(HERE / "recovery-start-fence.json", hashlib.sha256(marker).hexdigest())
+    bound(HERE / "progress" / "initial.json", issuance_sha)
+    require(parse(marker) == {"claimSha256": issued["claimSha256"], "issuanceSha256": issuance_sha,
+                              "runId": spec["runId"], "lockId": issued["lockId"],
+                              "handoffSha256": hashlib.sha256(("metadata-recovery-handoff|" + handoff).encode()).hexdigest()})
+
+
+@contextmanager
+def permit_lock(create=False):
+    require(LEASE.parent == LEASE.parent.resolve())
+    flags = os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK | (os.O_CREAT if create else 0)
+    with os.fdopen(os.open(LEASE, flags, 0o600), "r+b") as lease:
+        attributes = os.fstat(lease.fileno())
+        require(stat.S_ISREG(attributes.st_mode) and attributes.st_nlink == 1)
+        fcntl.lockf(lease, fcntl.LOCK_EX)
+        yield
+
+
+def close_gate(spec, bundle, status):
+    with permit_lock(create=True):
+        old = parse(read(GATE))
+        require(old["specSha256"] == spec and old["bundleSha256"] == bundle)
+        if old.get("additionalPaidRequestsAllowed") is False:
+            return
+        pending = HERE / "recovery-gate-closed.pending"
+        data = dict(schemaVersion=1, status=status, additionalPaidRequestsAllowed=False,
+                    specSha256=spec, bundleSha256=bundle)
+        with pending.open("x", encoding="utf-8") as output:
+            json.dump(data, output, sort_keys=True)
+            output.write("\n")
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(pending, GATE)
+        directory = os.open(HERE, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+
+
+def verify_junit(mode):
+    raw = read(BACKEND / "build/test-results/test" / f"TEST-{TEST_CLASS}.xml")
+    with (HERE / f"recovery-{mode}-junit.xml").open("xb") as output:
+        output.write(raw)
+    root = ET.fromstring(raw)
+    executed = [case for case in root.findall("testcase") if case.find("skipped") is None]
+    require(len(executed) == 1 and executed[0].get("name") == TEST_METHODS[mode] + "()"
+            and executed[0].find("failure") is None and executed[0].find("error") is None)
+    fixture_output_sha = None
+    if mode == "start":
+        stdout = "\n".join(node.text or "" for node in root.iter("system-out"))
+        digests = re.findall(r"^recovery-fixture-output-sha256=([a-f0-9]{64})$", stdout, re.MULTILINE)
+        require(len(digests) == 1)
+        fixture_output_sha = digests[0]
+    return hashlib.sha256(raw).hexdigest(), fixture_output_sha
+
+
+def command(mode):
+    cmd = ["./gradlew", "test", "--offline", "--no-daemon", "--console=plain", "--tests",
+           f"{TEST_CLASS}.{TEST_METHODS[mode]}"]
+    if mode == "run":
+        # Run only the test action against the exact outputs built by the keyless start.
+        cmd.append("--rerun")
+        for task in BUILD_TASKS:
+            cmd.extend(["-x", task])
+    else:
+        cmd.append("--rerun-tasks")
+    return cmd
+
+
+def invoke(mode, args, handoff=None, credential=None, fixture_output_sha=None):
+    require(mode in TEST_METHODS and (mode == "run") == bool(credential) and (mode == "prepare") == (handoff is None))
+    environment = {name: os.environ[name] for name in os.environ
+                   if name not in {"OPENAI_API_KEY", "AX_M2_RECOVERY_HANDOFF", FIXTURE_OUTPUT_ENV}}
+    if mode == "run":
+        preflight("started", args.spec_sha256, args.bundle_sha256, args.gate_sha256, fixture_output_sha)
+        environment["OPENAI_API_KEY"] = credential
+        environment[FIXTURE_OUTPUT_ENV] = fixture_output_sha
+    if handoff is not None:
+        environment["AX_M2_RECOVERY_HANDOFF"] = handoff
+    environment.update(AX_M2_RECOVERY_MODE=mode, AX_M2_RECOVERY_SPEC_SHA256=args.spec_sha256,
+                       AX_M2_RECOVERY_BUNDLE_SHA256=args.bundle_sha256, AX_M2_RECOVERY_GATE_SHA256=args.gate_sha256)
+    cmd = command(mode)
+    with (HERE / f"recovery-{mode}.log").open("xb") as log:
+        status = 1
+        gradle_exit = None
+        junit_sha = None
+        try:
+            gradle_exit = subprocess.run(cmd, cwd=BACKEND, env=environment, stdout=log, stderr=subprocess.STDOUT).returncode
+            junit_sha, attested_output_sha = verify_junit(mode)
+            if mode == "start":
+                fixture_output_sha = attested_output_sha
+            for name, digest in checksums(bound(PINS, PINS_SHA)).items():
+                bound(ROOT / name, digest)
+            if mode == "prepare":
+                require(not os.path.lexists(START) and parse(read(HERE / "recovery-issuance.json"))["generation"] == 0)
+            elif mode == "run":
+                result = parse(read(HERE / "recovery-result.json"))
+                require(result["status"] == "PASS" and result["newProviderRequests"] == 7)
+            status = gradle_exit
+            return status, fixture_output_sha
+        finally:
+            with (HERE / f"recovery-{mode}-wrapper.json").open("x", encoding="utf-8") as output:
+                json.dump(dict(command=cmd, gradleExit=gradle_exit, wrapperExit=status, junitSha256=junit_sha,
+                               fixtureOutputSha256=fixture_output_sha), output)
+                output.write("\n")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mode", choices=("preflight-prepare", "preflight-run", "prepare", "close"))
+    ap.add_argument("--spec-sha256", required=True)
+    ap.add_argument("--bundle-sha256", required=True)
+    ap.add_argument("--gate-sha256", required=True)
+    args = ap.parse_args()
+    if args.mode == "close":
+        close_gate(args.spec_sha256, args.bundle_sha256, "BLOCKED")
+        return 0
+    mode = "start" if args.mode == "preflight-run" else "prepare"
+    preflight(mode, args.spec_sha256, args.bundle_sha256, args.gate_sha256)
+    if args.mode.startswith("preflight-"):
+        print("PASS recovery preflight")
+        return 0
+    return invoke("prepare", args)[0]
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, KeyError, TypeError, ET.ParseError):
+        sys.exit("BLOCKED recovery runner")
+END FILE
+
+
+========================================================================
+FILE: tmp/work-comparisons/2026-12-13-ax-metadata-recovery/supply-key-and-run.py
+SHA256: d35959c65cabdf1bddf1039cd4d0218204171cbdf47557be0e0c98ec9bb3ac21
+BEGIN FILE
+#!/usr/bin/env python3
+import argparse
+import os
+import re
+import secrets
+import stat
+import sys
+
+from recovery import ROOT, close_gate, confirm_start, invoke, permit_lock, preflight, require
+
+
+def local_key():
+    path = ROOT / ".env"
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "r", encoding="utf-8") as file:
+        require(stat.S_ISREG(os.fstat(file.fileno()).st_mode) and os.fstat(file.fileno()).st_size <= 262_144)
+        matches = []
+        for line in file:
+            match = re.fullmatch(r"OPENAI_API_KEY=(?:\"([^\"\r\n]+)\"|'([^'\r\n]+)'|([^\s#'\";]+))[ \t]*", line.rstrip("\r\n"))
+            if match:
+                matches.append(next(value for value in match.groups() if value is not None))
+        require(len(matches) == 1)
+        return matches[0]
+
+
+def authorized_run(args, credential_supplier):
+    digests = (args.spec_sha256, args.bundle_sha256, args.gate_sha256)
+    preflight("start", *digests)
+    handoff = secrets.token_hex(32)
+    # This separate JVM receives only the handoff value. It validates and consumes the fixed start.
+    start_status, fixture_output_sha = invoke("start", args, handoff)
+    require(start_status == 0)
+    status = 1
+    try:
+        with permit_lock():
+            spec = preflight("started", *digests, fixture_output_sha)
+            confirm_start(spec, handoff)
+            credential = credential_supplier()
+            require(bool(credential))
+        status, _ = invoke("run", args, handoff, credential, fixture_output_sha)
+        return status
+    finally:
+        close_gate(args.spec_sha256, args.bundle_sha256, "CLOSED" if status == 0 else "BLOCKED")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--spec-sha256", required=True)
+    ap.add_argument("--bundle-sha256", required=True)
+    ap.add_argument("--gate-sha256", required=True)
+    ap.add_argument("--allow-local-key-fallback", action="store_true")
+    args = ap.parse_args()
+    def credential():
+        key = os.environ.get("OPENAI_API_KEY")
+        return local_key() if not key and args.allow_local_key_fallback else key
+
+    return authorized_run(args, credential)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, KeyError, TypeError):
+        sys.exit("BLOCKED recovery credential handoff")
+END FILE

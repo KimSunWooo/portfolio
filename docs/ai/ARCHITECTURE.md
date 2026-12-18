@@ -1,5 +1,37 @@
 # 아키텍처와 실행 경로
 
+## M2 클래스패스 입력·출력 인계 후속 — 격리 검증만
+
+Python과실제Flyway loader의입력집합을대조하고무키start의출력digest를키공급전과실행JVM에인계한다. key-bearing run은Java컴파일·리소스재생성4작업을제외하여검증한출력을사용한다. 애플리케이션기능과공유DB fixture의기본동작은바꾸지않았다. 격리LOCAL_SCOPE PASS이며 실제공급자연동·권한의OS강제·운영승격과구분한다. [구조·검증·제약](autonomous-ax/M2_CLASSPATH_INPUT_IMPLEMENTATION.md)
+
+## M2 metadata 호환·보수적 복구 후보 — 실제 실행 보류
+
+Responses 수신에서 두 penalty metadata만 정확십진수[-2,2]로 검증한다. 금융 복구 fixture는 기존UNKNOWN을 전액예산노출로 유지한 별도잔여cap, 최종송신/투영허가, 무키단일start→승자credential handoff, 불변완료checkpoint를 사용한다. 정상서비스·RAG·M1고정업무 연결은 유지한다. 로컬116건은통과했으나 test클래스패스의 추가Flyway입력 검증이 미충족하여 실제복구는BLOCKED다. [후보 구조·제한](autonomous-ax/M2_METADATA_RECOVERY_IMPLEMENTATION.md)
+
+## M2 후속 예산의 단일 실행 계보
+
+원본 승인과 원장 등 6개 증거 파일을 보존한다. 부모 잠금·단일 claim·후속 전용 mode와 독립 progress/start 표식을 사용하고, 발급·시작·최종 송신 전에 동결 증거와 원본101개를 검사한다. 같은 승인에서 기존16회/600microUSD를 차감하며 회계 조회는 새 송신 권한과 분리한다. 실제 첫 요청이 UNKNOWN이 되어 다음7회를 중단했다. 정상 서비스·DB migration·운영에는 연결하지 않았다. [구조·한계](autonomous-ax/M2_CONTINUATION_IMPLEMENTATION.md)
+
+## M2 실제 Responses 평가 경로 — 운영 미연결
+
+`1b163d8` 후속 후보는 ResponsesHttp에서 부수 metadata·실행 항목·회계 항목의 검증 경계를 분리한다. 미확인 최상위 null은 허용하고 non-null은 실행/정산을 보류하며, 실제 HTTP 파서가 키 해시/자료형만 최대8개 로그로 남긴다. journal·send gate·M1/정상서비스 연결은 바꾸지 않는다. [로컬 검증과 실제 미검증 경계](autonomous-ax/M2_RESPONSE_COMPATIBILITY.md)
+
+평가 전용 `LiveSalesEvaluation`과 실제M1 checkpoint의 `AxFrozenSalesBridge`를 연결했다. `ResponsesHttp`는 합성목표·공개함수 명세만 고정API로 송신하며 vendor ID/정형인자·동결권한·기한을 검증한다. 승인별 파일witness/원자내구기록과 V14 계정을 함께 사용하고 비용전용대사는 업무읽기와 분리한다. 정상서비스·접수·M1 worker의 모델0·운영VERIFIED빈목록과V12–14는유지했다. 로컬검증후실행한16응답은최상위필드검사에서거절되어현재실연동BLOCKED다. [구현·평가·제한](autonomous-ax/M2_LIVE_IMPLEMENTATION.md)
+
+## Autonomous AX M2 접수와 합성 모델 실험
+
+`/api/admin/ax/goal-intakes`는 결정적 문법의 후보·보완·확인 원장을 관리하며 확인 전에는 업무를 시작하지 않는다. 명시 확인 TX가 기존 M1 생성 helper로 goal/root/감사를 원자적으로 연결한다. V13 접수3테이블과 V14 합성 모델 원장3테이블은 서로 다른 책임이며, 기존 V12는 M2 시작 원문을 보존했다. `ax/model/`의 strict Responses mock·프로필 선택·예산/슬롯·영수증은 합성 실험 경로에만 있고 실제 업무 API/worker에 자동 연결하지 않는다. 실제 provider 및 모델의 실DB oracle 직접 연결은 후속이다. 접수 활성화는 `app.ax.enabled && app.ax.intake-enabled`, 기본 비활성이다. [경계·API·복구·검증](autonomous-ax/M2_IMPLEMENTATION.md)
+
+## Autonomous AX M1 실행 경로
+
+M1은 동일 Spring 앱의 `ax/` 모듈에서 기존 구매 집계를 재사용하는 고정 `SALES_REPORT_V1`이다. `/api/admin/ax/goals` → MySQL 원장 → 비동기 AxWorker → 읽기 스냅샷 → 결정론적 보고서 검증을 수행한다. V12의9테이블, 프로세스 공통2슬롯·fence·물리 조회 세션의 named lock으로 중복·조회 drain을 통제한다. `/admin/ax`는 등록·상태·근거·제어를 제공한다. 기본 `app.ax.enabled=false`, 모델 호출 경로 없음. 구현/복구/권한의 상세와 환경 제한은 [M1 원본](autonomous-ax/M1_IMPLEMENTATION.md)에 있다. 아래의 작업 트리·재귀·모델 구성은 M2 이후 목표 설계이며 구현 경로와 구분한다.
+
+## Autonomous AX 전체 목표 아키텍처 (M2 이후 포함)
+
+기준 `05b2a25`의 [현행 분석](autonomous-ax/AS_IS.md)과 [상세 설계 v3](autonomous-ax/DESIGN.md)를 분리한다. AX 목표 구조는 동일 Spring 애플리케이션의 비동기 워커와 MySQL 상태/작업 트리·형제 DAG·임대·예산 원장을 중심으로 한다. 모델은 제안만 하며 상태 전이·도구 인가·완료 판정은 서버가 통제한다. Redis는 선택적 알림 캐시이고 새 브로커·모델 서버·MCP는 초기 전제가 아니다. [독립 검수](autonomous-ax/REVIEW.md)는 설계에 대한 PASS이며 런타임 검증은 아니다. 아래 기존 운영 경로 기록과 구분하며 이번 설계 작업에서 운영을 재조회하지 않았다.
+
+## 기존 실행 경로
+
 기준 소스와 운영 애플리케이션은 `acfb170`이다. CMS 기반 랜딩과 격리 하이브리드 검증 코드를 포함하며 운영 검색 모드는 keyword다. 표의 Java 경로는 [backend/src/main/java/com/project/backend_api](../../backend/src/main/java/com/project/backend_api), 화면 경로는 [frontend/src](../../frontend/src) 기준이다. 테스트 근거는 [VERIFICATION](VERIFICATION.md)에 있다.
 
 ## 서비스와 데이터
