@@ -1,21 +1,28 @@
-# LLM 기반 업무 자동화 및 이커머스 운영 풀스택 플랫폼
-## 관리자 페이지 아이디/비밀번호 : test@test.com/test147@
+# 커머스 운영 플랫폼과 AI 업무 자동화
 
-> Full-Stack Development · AI Assistant · Performance Optimization · DevOps
+상품 주문·결제부터 구매 분석과 매출 보고까지 구현한 1인 프로젝트입니다. Java 21과 Spring Boot로 API를 개발하고 Next.js로 사용자·관리자 화면을 구성해 AWS에 배포했습니다.
 
-Next.js와 Spring Boot를 기반으로 콘텐츠 관리, 상품·장바구니·주문·결제, 구매 데이터 분석 및 AI 기반 운영 업무 자동화를 구현하고 AWS에 배포한 1인 풀스택 프로젝트입니다.
+[서비스 열기](https://swportfolioservices.com) · [관리자 로그인](https://swportfolioservices.com/login) · [AI Assistant](https://swportfolioservices.com/admin/ai-chat) · [매출 보고 업무](https://swportfolioservices.com/admin/ax)
 
-프런트엔드부터 백엔드 API, 데이터베이스, 캐시, CI/CD 및 운영 인프라까지 직접 설계하고 구현했습니다.
+- **시연용 관리자 아이디** `test@test.com` (비밀번호는 별도 안내)
+- **개발 기간** 2026.08 ~ 진행 중 · **문서 업데이트** 2026.12.18
 
-서비스 개발 및 운영 과정에서 발생하는 데이터 정합성, 인증 상태 관리, 응답 성능, 배포 안정성 문제를 개선했으며, OpenAI API와 서비스 내부 데이터를 연계하여 자연어 기반 트러블슈팅 검색, 구매·재고 분석 및 운영 의사결정을 지원하는 AI Assistant를 구현했습니다.
+## 관리자 기능 시연
 
-검색 정확도 향상을 위한 Vector DB 및 Hybrid Search 비교 실험을 진행하고, 측정 결과를 기반으로 AI 검색 아키텍처를 고도화하고 있습니다.
+로그인 후 확인하려는 업무에 따라 화면을 선택합니다. 매출 보고 시연에는 **시연용 구매 기록(DEMO)** 을 사용합니다.
 
-- **서비스:** https://swportfolioservices.com
-- **GitHub:** https://github.com/KimSunWooo/portfolio
-- **개발 인원:** 1인
-- **개발 기간:** 2026.08 ~ 진행 중
-- **문서 업데이트:** 2026.12.03
+| 화면 | 확인할 내용 |
+|---|---|
+| AI Assistant | “배포 및 인프라 차원에서 발생했던 문제에 대해서 간략하게 정리해줘.”라고 입력하고 답변에 인용된 기술 기록을 확인합니다. |
+| 매출 보고 업무 | 아래 문장을 입력하고 **접수 후보 확인**을 누릅니다. 기간과 출처를 검토하고 업무를 시작한 뒤, 업무 상세에서 집계 결과와 실행 이력을 확인합니다. |
+
+```text
+지난주 시연용 구매 기록의 매출을 알려줘
+```
+
+지난주는 서울 기준 직전 월요일부터 일요일까지입니다. 해당 기간에 주문이 없으면 매출이 0원으로 표시될 수 있습니다. 거래가 있는 예시를 보려면 **보고서 등록**에서 2026-11-01 ~ 2026-11-30과 DEMO를 직접 선택하세요. 2026-12-18 시연 당시 결제 완료 주문 19건, 판매 수량 105개, 판매 금액 2,194,082원이었습니다. 데이터 변경에 따라 결과가 달라질 수 있습니다.
+
+자연어 접수는 현재 매출 보고에 한해 정해진 기간·출처 표현을 인식합니다. 접수가 비활성화되거나 문장이 인식되지 않으면 기간과 출처를 직접 선택할 수 있습니다.
 
 ---
 
@@ -26,6 +33,7 @@ Next.js와 Spring Boot를 기반으로 콘텐츠 관리, 상품·장바구니·�
 - [3. 시스템 아키텍처](#3-시스템-아키텍처)
 - [4. 주요 서비스 기능](#4-주요-서비스-기능)
 - [5. LLM 기반 AI Assistant](#5-llm-기반-ai-assistant)
+  - [매출 보고 실행과 검증](#ax-report)
 - [6. RAG 및 검색 품질 개선](#6-rag-및-검색-품질-개선)
 - [7. 구매 분석 및 발주 의사결정 지원](#7-구매-분석-및-발주-의사결정-지원)
 - [8. 백엔드 핵심 문제 해결](#8-백엔드-핵심-문제-해결)
@@ -51,10 +59,11 @@ Next.js와 Spring Boot를 기반으로 콘텐츠 관리, 상품·장바구니·�
 | 주문·재고 정합성 | 동시 주문 취소 시 중복 재고 복구 방지 |
 | 인증 및 세션 관리 | 동시 토큰 갱신, 로그아웃 경쟁 상태 및 세션 불일치 개선 |
 | LLM 업무 자동화 | 서비스 내부 데이터, 장애 기록 및 GitHub 코드 기반 자연어 질의응답 구현 |
+| 매출 보고 자동화 | 자연어 요청 또는 직접 입력 → 조건 확인 → 구매 집계 → 보고서 생성 및 검증 |
 | AI 대화 영속화 | Redis 기반 관리자별 대화 저장 및 백엔드 다중 인스턴스 간 대화 공유 |
 | LLM 응답 검증 | 격리 환경의 실제 모델 평가 10회 중 10회 검토 기준 충족 |
 | Hybrid Search 실험 | 고정 평가 데이터 기준 Hit@3 86.4% → 95.5% |
-| 테스트 자동화 | 백엔드 회귀 테스트 182건 통과 |
+| 테스트 자동화 | 2026-12-18 CI 백엔드 356건 중 346건 통과, 10건 건너뜀, 실패 0건 |
 | 배포 안정성 | Blue-Green 기반 백엔드 배포, 상태 검사 및 실패 시 이전 버전 복구 |
 
 > 성능 수치는 격리된 테스트 환경에서 측정한 결과입니다.
@@ -71,8 +80,8 @@ Next.js와 Spring Boot를 기반으로 콘텐츠 관리, 상품·장바구니·�
 ![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 
-- Next.js App Router
-- React
+- Next.js 16.3.0 App Router
+- React 19.2.8
 - TypeScript
 - Zustand
 - Server-Side Rendering
@@ -85,7 +94,8 @@ Next.js와 Spring Boot를 기반으로 콘텐츠 관리, 상품·장바구니·�
 ![Spring Security](https://img.shields.io/badge/Spring%20Security-6DB33F?style=flat-square&logo=springsecurity&logoColor=white)
 
 - Java 21
-- Spring Boot
+- Spring Boot 4.1.0
+- Flyway (MySQL 스키마 마이그레이션)
 - Spring Security
 - Spring Data JPA
 - JdbcTemplate
@@ -308,6 +318,7 @@ flowchart TD
 | Purchases | 기간별 구매 집계, 상품별 판매 분석 및 상세 구매 내역 |
 | Order | 판매 이력 기반 발주 필요 수량 산출 및 검토 |
 | AI Chat | 자연어 기반 오류 검색, 운영 데이터 조회 및 코드 분석 |
+| 매출 보고 업무 | 보고서 등록, 자연어 접수 후보 확인, 업무별 상태 및 집계 결과 조회 |
 
 ### 4.3 서비스 화면
 
@@ -491,6 +502,20 @@ flowchart LR
 
 ---
 
+<a id="ax-report"></a>
+
+### 5.8 매출 보고 실행과 검증
+
+AI Assistant는 질의응답을 담당하고, 매출 보고는 별도 업무로 등록해 결과와 이력을 보관합니다. 자연어 입력은 서버가 정해진 문법으로 해석합니다. 후보를 확인하는 단계에서는 구매 집계를 실행하거나 모델을 호출하지 않습니다.
+
+1. **접수** — 기간과 출처를 추출합니다. 조건이 부족하면 보완을 요청하고, 사용자가 확인한 후보로 업무를 생성합니다. 조회 기간은 서울 기준 양끝 날짜를 포함해 최대 31일입니다.
+2. **실행** — 작업자가 구매 데이터를 집계하고 기준 시점의 스냅샷을 저장합니다. 보고서를 생성한 뒤 검증 결과와 상태 변경 이력을 남깁니다.
+3. **재시도** — 응답이 유실되면 같은 요청 키로 재시도합니다. 후보가 변경된 경우 최신 조건을 다시 확인합니다.
+
+[업무 화면](frontend/src/app/admin/ax/page.tsx) · [자연어 접수 화면](frontend/src/app/admin/ax/AxIntakeForm.tsx) · [입력 문법](backend/src/main/java/com/project/backend_api/ax/intake/AxIntakeSyntax.java) · [접수 및 검증 기록](docs/ai/autonomous-ax/M2_IMPLEMENTATION.md)
+
+---
+
 ## 6. RAG 및 검색 품질 개선
 
 ### 6.1 Keyword-based RAG
@@ -639,7 +664,13 @@ flowchart TD
 - 정확한 오류 식별자가 포함된 질문에서는 기존 키워드 검색이 더 안정적이었습니다.
 - 저장된 후보 순위에 식별자 검증과 RRF를 적용한 하이브리드 재현에서는 두 검색 방식의 장점을 함께 확보했습니다.
 - 전체 Hit@3가 86.4%에서 95.5%로 약 9.1%p 향상되었습니다.
-- 근거가 없는 질문에 잘못된 출처를 반환하는 사례를 방지했습니다.
+- 초기 평가에서 근거가 없는 질문 4건에는 잘못된 출처를 반환하지 않았습니다.
+
+#### 후속 독립 평가와 운영 결정
+
+별도 평가에서 증상을 자연어로 설명한 질문의 Hit@3는 키워드 검색 11/24(45.8%), 하이브리드 검색 21/24(87.5%)였습니다. 격리된 검색 API에 10,800회 요청해 모델 생성 시간을 제외한 응답시간도 측정했습니다.
+
+이후 추가 독립 평가에서는 증상 질문 24건 모두 상위 3개 결과에 정답이 있었지만, **근거가 없는 질문 12건 중 6건에서 잘못된 출처**를 제시했습니다. 오출처 허용 기준인 0건을 충족하지 못해 하이브리드 검색의 운영 적용을 보류하고 기존 키워드 검색을 유지했습니다.
 
 #### 현재 검증 범위
 
@@ -652,8 +683,7 @@ flowchart TD
 
 - 운영 애플리케이션에 Qdrant 검색 경로 통합
 - 실시간 색인 갱신 및 원본 정합성 검증
-- Hybrid Search API 종단간 응답시간 측정
-- 독립적인 평가 데이터에서 검색 품질 검증
+- 근거 없는 질문에 대한 출처 제시 차단 및 독립 평가 재검증
 - 운영 환경의 리소스 사용량 및 비용 측정
 
 관련 문서:
@@ -1126,15 +1156,14 @@ Kafka와 RabbitMQ를 선택적으로 활성화할 수 있는 이벤트 기반 �
 
 ### 11.2 주요 검증 결과
 
-2026년 12월 2일 백엔드 전체 회귀 테스트 기준:
+2026년 12월 18일 [GitHub Actions 실행 기록](https://github.com/KimSunWooo/portfolio/actions/runs/50207256930) 기준입니다. [배포 검증 기록](docs/ai/autonomous-ax/MAIN_CICD_REPAIR.md)에 실패 원인과 수정 후 검증 범위를 정리했습니다.
 
-| 항목 | 결과 |
+| 백엔드 테스트 | 건수 |
 |---|---:|
-| 테스트 클래스 | 46개 |
-| 전체 테스트 | 182개 |
-| 실패 | 0개 |
-| 오류 | 0개 |
-| 건너뜀 | 0개 |
+| 전체 | 356 |
+| 통과 | 346 |
+| 실패 | 0 |
+| 건너뜀 | 10 |
 
 Redis 기반 관리자 대화 기능 검증 당시 GitHub Actions 브라우저 테스트 11건도 통과했습니다.
 
@@ -1183,6 +1212,7 @@ portfolio/
 │   │   ├── app/
 │   │   │   ├── admin/
 │   │   │   │   ├── ai-chat/
+│   │   │   │   ├── ax/
 │   │   │   │   ├── order/
 │   │   │   │   └── purchases/
 │   │   ├── components/
@@ -1194,6 +1224,7 @@ portfolio/
 │   ├── src/
 │   │   ├── main/
 │   │   │   ├── java/com/project/backend_api/
+│   │   │   │   ├── ax/
 │   │   │   │   ├── controller/
 │   │   │   │   ├── service/
 │   │   │   │   ├── repository/
@@ -1265,6 +1296,8 @@ docker compose -f compose.verify.yml up -d
 ```
 
 ### 13.4 Backend 실행
+
+`verify` 프로필은 Flyway로 마이그레이션을 적용한 후 JPA로 스키마를 검증합니다. 아래 명령은 격리된 검증용 DB를 대상으로 합니다.
 
 ```bash
 cd backend
@@ -1380,6 +1413,7 @@ Testcontainers 기반 통합 테스트는 Docker 실행 환경이 필요합니�
 | 2026.12.02 | Codex 작업별 설정 및 프로젝트 컨텍스트 구성 | [9476465](https://github.com/KimSunWooo/portfolio/commit/9476465) |
 | 2026.12.03 | 한국어 조사 결합 오류 식별자 검색 개선 | [5f0f7be](https://github.com/KimSunWooo/portfolio/commit/5f0f7be) |
 | 2026.12.03 | Redis AOF 영속 볼륨 적용 | [f718225](https://github.com/KimSunWooo/portfolio/commit/f718225) |
+| 2026.12.18 | AX 매출 보고·자연어 접수 코드 배포 및 Flyway V14 확인 | [CI/CD 검증](docs/ai/autonomous-ax/MAIN_CICD_REPAIR.md) |
 | 2026.12.03 | Vector DB 설계 및 Hybrid Search 비교 실험 문서화 | [e6f9749](https://github.com/KimSunWooo/portfolio/commit/e6f9749) |
 
 전체 변경 이력: [GitHub Commits](https://github.com/KimSunWooo/portfolio/commits/main/)
@@ -1387,6 +1421,12 @@ Testcontainers 기반 통합 테스트는 Docker 실행 환경이 필요합니�
 ---
 
 ## 15. 향후 개선 방향
+
+### 매출 보고 업무
+
+- [x] 기간·출처 직접 입력과 자연어 접수 후보 확인
+- [x] 매출 집계, 보고서 생성 및 실행 이력 조회
+- [ ] 기간 및 출처를 지정하는 자연어 표현 범위 확대
 
 ### AI Assistant 고도화
 
@@ -1409,8 +1449,9 @@ Testcontainers 기반 통합 테스트는 Docker 실행 환경이 필요합니�
 - [ ] Qdrant 운영 애플리케이션 통합
 - [ ] Embedding 색인 생성 및 자동 갱신 파이프라인
 - [ ] 실시간 Hybrid Search 구현
-- [ ] 독립 평가 데이터 기반 검색 품질 검증
-- [ ] 검색 API 종단간 응답시간 측정
+- [x] 독립 평가 데이터 기반 검색 품질 검증 수행 (운영 기준 미달)
+- [x] 격리 검색 API 종단간 응답시간 측정
+- [ ] 근거 없는 질문의 오출처 개선 및 재평가
 - [ ] 모델 주도 Tool Calling 도입
 - [ ] Tool Calling 권한 및 입력 검증
 - [ ] AI 응답 비용 및 사용량 모니터링
